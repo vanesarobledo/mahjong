@@ -10,16 +10,10 @@ import {
   type Slot,
   slotPosition,
   TABLE_SIZE,
-  tileInSlot,
+  tableOriginX,
+  tileInSlot
 } from "@/utils/wall.ts";
-import {
-  BREAK_GAP,
-  HAND_MARGIN,
-  STACK_OFFSET,
-  TILE_HEIGHT,
-  TILE_WIDTH,
-  WALL_SIZE,
-} from "@/constants.ts";
+import { BREAK_GAP, HAND_MARGIN, STACK_OFFSET, TILE_HEIGHT, TILE_WIDTH, WALL_SIZE } from "@/constants.ts";
 import { type Point, type Rect, rectsIntersect } from "@/utils/geometry.ts";
 import { type Break, deadWallStacks } from "@/utils/break.ts";
 
