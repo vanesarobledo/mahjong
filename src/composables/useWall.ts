@@ -3,8 +3,7 @@ import type { Tile } from "@/types.ts";
 import { shuffle } from "@/utils/shuffle.ts";
 import { type Break, computeBreak, doraIndicatorSlot } from "@/utils/break.ts";
 import {
-  assignTiles,
-  getTableOriginX,
+  assignTiles, getTableOriginX,
   type Orientation,
   sameSlot,
   type Seat,
