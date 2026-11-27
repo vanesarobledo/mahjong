@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HAND_SIZE, handSlotPosition } from "@/utils/hand.ts";
+import { HAND_SIZE, handSlotPosition, handZoneRect } from "@/utils/hand.ts";
 import {
   allSlots,
   type Orientation,
@@ -365,12 +365,33 @@ describe("handSlotPosition", () => {
   });
 });
 describe("handZoneRect", () => {
-  describe.todo(
-    "every hand footprint lies inside its own handZoneRect and does not intersect each other or table square",
-    () => {
-      it.each<Seat>(seats)("%s lies inside its own handZoneRect", (seat) => {});
-    },
-  );
+  describe("every hand footprint lies inside its own handZoneRect", () => {
+    it.each<Seat>(seats)("%s", (seat) => {
+      const handFootprints = getAllHandFootprints().filter(
+        (f) => f.hand.seat === seat,
+      );
+      const handZone = handZoneRect(seat);
+
+      for (const [_i, handFootprint] of handFootprints.entries()) {
+        expect(
+          handFootprint.rect.top,
+          `${handFootprint} top`,
+        ).toBeGreaterThanOrEqual(handZone.top);
+        expect(
+          handFootprint.rect.left,
+          `${handFootprint} left`,
+        ).toBeGreaterThanOrEqual(handZone.left);
+        expect(
+          handFootprint.rect.bottom,
+          `${handFootprint} bottom`,
+        ).toBeLessThanOrEqual(handZone.bottom);
+        expect(
+          handFootprint.rect.right,
+          `${handFootprint} right`,
+        ).toBeLessThanOrEqual(handZone.right);
+      }
+    });
+  });
 
   // describe.todo(
   //   "every hand footprint lies inside MIN_BOARD_WIDTH  × MIN_BOARD_HEIGHT",
