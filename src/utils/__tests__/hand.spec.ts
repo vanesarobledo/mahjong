@@ -8,7 +8,7 @@ import {
   slotPosition,
   TABLE_SIZE,
 } from "@/utils/wall.ts";
-import { type Point, rectsIntersect } from "@/utils/geometry.ts";
+import { type Point, type Rect, rectsIntersect } from "@/utils/geometry.ts";
 import { DRAWN_TILE_GAP, TILE_WIDTH } from "@/constants.ts";
 import type { Break } from "@/utils/break.ts";
 
@@ -246,8 +246,52 @@ describe("handSlotPosition", () => {
       expect(collisionsWithHandSlotsAndWall(seat)).toEqual([]);
     });
   });
-});
 
+  describe("each hand sits outside its own wall", () => {
+    it.each<{
+      seat: Seat;
+      handEdge: keyof Rect;
+      wallEdge: keyof Rect;
+      direction: "greater" | "less";
+    }>([
+      {
+        seat: "East",
+        handEdge: "top",
+        wallEdge: "bottom",
+        direction: "greater",
+      },
+      { seat: "North", handEdge: "right", wallEdge: "left", direction: "less" },
+      { seat: "West", handEdge: "bottom", wallEdge: "top", direction: "less" },
+      {
+        seat: "South",
+        handEdge: "left",
+        wallEdge: "right",
+        direction: "greater",
+      },
+    ])("%s hand", ({ seat, handEdge, wallEdge, direction }) => {
+      const wall = allSlots().filter((s) => s.seat === seat);
+      const wallFootprints = wall.map((slot) => {
+        const slotPos = slotPosition(slot);
+        return orientedRect(slotPos, slotPos.orientation);
+      });
+
+      const handSlotPositions = getHand(seat);
+      const handFootprints = handSlotPositions.map((h) => {
+        return orientedRect(h.position, h.position.orientation);
+      });
+
+      if (direction === "greater") {
+        expect(
+          Math.max(...handFootprints.map((h) => h[handEdge])),
+        ).toBeGreaterThan(Math.max(...wallFootprints.map((w) => w[wallEdge])));
+      } else {
+        expect(
+          Math.max(...handFootprints.map((h) => h[handEdge])),
+        ).toBeLessThan(Math.min(...wallFootprints.map((w) => w[wallEdge])));
+      }
+    });
+  });
+});
 // describe("handZoneRect", () => {
 //
 //   describe.todo(

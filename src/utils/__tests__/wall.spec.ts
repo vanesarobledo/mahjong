@@ -25,7 +25,7 @@ import { type Break, deadWallStacks } from "@/utils/break.ts";
 
 type Stack = { seat: Seat; stack: number };
 
-function wallSlots(seat: Seat): Slot[] {
+export function wallSlots(seat: Seat): Slot[] {
   const stackNumbers = Array.from({ length: 17 }, (_, i) => i + 1);
   return stackNumbers.flatMap((stack) => [
     {

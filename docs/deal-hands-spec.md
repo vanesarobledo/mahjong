@@ -148,6 +148,7 @@ Test cases:
 - Adjacent indices 0–12 are `TILE_WIDTH` apart along the hand's axis; index 12 → 13 is `TILE_WIDTH + DRAWN_TILE_GAP`.
 - Each hand is centred along its table side (the midpoint of indices 0 and 13's footprints lines up with the table's centre line).
 - No hand footprint (`orientedRect`) intersects any wall footprint, for the unbroken wall and every break total 2–12.
+- Each hand's footprints sit outside its own wall's footprints: East's below, South's right, West's above, North's left.
 - Every hand footprint lies inside its own `handZoneRect`; the four zones don't intersect each other or the table square.
 - Every hand footprint lies inside a `MIN_BOARD_WIDTH × MIN_BOARD_HEIGHT` board.
 - `handSlotPosition` throws for an index outside 0–13.
