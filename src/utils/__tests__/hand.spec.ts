@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { HAND_SIZE, handSlotPosition } from "@/utils/hand.ts";
 import {
+  allSlots,
   type Orientation,
   orientedRect,
   type Seat,
+  slotPosition,
   TABLE_SIZE,
 } from "@/utils/wall.ts";
-import type { Point } from "@/utils/geometry.ts";
+import { type Point, rectsIntersect } from "@/utils/geometry.ts";
 import { DRAWN_TILE_GAP, TILE_WIDTH } from "@/constants.ts";
+import type { Break } from "@/utils/break.ts";
 
 describe("handSlotPosition", () => {
   const handSlots = Array.from({ length: HAND_SIZE }, (_, i) => i);
@@ -202,10 +205,51 @@ describe("handSlotPosition", () => {
       expect(midpoint).toBeCloseTo(tableCentreLine);
     });
   });
+
+  describe("no hand footprint intersects any wall footprint", () => {
+    const wall = allSlots();
+
+    function getWallFootPrints(brk?: Break) {
+      return wall.map((slot) => {
+        const slotPos = slotPosition(slot, brk);
+        const rect = orientedRect(slotPos, slotPos.orientation);
+        return {
+          label: `${slot.seat} ${slot.stack} ${slot.layer}`,
+          rect,
+        };
+      });
+    }
+
+    function collisionsWithHandSlotsAndWall(seat: Seat, brk?: Break): string[] {
+      let collisions = [];
+      const handSlotPositions = getHand(seat);
+      const handFootprints = handSlotPositions.map((h) => {
+        return {
+          hand: h,
+          rect: orientedRect(h.position, h.position.orientation),
+        };
+      });
+      const wallFootprints = getWallFootPrints(brk);
+
+      for (const [_i, a] of handFootprints.entries()) {
+        for (const b of wallFootprints) {
+          if (rectsIntersect(a.rect, b.rect)) {
+            collisions.push(`${seat} ${a.hand.index} × ${b.label}`);
+          }
+        }
+      }
+
+      return collisions;
+    }
+
+    it.each<Seat>(["East", "North", "West", "South"])("%s", (seat) => {
+      expect(collisionsWithHandSlotsAndWall(seat)).toEqual([]);
+    });
+  });
 });
 
 // describe("handZoneRect", () => {
-//   describe.todo("no hand footprint intersects any wall footprint");
+//
 //   describe.todo(
 //     "every hand footprint lies inside its own handZoneRect and does not intersect each other or table square",
 //   );

@@ -31,7 +31,8 @@ export function handSlotPosition(
 
   if (seat === "South") {
     handX = 0;
-    handY = (HAND_SIZE - index) * TILE_WIDTH - DRAWN_TILE_GAP - SIDE_TILE_OFFSET;
+    handY =
+      (HAND_SIZE - index) * TILE_WIDTH - DRAWN_TILE_GAP - SIDE_TILE_OFFSET;
   }
 
   if (seat === "West") {
@@ -48,7 +49,6 @@ export function handSlotPosition(
   if (seat === "West") handX += HAND_INSET;
   if (seat === "South") handY += HAND_INSET;
   if (seat === "North") handY += HAND_INSET;
-
 
   if (index === 13) {
     if (seat === "South") handY -= DRAWN_TILE_GAP;
