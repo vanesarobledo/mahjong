@@ -12,19 +12,22 @@ import { type Point, type Rect, rectsIntersect } from "@/utils/geometry.ts";
 import { DRAWN_TILE_GAP, TILE_WIDTH } from "@/constants.ts";
 import type { Break } from "@/utils/break.ts";
 
-describe("handSlotPosition", () => {
-  const handSlots = Array.from({ length: HAND_SIZE }, (_, i) => i);
+const handSlots = Array.from({ length: HAND_SIZE }, (_, i) => i);
+const seats: Seat[] = ["East", "West", "North", "South"];
 
-  function getHand(
-    seat: Seat,
-  ): { index: number; position: Point & { orientation: Orientation } }[] {
-    return handSlots.map((index) => {
-      return {
-        index,
-        position: handSlotPosition(seat, index),
-      };
-    });
-  }
+function getHand(
+  seat: Seat,
+): { index: number; position: Point & { orientation: Orientation } }[] {
+  return handSlots.map((index) => {
+    return {
+      index,
+      position: handSlotPosition(seat, index),
+    };
+  });
+}
+
+describe("handSlotPosition", () => {
+
 
   it("throws for an index outside 0-13", () => {
     expect(() => handSlotPosition("East", 14)).toThrow("Invalid slot index");
@@ -206,20 +209,20 @@ describe("handSlotPosition", () => {
     });
   });
 
+  const wall = allSlots();
+  function getWallFootPrints(brk?: Break) {
+    return wall.map((slot) => {
+      const slotPos = slotPosition(slot, brk);
+      const rect = orientedRect(slotPos, slotPos.orientation);
+      return {
+        label: `${slot.seat} ${slot.stack} ${slot.layer}`,
+        rect,
+      };
+    });
+  }
+  
   describe("no hand footprint intersects any wall footprint", () => {
-    const wall = allSlots();
-
-    function getWallFootPrints(brk?: Break) {
-      return wall.map((slot) => {
-        const slotPos = slotPosition(slot, brk);
-        const rect = orientedRect(slotPos, slotPos.orientation);
-        return {
-          label: `${slot.seat} ${slot.stack} ${slot.layer}`,
-          rect,
-        };
-      });
-    }
-
+    
     function collisionsWithHandSlotsAndWall(seat: Seat, brk?: Break): string[] {
       let collisions = [];
       const handSlotPositions = getHand(seat);
@@ -242,7 +245,7 @@ describe("handSlotPosition", () => {
       return collisions;
     }
 
-    it.each<Seat>(["East", "North", "West", "South"])("%s", (seat) => {
+    it.each<Seat>(seats)("%s", (seat) => {
       expect(collisionsWithHandSlotsAndWall(seat)).toEqual([]);
     });
   });
@@ -302,12 +305,29 @@ describe("handSlotPosition", () => {
     });
   });
 });
-// describe("handZoneRect", () => {
-//
-//   describe.todo(
-//     "every hand footprint lies inside its own handZoneRect and does not intersect each other or table square",
-//   );
-//   describe.todo(
-//     "every hand footprint lies inside MIN_BOARD_WIDTH  × MIN_BOARD_HEIGHT",
-//   );
-// });
+describe("handZoneRect", () => {
+  describe("every hand footprint lies inside its own handZoneRect and does not intersect each other or table square", () => {
+    function getHandFootprints() {
+      const hands = seats.flatMap((seat) =>
+        handSlots.map((index) => ({ seat, index })),
+      );
+
+      return hands.map((s) => {
+        return {
+          hand: s,
+          pos: handSlotPosition(s.seat, s.index),
+        }
+      });
+    }
+
+    it.each<Seat>(seats)("%s lies inside its own table square", (seat) => {
+      const handFootprints = getHandFootprints().filter((h) => h.hand.seat === seat);
+
+
+    })
+  });
+  
+  // describe.todo(
+  //   "every hand footprint lies inside MIN_BOARD_WIDTH  × MIN_BOARD_HEIGHT",
+  // );
+});
