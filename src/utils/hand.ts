@@ -6,7 +6,14 @@ import {
   TABLE_SIZE,
 } from "@/utils/wall.ts";
 import type { Point, Rect } from "@/utils/geometry.ts";
-import { DRAWN_TILE_GAP, TILE_WIDTH } from "@/constants.ts";
+import {
+  CORNER_GAP,
+  DRAWN_TILE_GAP,
+  HAND_MARGIN,
+  STACK_OFFSET,
+  TILE_HEIGHT,
+  TILE_WIDTH,
+} from "@/constants.ts";
 
 export const HAND_SIZE = 14;
 export const HAND_LENGTH = HAND_SIZE * TILE_WIDTH + DRAWN_TILE_GAP;
@@ -26,11 +33,11 @@ export function handSlotPosition(
 
   if (seat === "East") {
     handX = index * TILE_WIDTH;
-    handY = 0;
+    handY = HAND_MARGIN + TABLE_SIZE + TILE_HEIGHT * 2 + STACK_OFFSET;
   }
 
   if (seat === "South") {
-    handX = 0;
+    handX = CORNER_GAP + TABLE_SIZE + TILE_WIDTH * 2 + SIDE_TILE_OFFSET;
     handY =
       (HAND_SIZE - index) * TILE_WIDTH - DRAWN_TILE_GAP - SIDE_TILE_OFFSET;
   }
@@ -41,14 +48,12 @@ export function handSlotPosition(
   }
 
   if (seat === "North") {
-    handX = 0;
+    handX = SIDE_TILE_OFFSET;
     handY = index * TILE_WIDTH - SIDE_TILE_OFFSET;
   }
 
-  if (seat === "East") handX += HAND_INSET;
-  if (seat === "West") handX += HAND_INSET;
-  if (seat === "South") handY += HAND_INSET;
-  if (seat === "North") handY += HAND_INSET;
+  if (seat === "East" || seat === "West") handX += HAND_INSET;
+  if (seat === "South" || seat === "North") handY += HAND_INSET;
 
   if (index === 13) {
     if (seat === "South") handY -= DRAWN_TILE_GAP;

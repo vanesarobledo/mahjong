@@ -252,23 +252,33 @@ describe("handSlotPosition", () => {
       seat: Seat;
       handEdge: keyof Rect;
       wallEdge: keyof Rect;
-      direction: "greater" | "less";
+      direction: "greater than" | "less than";
     }>([
       {
         seat: "East",
         handEdge: "top",
         wallEdge: "bottom",
-        direction: "greater",
+        direction: "greater than",
       },
-      { seat: "North", handEdge: "right", wallEdge: "left", direction: "less" },
-      { seat: "West", handEdge: "bottom", wallEdge: "top", direction: "less" },
+      {
+        seat: "North",
+        handEdge: "right",
+        wallEdge: "left",
+        direction: "less than",
+      },
+      {
+        seat: "West",
+        handEdge: "bottom",
+        wallEdge: "top",
+        direction: "less than",
+      },
       {
         seat: "South",
         handEdge: "left",
         wallEdge: "right",
-        direction: "greater",
+        direction: "greater than",
       },
-    ])("%s hand", ({ seat, handEdge, wallEdge, direction }) => {
+    ])("$seat hand", ({ seat, handEdge, wallEdge, direction }) => {
       const wall = allSlots().filter((s) => s.seat === seat);
       const wallFootprints = wall.map((slot) => {
         const slotPos = slotPosition(slot);
@@ -280,7 +290,7 @@ describe("handSlotPosition", () => {
         return orientedRect(h.position, h.position.orientation);
       });
 
-      if (direction === "greater") {
+      if (direction === "greater than") {
         expect(
           Math.max(...handFootprints.map((h) => h[handEdge])),
         ).toBeGreaterThan(Math.max(...wallFootprints.map((w) => w[wallEdge])));
