@@ -9,7 +9,7 @@ import {
   TABLE_SIZE,
 } from "@/utils/wall.ts";
 import { type Point, type Rect, rectsIntersect } from "@/utils/geometry.ts";
-import { DRAWN_TILE_GAP, TILE_WIDTH } from "@/constants.ts";
+import { DRAWN_TILE_GAP, HAND_MARGIN, TILE_WIDTH } from "@/constants.ts";
 import type { Break } from "@/utils/break.ts";
 
 const handSlots = Array.from({ length: HAND_SIZE }, (_, i) => i);
@@ -26,9 +26,33 @@ function getHand(
   });
 }
 
+function getAllHandFootprints() {
+  const hands = seats.flatMap((seat) =>
+    handSlots.map((index) => ({ seat, index })),
+  );
+
+  return hands.map((s) => {
+    const pos = handSlotPosition(s.seat, s.index);
+    return {
+      hand: s,
+      rect: orientedRect(pos, pos.orientation),
+    };
+  });
+}
+
+// function getCollisions(handFootprints, someOtherArray) {
+//   let collisions = [];
+//   for (const [_i, a] of handFootprints.entries()) {
+//     for (const b of someOtherArray) {
+//       if (rectsIntersect(a.rect, b.rect)) {
+//         collisions.push(`${a} × ${b} collided`);
+//       }
+//     }
+//   }
+//   return collisions;
+// }
+
 describe("handSlotPosition", () => {
-
-
   it("throws for an index outside 0-13", () => {
     expect(() => handSlotPosition("East", 14)).toThrow("Invalid slot index");
   });
@@ -220,9 +244,8 @@ describe("handSlotPosition", () => {
       };
     });
   }
-  
+
   describe("no hand footprint intersects any wall footprint", () => {
-    
     function collisionsWithHandSlotsAndWall(seat: Seat, brk?: Break): string[] {
       let collisions = [];
       const handSlotPositions = getHand(seat);
@@ -304,29 +327,51 @@ describe("handSlotPosition", () => {
       }
     });
   });
-});
-describe("handZoneRect", () => {
-  describe("every hand footprint lies inside its own handZoneRect and does not intersect each other or table square", () => {
-    function getHandFootprints() {
-      const hands = seats.flatMap((seat) =>
-        handSlots.map((index) => ({ seat, index })),
-      );
 
-      return hands.map((s) => {
-        return {
-          hand: s,
-          pos: handSlotPosition(s.seat, s.index),
+  it("every hand footprint does not intersect each other", () => {
+    const handFootprints = getAllHandFootprints();
+
+    let collisions = [];
+
+    for (const [i, a] of handFootprints.entries()) {
+      for (const b of handFootprints.slice(i + 1)) {
+        if (rectsIntersect(a.rect, b.rect)) {
+          collisions.push(`${a} × ${b} collided`);
         }
-      });
+      }
     }
 
-    it.each<Seat>(seats)("%s lies inside its own table square", (seat) => {
-      const handFootprints = getHandFootprints().filter((h) => h.hand.seat === seat);
-
-
-    })
+    expect(collisions).toEqual([]);
   });
-  
+
+  it("every hand footprint does not intersect table square", () => {
+    const handFootprints = getAllHandFootprints();
+    const tableSquare: Rect = {
+      top: HAND_MARGIN,
+      left: HAND_MARGIN,
+      right: TABLE_SIZE + HAND_MARGIN,
+      bottom: TABLE_SIZE + HAND_MARGIN,
+    };
+
+    let collisions = [];
+
+    for (const [_i, a] of handFootprints.entries()) {
+      if (rectsIntersect(a.rect, tableSquare)) {
+        collisions.push(`${a} collided with the table square`);
+      }
+    }
+
+    expect(collisions).toEqual([]);
+  });
+});
+describe("handZoneRect", () => {
+  describe.todo(
+    "every hand footprint lies inside its own handZoneRect and does not intersect each other or table square",
+    () => {
+      it.each<Seat>(seats)("%s lies inside its own handZoneRect", (seat) => {});
+    },
+  );
+
   // describe.todo(
   //   "every hand footprint lies inside MIN_BOARD_WIDTH  × MIN_BOARD_HEIGHT",
   // );
