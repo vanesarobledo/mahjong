@@ -420,4 +420,28 @@ describe("handZoneRect", () => {
       }
     });
   });
+
+  it("every handZoneRect does not intersect with each other", () => {
+    const handZoneRects = [
+      {seat: "East", rect: handZoneRect("East")},
+      {seat: "South", rect: handZoneRect("South")},
+      {seat: "West", rect: handZoneRect("West")},
+      {seat: "North", rect: handZoneRect("North")},
+    ];
+
+    let collisions = [];
+
+    for (let i = 0; i < handZoneRects.length; i++) {
+      for (let j = i + 1; j < handZoneRects.length; j++) {
+        const a = handZoneRects[i]!;
+        const b = handZoneRects[j]!;
+
+        if (rectsIntersect(a.rect, b.rect)) {
+          collisions.push(`${a.seat} × ${b.seat}`);
+        }
+      }
+    }
+
+    expect(collisions).toEqual([]);
+  });
 });
