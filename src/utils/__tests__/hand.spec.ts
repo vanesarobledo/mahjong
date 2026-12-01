@@ -185,7 +185,7 @@ describe("handSlotPosition", () => {
   });
 
   describe("each hand is centred along its table side", () => {
-    const tableCentreLine = TABLE_SIZE / 2;
+    const tableCentreLine = HAND_MARGIN + TABLE_SIZE / 2;
     it.each<{
       seat: Seat;
       axis: "x" | "y";
@@ -375,19 +375,19 @@ describe("handZoneRect", () => {
       for (const [_i, handFootprint] of handFootprints.entries()) {
         expect(
           handFootprint.rect.top,
-          `${handFootprint} top`,
+          `${handFootprint.hand.seat} top`,
         ).toBeGreaterThanOrEqual(handZone.top);
         expect(
           handFootprint.rect.left,
-          `${handFootprint} left`,
+          `${handFootprint.hand.seat} left`,
         ).toBeGreaterThanOrEqual(handZone.left);
         expect(
           handFootprint.rect.bottom,
-          `${handFootprint} bottom`,
+          `${handFootprint.hand.seat} bottom`,
         ).toBeLessThanOrEqual(handZone.bottom);
         expect(
           handFootprint.rect.right,
-          `${handFootprint} right`,
+          `${handFootprint.hand.seat} right`,
         ).toBeLessThanOrEqual(handZone.right);
       }
     });
