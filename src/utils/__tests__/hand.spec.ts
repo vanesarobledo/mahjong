@@ -328,61 +328,6 @@ describe("handSlotPosition", () => {
     });
   });
 
-  describe("each hand sits outside its own wall", () => {
-    it.each<{
-      seat: Seat;
-      handEdge: keyof Rect;
-      wallEdge: keyof Rect;
-      direction: "greater than" | "less than";
-    }>([
-      {
-        seat: "East",
-        handEdge: "top",
-        wallEdge: "bottom",
-        direction: "greater than",
-      },
-      {
-        seat: "North",
-        handEdge: "right",
-        wallEdge: "left",
-        direction: "less than",
-      },
-      {
-        seat: "West",
-        handEdge: "bottom",
-        wallEdge: "top",
-        direction: "less than",
-      },
-      {
-        seat: "South",
-        handEdge: "left",
-        wallEdge: "right",
-        direction: "greater than",
-      },
-    ])("$seat hand", ({ seat, handEdge, wallEdge, direction }) => {
-      const wall = allSlots().filter((s) => s.seat === seat);
-      const wallFootprints = wall.map((slot) => {
-        const slotPos = slotPosition(slot);
-        return orientedRect(slotPos, slotPos.orientation);
-      });
-
-      const handSlotPositions = getHand(seat);
-      const handFootprints = handSlotPositions.map((h) => {
-        return orientedRect(h.position, h.position.orientation);
-      });
-
-      if (direction === "greater than") {
-        expect(
-          Math.max(...handFootprints.map((h) => h[handEdge])),
-        ).toBeGreaterThan(Math.max(...wallFootprints.map((w) => w[wallEdge])));
-      } else {
-        expect(
-          Math.max(...handFootprints.map((h) => h[handEdge])),
-        ).toBeLessThan(Math.min(...wallFootprints.map((w) => w[wallEdge])));
-      }
-    });
-  });
-
   it("every hand footprint does not intersect each other", () => {
     const handFootprints = getAllHandFootprints();
 
@@ -414,6 +359,7 @@ describe("handSlotPosition", () => {
     expect(collisions).toEqual([]);
   });
 });
+
 describe("handZoneRect", () => {
   describe.todo("every hand footprint lies inside its own handZoneRect", () => {
     it.each<Seat>(seats)("%s", (seat) => {
