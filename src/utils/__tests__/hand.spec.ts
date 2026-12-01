@@ -282,7 +282,6 @@ describe("handSlotPosition", () => {
       });
 
       const gaps = handFootprints.map((h) => sign * (h[handEdge] - tableSquare[tableEdge]));
-
       const gap = Math.min(...gaps);
 
       expect(gap).toBe(TABLE_HAND_GAP);

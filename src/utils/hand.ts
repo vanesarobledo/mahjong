@@ -11,6 +11,7 @@ import {
   DRAWN_TILE_GAP,
   HAND_MARGIN,
   STACK_OFFSET,
+  TABLE_HAND_GAP,
   TILE_HEIGHT,
   TILE_WIDTH,
 } from "@/constants.ts";
@@ -33,24 +34,27 @@ export function handSlotPosition(
 
   if (seat === "East") {
     handX = index * TILE_WIDTH;
-    handY = HAND_MARGIN + TABLE_SIZE + TILE_HEIGHT * 2 + STACK_OFFSET;
+    handY = TABLE_SIZE + TABLE_HAND_GAP;
   }
 
   if (seat === "South") {
-    handX = CORNER_GAP + TABLE_SIZE + TILE_WIDTH * 2 + SIDE_TILE_OFFSET;
+    handX = TABLE_SIZE + TABLE_HAND_GAP + SIDE_TILE_OFFSET;
     handY =
       (HAND_SIZE - index) * TILE_WIDTH - DRAWN_TILE_GAP - SIDE_TILE_OFFSET;
   }
 
   if (seat === "West") {
     handX = (HAND_SIZE - index) * TILE_WIDTH - DRAWN_TILE_GAP;
-    handY = 0;
+    handY = -TABLE_HAND_GAP - TILE_HEIGHT;
   }
 
   if (seat === "North") {
-    handX = SIDE_TILE_OFFSET;
+    handX = -TABLE_HAND_GAP - TILE_HEIGHT + SIDE_TILE_OFFSET;
     handY = index * TILE_WIDTH - SIDE_TILE_OFFSET;
   }
+
+  handY += HAND_MARGIN;
+  handX += HAND_MARGIN;
 
   if (seat === "East" || seat === "West") handX += HAND_INSET;
   if (seat === "South" || seat === "North") handY += HAND_INSET;
