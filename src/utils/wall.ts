@@ -22,6 +22,7 @@ const WALL_LENGTH = WALL_SIZE * TILE_WIDTH;
 export const SIDE_TILE_OFFSET = (TILE_HEIGHT - TILE_WIDTH) / 2;
 export const TABLE_SIZE = 2 * CORNER_GAP + WALL_LENGTH;
 export const MIN_BOARD_HEIGHT = 2 * HAND_MARGIN + TABLE_SIZE;
+export const MIN_BOARD_WIDTH = 2 * HAND_MARGIN + TABLE_SIZE;
 
 export function allSlots(): Slot[] {
   let wallSlots: Slot[] = [];

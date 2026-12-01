@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { HAND_SIZE, handSlotPosition, handZoneRect } from "@/utils/hand.ts";
 import {
   allSlots,
+  MIN_BOARD_HEIGHT,
+  MIN_BOARD_WIDTH,
   type Orientation,
   orientedRect,
   type Seat,
@@ -281,7 +283,9 @@ describe("handSlotPosition", () => {
         return orientedRect(h.position, h.position.orientation);
       });
 
-      const gaps = handFootprints.map((h) => sign * (h[handEdge] - tableSquare[tableEdge]));
+      const gaps = handFootprints.map(
+        (h) => sign * (h[handEdge] - tableSquare[tableEdge]),
+      );
       const gap = Math.min(...gaps);
 
       expect(gap).toBe(TABLE_HAND_GAP);
@@ -347,7 +351,6 @@ describe("handSlotPosition", () => {
   it("every hand footprint does not intersect table square", () => {
     const handFootprints = getAllHandFootprints();
 
-
     let collisions = [];
 
     for (const [_i, a] of handFootprints.entries()) {
@@ -358,10 +361,39 @@ describe("handSlotPosition", () => {
 
     expect(collisions).toEqual([]);
   });
+
+  it("every hand footprint lies inside MIN_BOARD_WIDTH × MIN_BOARD_HEIGHT", () => {
+    const handFootprints = getAllHandFootprints();
+    const boardRect: Rect = {
+      top: 0,
+      left: 0,
+      bottom: MIN_BOARD_HEIGHT,
+      right: MIN_BOARD_WIDTH,
+    };
+
+    for (const [_i, handFootprint] of handFootprints.entries()) {
+      expect(
+        handFootprint.rect.top,
+        `${handFootprint.hand.seat} ${handFootprint.hand.index} top`,
+      ).toBeGreaterThanOrEqual(boardRect.top);
+      expect(
+        handFootprint.rect.left,
+        `${handFootprint.hand.seat} ${handFootprint.hand.index} left`,
+      ).toBeGreaterThanOrEqual(boardRect.left);
+      expect(
+        handFootprint.rect.bottom,
+        `${handFootprint.hand.seat} ${handFootprint.hand.index} bottom`,
+      ).toBeLessThanOrEqual(boardRect.bottom);
+      expect(
+        handFootprint.rect.right,
+        `${handFootprint.hand.seat} ${handFootprint.hand.index} right`,
+      ).toBeLessThanOrEqual(boardRect.right);
+    }
+  });
 });
 
 describe("handZoneRect", () => {
-  describe.todo("every hand footprint lies inside its own handZoneRect", () => {
+  describe("every hand footprint lies inside its own handZoneRect", () => {
     it.each<Seat>(seats)("%s", (seat) => {
       const handFootprints = getAllHandFootprints().filter(
         (f) => f.hand.seat === seat,
@@ -371,25 +403,21 @@ describe("handZoneRect", () => {
       for (const [_i, handFootprint] of handFootprints.entries()) {
         expect(
           handFootprint.rect.top,
-          `${handFootprint.hand.seat} top`,
+          `${handFootprint.hand.seat} ${handFootprint.hand.index} top`,
         ).toBeGreaterThanOrEqual(handZone.top);
         expect(
           handFootprint.rect.left,
-          `${handFootprint.hand.seat} left`,
+          `${handFootprint.hand.seat} ${handFootprint.hand.index} left`,
         ).toBeGreaterThanOrEqual(handZone.left);
         expect(
           handFootprint.rect.bottom,
-          `${handFootprint.hand.seat} bottom`,
+          `${handFootprint.hand.seat} ${handFootprint.hand.index} bottom`,
         ).toBeLessThanOrEqual(handZone.bottom);
         expect(
           handFootprint.rect.right,
-          `${handFootprint.hand.seat} right`,
+          `${handFootprint.hand.seat} ${handFootprint.hand.index} right`,
         ).toBeLessThanOrEqual(handZone.right);
       }
     });
   });
-
-  // describe.todo(
-  //   "every hand footprint lies inside MIN_BOARD_WIDTH  × MIN_BOARD_HEIGHT",
-  // );
 });
