@@ -444,4 +444,23 @@ describe("handZoneRect", () => {
 
     expect(collisions).toEqual([]);
   });
+
+  it("every handZoneRect does not intersect table square", () => {
+    const handZoneRects = [
+      { seat: "East", rect: handZoneRect("East") },
+      { seat: "South", rect: handZoneRect("South") },
+      { seat: "West", rect: handZoneRect("West") },
+      { seat: "North", rect: handZoneRect("North") },
+    ];
+
+    let collisions = [];
+
+    for (const [_i, a] of handZoneRects.entries()) {
+      if (rectsIntersect(a.rect, tableSquare)) {
+        collisions.push(`${a.seat} rect collided with the table square`);
+      }
+    }
+
+    expect(collisions).toEqual([]);
+  });
 });
