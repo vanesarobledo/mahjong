@@ -74,7 +74,10 @@ export function handSlotPosition(
   };
 }
 export function handZoneRect(seat: Seat): Rect {
-  let left = 0, top = 0, right = 0, bottom = 0;
+  let left = 0,
+    top = 0,
+    right = 0,
+    bottom = 0;
 
   if (seat === "East") {
     const handLeft = HAND_MARGIN + HAND_INSET;
@@ -83,7 +86,37 @@ export function handZoneRect(seat: Seat): Rect {
     left = handLeft - HAND_ZONE_PADDING;
     right = handLeft + HAND_LENGTH + HAND_ZONE_PADDING;
     top = handTop - HAND_ZONE_PADDING;
-    bottom = handTop + TILE_HEIGHT + HAND_ZONE_PADDING + TILE_HEIGHT;
+    bottom = handTop + TILE_HEIGHT + HAND_ZONE_PADDING;
+  }
+
+  if (seat === "South") {
+    const handLeft = HAND_MARGIN + TABLE_SIZE + TABLE_HAND_GAP;
+    const handTop = HAND_MARGIN + HAND_INSET;
+
+    left = handLeft - HAND_ZONE_PADDING;
+    right = handLeft + HAND_ZONE_PADDING + TILE_HEIGHT;
+    top = handTop - HAND_ZONE_PADDING;
+    bottom = handTop + HAND_ZONE_PADDING + HAND_LENGTH;
+  }
+
+  if (seat === "West") {
+    const handLeft = HAND_MARGIN + HAND_INSET;
+    const handTop = HAND_MARGIN - TABLE_HAND_GAP ;
+
+    left = handLeft - HAND_ZONE_PADDING;
+    right = handLeft + HAND_LENGTH + HAND_ZONE_PADDING;
+    top = handTop - HAND_ZONE_PADDING - TILE_HEIGHT;
+    bottom = handTop + HAND_ZONE_PADDING;
+  }
+
+  if (seat === "North") {
+    const handLeft = HAND_MARGIN - TABLE_HAND_GAP;
+    const handTop = HAND_MARGIN + HAND_INSET;
+
+    left = handLeft - HAND_ZONE_PADDING - TILE_HEIGHT;
+    right = handLeft + HAND_ZONE_PADDING;
+    top = handTop - HAND_ZONE_PADDING;
+    bottom = handTop + HAND_ZONE_PADDING + HAND_LENGTH;
   }
 
   return {
