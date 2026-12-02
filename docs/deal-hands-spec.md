@@ -162,13 +162,13 @@ Test cases:
 - Every hand footprint lies inside a `MIN_BOARD_WIDTH × MIN_BOARD_HEIGHT` board.
 - `handSlotPosition` throws for an index outside 0–13.
 
-### Phase 2 — Hand zones on the board (yours, manual)
+### Phase 2 — Hand zones on the board (yours, manual) ✅ done
 
 - Render the four zones and labels; add `MIN_BOARD_WIDTH`.
 - Manual checks:
-  - [ ] Zones line up with the table at several window widths, including narrower than `MIN_BOARD_WIDTH` (page scrolls horizontally).
-  - [ ] Marquee still starts when the mousedown is over a zone.
-  - [ ] Tiles drag over zones with no flicker or stuck hover state.
+  - [x] Zones line up with the table at several window widths, including narrower than `MIN_BOARD_WIDTH` (page scrolls horizontally).
+  - [x] Marquee still starts when the mousedown is over a zone.
+  - [x] Tiles drag over zones with no flicker or stuck hover state.
 
 ### Phase 3 — Live-wall order (`src/utils/break.ts`)
 

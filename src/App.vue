@@ -19,7 +19,9 @@ import { shuffle } from "@/utils/shuffle.ts";
 import { useMarquee } from "@/composables/useMarquee.ts";
 import { useSelection } from "@/composables/useSelection.ts";
 import { useWall } from "@/composables/useWall.ts";
-import { MIN_BOARD_HEIGHT, TABLE_SIZE } from "./utils/wall";
+import { MIN_BOARD_HEIGHT, MIN_BOARD_WIDTH, TABLE_SIZE } from "./utils/wall";
+import HandZone from "@/components/HandZone.vue";
+import { handSlotPosition } from "@/utils/hand.ts";
 
 const boardRef = useTemplateRef("board");
 
@@ -55,7 +57,7 @@ const { marquee, rect, handleMouseDown } = useMarquee(
   tiles,
   selection,
 );
-const { diceResult, phase, buildWall } = useWall(
+const { diceResult, phase, buildWall, tableOriginX } = useWall(
   boardRef,
   tiles,
   frontMostTile,
@@ -213,6 +215,41 @@ function updateCoords(tile: Tile, position: Point) {
   tile.x = position.x;
   tile.y = position.y;
 }
+
+function dealHandsTemp() {
+  for (let i = 0; i < 14; i++) {
+    const position = handSlotPosition("East", i);
+    tiles.value[i].orientation = position.orientation;
+    tiles.value[i].x = position.x + tableOriginX.value;
+    tiles.value[i].y = position.y;
+    tiles.value[i].isFaceUp = true;
+    tiles.value[i].rotationY = 0;
+  }
+  for (let i = 14; i < 28; i++) {
+    const position = handSlotPosition("South", i - 14);
+    tiles.value[i].orientation = position.orientation;
+    tiles.value[i].x = position.x + tableOriginX.value;
+    tiles.value[i].y = position.y;
+    tiles.value[i].isFaceUp = true;
+    tiles.value[i].rotationY = 0;
+  }
+  for (let i = 28; i < 42; i++) {
+    const position = handSlotPosition("West", i - 28);
+    tiles.value[i].orientation = position.orientation;
+    tiles.value[i].x = position.x + tableOriginX.value;
+    tiles.value[i].y = position.y;
+    tiles.value[i].isFaceUp = true;
+    tiles.value[i].rotationY = 0;
+  }
+  for (let i = 42; i < 56; i++) {
+    const position = handSlotPosition("North", i - 42);
+    tiles.value[i].orientation = position.orientation;
+    tiles.value[i].x = position.x + tableOriginX.value;
+    tiles.value[i].y = position.y;
+    tiles.value[i].isFaceUp = true;
+    tiles.value[i].rotationY = 0;
+  }
+}
 </script>
 
 <template>
@@ -221,11 +258,12 @@ function updateCoords(tile: Tile, position: Point) {
   </header>
 
   <div id="toolbar">
-    <div id="buttons">
-      <button @click="shuffleTiles">Shuffle Tiles</button>
-      <button @click="orderTiles">Order Tiles</button>
+    <div id="tileButtons">
+      <button @click="shuffleTiles" :disabled="isBuilding">
+        Shuffle Tiles
+      </button>
+      <button @click="orderTiles" :disabled="isBuilding">Order Tiles</button>
       <button @click="selection.reset">Reset Selection</button>
-      <button @click="buildWall" :disabled="isBuilding">Build the Wall</button>
     </div>
     <div id="message">
       <span v-if="phase === 'building'">Building the wall... </span>
@@ -235,6 +273,10 @@ function updateCoords(tile: Tile, position: Point) {
         {{ diceResult.wall }} Wall
       </span>
     </div>
+    <div id="playButtons">
+      <button @click="buildWall" :disabled="isBuilding">Build the Wall</button>
+      <button @click="dealHandsTemp" :disabled="isBuilding">Deal Hands</button>
+    </div>
   </div>
 
   <div
@@ -243,6 +285,7 @@ function updateCoords(tile: Tile, position: Point) {
     :class="isBuilding ? 'building' : ''"
     :style="{
       'min-height': `max(100vh, ${MIN_BOARD_HEIGHT}px)`,
+      'min-width': `${MIN_BOARD_WIDTH}px`,
     }"
     @mousedown="handleMouseDown"
   >
@@ -292,6 +335,10 @@ function updateCoords(tile: Tile, position: Point) {
         <div class="face back"></div>
       </div>
     </TileDraggable>
+    <HandZone seat="East" :xOffset="tableOriginX" />
+    <HandZone seat="South" :xOffset="tableOriginX" />
+    <HandZone seat="West" :xOffset="tableOriginX" />
+    <HandZone seat="North" :xOffset="tableOriginX" />
   </div>
 </template>
 
@@ -327,14 +374,15 @@ h1 {
   align-items: center;
   background: rgba(0, 0, 0, 0.5);
   color: rgb(244, 239, 231);
+  justify-content: space-between;
 }
 
-#buttons {
+#toolbar div {
   display: flex;
   gap: 1em;
 }
 
-#buttons button {
+#toolbar button {
   background: rgb(244, 239, 231);
   font-family: "Playfair Display Variable", serif;
   border: 0;
@@ -345,14 +393,19 @@ h1 {
     inset 0 -2px 2px rgba(0, 0, 0, 0.2);
 }
 
-#buttons button:hover {
+#toolbar button:hover {
   background: #000;
   color: rgb(244, 239, 231);
 }
 
-#buttons button:disabled,
-#buttons button:disabled:hover {
+#toolbar button:disabled,
+#toolbar button:disabled:hover {
   background: #ccc;
+}
+
+#playButtons {
+  display: flex;
+  align-items: center;
 }
 
 .board {
