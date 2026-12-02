@@ -167,28 +167,33 @@ describe("handSlotPosition", () => {
     it.each<{
       seat: Seat;
       axis: "x" | "y";
+      sign: 1 | -1;
     }>([
       {
         seat: "East",
         axis: "x",
+        sign: 1,
       },
       {
         seat: "West",
         axis: "x",
+        sign: -1,
       },
       {
         seat: "North",
         axis: "y",
+        sign: 1,
       },
       {
         seat: "South",
         axis: "y",
+        sign: -1,
       },
-    ])("$seat along $axis axis", ({ seat, axis }) => {
+    ])("$seat along $axis axis", ({ seat, axis, sign }) => {
       const index12 = handSlotPosition(seat, 12);
       const index13 = handSlotPosition(seat, 13);
 
-      expect(Math.abs(index13[axis] - index12[axis])).toBe(
+      expect(sign * (index13[axis] - index12[axis])).toBe(
         TILE_WIDTH + DRAWN_TILE_GAP,
       );
     });
