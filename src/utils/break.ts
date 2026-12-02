@@ -66,3 +66,9 @@ export function doraIndicatorSlot(brk: Break): Slot {
   }
   return { ...dora, layer: "top" };
 }
+
+export function liveWallStacks(
+  brk: Break,
+): Array<{ seat: Seat; stack: number }> {
+  return [];
+}

@@ -4,7 +4,7 @@ import {
   type Break,
   computeBreak,
   deadWallStacks,
-  doraIndicatorSlot,
+  doraIndicatorSlot, liveWallStacks,
 } from "@/utils/break.ts";
 
 describe("computeBreak", () => {
@@ -273,4 +273,65 @@ describe("flips the correct Dora indicator in the dead wall", () => {
       expect(actual.layer).toBe("top");
     },
   );
+});
+
+describe("liveWallStacks", () => {
+  describe("returns 61 distinct stacks, none of which are in the deadWallStacks", () => {
+    it.each<Break>([
+      {
+        seat: "South",
+        total: 2,
+      },
+      {
+        seat: "West",
+        total: 3,
+      },
+      {
+        seat: "North",
+        total: 4,
+      },
+      {
+        seat: "East",
+        total: 5,
+      },
+      {
+        seat: "South",
+        total: 6,
+      },
+      {
+        seat: "North",
+        total: 8,
+      },
+      {
+        seat: "East",
+        total: 9,
+      },
+      {
+        seat: "South",
+        total: 10,
+      },
+      {
+        seat: "West",
+        total: 11,
+      },
+      {
+        seat: "North",
+        total: 12,
+      },
+    ])("$seat $total", (brk) => {
+      const liveWall = liveWallStacks(brk);
+      const deadWall = deadWallStacks(brk);
+
+      // Convert objects to strings to test uniqueness
+      const keys = liveWall.map((slot) => {
+        return `${slot.seat},${slot.stack}`;
+      });
+
+      expect(new Set(keys).size).toEqual(61);
+
+      // TODO: Test that none of the stacks are in dead walls tacks
+    });
+  });
+
+  // describe.todo("returns correct live wall order");
 });
