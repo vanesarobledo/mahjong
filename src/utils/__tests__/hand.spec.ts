@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { HAND_SIZE, handSlotPosition, handZoneRect } from "@/utils/hand.ts";
+import {
+  HAND_LENGTH,
+  HAND_SIZE,
+  handSlotPosition,
+  handZoneRect,
+} from "@/utils/hand.ts";
 import {
   allSlots,
   MIN_BOARD_HEIGHT,
@@ -14,7 +19,9 @@ import { type Point, type Rect, rectsIntersect } from "@/utils/geometry.ts";
 import {
   DRAWN_TILE_GAP,
   HAND_MARGIN,
+  HAND_ZONE_PADDING,
   TABLE_HAND_GAP,
+  TILE_HEIGHT,
   TILE_WIDTH,
 } from "@/constants.ts";
 import type { Break } from "@/utils/break.ts";
@@ -393,6 +400,53 @@ describe("handSlotPosition", () => {
 });
 
 describe("handZoneRect", () => {
+  describe("every handZoneRect has the same depth and length", () => {
+    const expectedDepth = TILE_HEIGHT + 2 * HAND_ZONE_PADDING;
+    const expectedLength = HAND_LENGTH + 2 * HAND_ZONE_PADDING;
+
+    it.each<{
+      seat: Seat;
+      depthAxis: "width" | "height";
+    }>([
+      {
+        seat: "East",
+        depthAxis: "height",
+      },
+      {
+        seat: "South",
+        depthAxis: "width",
+      },
+      {
+        seat: "West",
+        depthAxis: "height",
+      },
+      {
+        seat: "North",
+        depthAxis: "width",
+      },
+    ])("$seat", ({ seat, depthAxis }) => {
+      const zone = handZoneRect(seat);
+
+      const width = zone.right - zone.left;
+      const height = zone.bottom - zone.top;
+
+      let depth;
+      let length;
+
+      if (depthAxis === "width") {
+        depth = width;
+        length = height;
+      }
+      else {
+        depth = height;
+        length = width;
+      }
+
+      expect(depth, `${seat} depth`).toBe(expectedDepth);
+      expect(length, `${seat} length`).toBe(expectedLength);
+    });
+  });
+
   describe("every hand footprint lies inside its own handZoneRect", () => {
     it.each<Seat>(seats)("%s", (seat) => {
       const handFootprints = getAllHandFootprints().filter(
