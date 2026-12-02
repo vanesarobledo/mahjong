@@ -100,11 +100,11 @@ export function handZoneRect(seat: Seat): Rect {
   }
 
   if (seat === "West") {
-    const handLeft = HAND_MARGIN + HAND_INSET;
+    const handRight = HAND_MARGIN + HAND_INSET;
     const handTop = HAND_MARGIN - TABLE_HAND_GAP ;
 
-    left = handLeft - HAND_ZONE_PADDING;
-    right = handLeft + HAND_LENGTH + HAND_ZONE_PADDING;
+    left = handRight - HAND_ZONE_PADDING;
+    right = handRight + HAND_LENGTH + HAND_ZONE_PADDING;
     top = handTop - HAND_ZONE_PADDING - TILE_HEIGHT;
     bottom = handTop + HAND_ZONE_PADDING;
   }
