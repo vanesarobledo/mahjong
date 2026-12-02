@@ -61,21 +61,10 @@ function getAllHandFootprints() {
   });
 }
 
-// function getCollisions(handFootprints, someOtherArray) {
-//   let collisions = [];
-//   for (const [_i, a] of handFootprints.entries()) {
-//     for (const b of someOtherArray) {
-//       if (rectsIntersect(a.rect, b.rect)) {
-//         collisions.push(`${a} × ${b} collided`);
-//       }
-//     }
-//   }
-//   return collisions;
-// }
-
 describe("handSlotPosition", () => {
   it("throws for an index outside 0-13", () => {
     expect(() => handSlotPosition("East", 14)).toThrow("Invalid slot index");
+    expect(() => handSlotPosition("East", -1)).toThrow("Invalid slot index");
   });
 
   describe("orientation per seat equals seatOrientation(seat)", () => {
@@ -347,7 +336,7 @@ describe("handSlotPosition", () => {
     for (const [i, a] of handFootprints.entries()) {
       for (const b of handFootprints.slice(i + 1)) {
         if (rectsIntersect(a.rect, b.rect)) {
-          collisions.push(`${a} × ${b} collided`);
+          collisions.push(`${a.hand.seat} ${a.hand.index} × ${b.hand.seat} ${b.hand.index} collided`);
         }
       }
     }
@@ -444,6 +433,33 @@ describe("handZoneRect", () => {
 
       expect(depth, `${seat} depth`).toBe(expectedDepth);
       expect(length, `${seat} length`).toBe(expectedLength);
+    });
+  });
+
+  describe("every handZoneRect has HAND_ZONE_PADDING on every side of its hand", () => {
+    it.each<Seat>(seats)("%s", (seat) => {
+      const zone = handZoneRect(seat);
+
+      const handFootprints = getAllHandFootprints().filter(
+        (f) => f.hand.seat === seat,
+      );
+
+      const handBoundingBox: Rect = {
+        top: Math.min(...handFootprints.map((f) => f.rect.top)),
+        left: Math.min(...handFootprints.map((f) => f.rect.left)),
+        bottom: Math.max(...handFootprints.map((f) => f.rect.bottom)),
+        right: Math.max(...handFootprints.map((f) => f.rect.right)),
+      }
+
+      const leftGap = handBoundingBox.left - zone.left;
+      const topGap = handBoundingBox.top - zone.top;
+      const rightGap = zone.right - handBoundingBox.right;
+      const bottomGap = zone.bottom - handBoundingBox.bottom;
+
+      expect.soft(leftGap, `${seat} left`).toBe(HAND_ZONE_PADDING);
+      expect.soft(topGap, `${seat} top`).toBe(HAND_ZONE_PADDING);
+      expect.soft(rightGap, `${seat} right`).toBe(HAND_ZONE_PADDING);
+      expect.soft(bottomGap, `${seat} bottom`).toBe(HAND_ZONE_PADDING);
     });
   });
 
