@@ -323,8 +323,69 @@ describe("handSlotPosition", () => {
       return collisions;
     }
 
-    it.each<Seat>(seats)("%s", (seat) => {
-      expect(collisionsWithHandSlotsAndWall(seat)).toEqual([]);
+    describe("unbroken wall", () => {
+      it.each<Seat>(seats)("%s", (seat) => {
+        expect(collisionsWithHandSlotsAndWall(seat)).toEqual([]);
+      });
+    });
+
+    describe("every wall break", () => {
+      it.each<Break>([
+        {
+          seat: "South",
+          total: 2,
+        },
+        {
+          seat: "West",
+          total: 3,
+        },
+        {
+          seat: "North",
+          total: 4,
+        },
+        {
+          seat: "East",
+          total: 5,
+        },
+        {
+          seat: "South",
+          total: 6,
+        },
+        {
+          seat: "North",
+          total: 8,
+        },
+        {
+          seat: "East",
+          total: 9,
+        },
+        {
+          seat: "South",
+          total: 10,
+        },
+        {
+          seat: "West",
+          total: 11,
+        },
+        {
+          seat: "North",
+          total: 12,
+        },
+      ])("$seat $total", (brk) => {
+        let collisions = [];
+        const handSlotPositions = getAllHandFootprints();
+        const wallFootprints = getWallFootPrints(brk);
+
+        for (const [_i, a] of handSlotPositions.entries()) {
+          for (const b of wallFootprints) {
+            if (rectsIntersect(a.rect, b.rect)) {
+              collisions.push(`${a.hand.seat} ${a.hand.index} × ${b.label}`);
+            }
+          }
+        }
+
+        expect(collisions).toEqual([]);
+      });
     });
   });
 
