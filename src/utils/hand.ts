@@ -7,25 +7,24 @@ import {
 } from "@/utils/wall.ts";
 import type { Point, Rect } from "@/utils/geometry.ts";
 import {
-  CORNER_GAP,
   DRAWN_TILE_GAP,
   HAND_MARGIN,
   HAND_ZONE_PADDING,
-  STACK_OFFSET,
   TABLE_HAND_GAP,
   TILE_HEIGHT,
   TILE_WIDTH,
 } from "@/constants.ts";
 
-export const HAND_SIZE = 14;
-export const HAND_LENGTH = HAND_SIZE * TILE_WIDTH + DRAWN_TILE_GAP;
+export const HAND_SIZE = 13;
+export const HAND_SLOTS = HAND_SIZE + 1;
+export const HAND_LENGTH = HAND_SLOTS * TILE_WIDTH + DRAWN_TILE_GAP;
 const HAND_INSET = (TABLE_SIZE - HAND_LENGTH) / 2;
 
 export function handSlotPosition(
   seat: Seat,
   index: number,
 ): Point & { orientation: Orientation } {
-  if (index < 0 || index > HAND_SIZE - 1) {
+  if (index < 0 || index > HAND_SLOTS - 1) {
     throw new Error("Invalid slot index");
   }
 
@@ -41,11 +40,11 @@ export function handSlotPosition(
   if (seat === "South") {
     handX = TABLE_SIZE + TABLE_HAND_GAP + SIDE_TILE_OFFSET;
     handY =
-      (HAND_SIZE - index) * TILE_WIDTH - DRAWN_TILE_GAP - SIDE_TILE_OFFSET;
+      (HAND_SLOTS - index) * TILE_WIDTH - DRAWN_TILE_GAP - SIDE_TILE_OFFSET;
   }
 
   if (seat === "West") {
-    handX = (HAND_SIZE - index) * TILE_WIDTH - DRAWN_TILE_GAP;
+    handX = (HAND_SLOTS - index) * TILE_WIDTH - DRAWN_TILE_GAP;
     handY = -TABLE_HAND_GAP - TILE_HEIGHT;
   }
 
@@ -101,7 +100,7 @@ export function handZoneRect(seat: Seat): Rect {
 
   if (seat === "West") {
     const handRight = HAND_MARGIN + HAND_INSET;
-    const handTop = HAND_MARGIN - TABLE_HAND_GAP ;
+    const handTop = HAND_MARGIN - TABLE_HAND_GAP;
 
     left = handRight - HAND_ZONE_PADDING;
     right = handRight + HAND_LENGTH + HAND_ZONE_PADDING;

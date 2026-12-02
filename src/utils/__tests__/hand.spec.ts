@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   HAND_LENGTH,
-  HAND_SIZE,
+  HAND_SLOTS,
   handSlotPosition,
   handZoneRect,
 } from "@/utils/hand.ts";
@@ -26,7 +26,7 @@ import {
 } from "@/constants.ts";
 import type { Break } from "@/utils/break.ts";
 
-const handSlots = Array.from({ length: HAND_SIZE }, (_, i) => i);
+const handSlots = Array.from({ length: HAND_SLOTS }, (_, i) => i);
 const seats: Seat[] = ["East", "West", "North", "South"];
 
 const tableSquare: Rect = {
@@ -117,7 +117,7 @@ describe("handSlotPosition", () => {
       const otherPositions = hand.map((s) => s.position[otherAxis]);
 
       // Guard against empty hand
-      expect(new Set(positions).size).toBe(HAND_SIZE);
+      expect(new Set(positions).size).toBe(HAND_SLOTS);
       expect(new Set(otherPositions).size).toBe(1);
 
       const actual =
@@ -402,7 +402,9 @@ describe("handSlotPosition", () => {
     for (const [i, a] of handFootprints.entries()) {
       for (const b of handFootprints.slice(i + 1)) {
         if (rectsIntersect(a.rect, b.rect)) {
-          collisions.push(`${a.hand.seat} ${a.hand.index} × ${b.hand.seat} ${b.hand.index} collided`);
+          collisions.push(
+            `${a.hand.seat} ${a.hand.index} × ${b.hand.seat} ${b.hand.index} collided`,
+          );
         }
       }
     }
@@ -491,8 +493,7 @@ describe("handZoneRect", () => {
       if (depthAxis === "width") {
         depth = width;
         length = height;
-      }
-      else {
+      } else {
         depth = height;
         length = width;
       }
@@ -515,7 +516,7 @@ describe("handZoneRect", () => {
         left: Math.min(...handFootprints.map((f) => f.rect.left)),
         bottom: Math.max(...handFootprints.map((f) => f.rect.bottom)),
         right: Math.max(...handFootprints.map((f) => f.rect.right)),
-      }
+      };
 
       const leftGap = handBoundingBox.left - zone.left;
       const topGap = handBoundingBox.top - zone.top;
@@ -559,10 +560,10 @@ describe("handZoneRect", () => {
 
   it("every handZoneRect does not intersect with each other", () => {
     const handZoneRects = [
-      {seat: "East", rect: handZoneRect("East")},
-      {seat: "South", rect: handZoneRect("South")},
-      {seat: "West", rect: handZoneRect("West")},
-      {seat: "North", rect: handZoneRect("North")},
+      { seat: "East", rect: handZoneRect("East") },
+      { seat: "South", rect: handZoneRect("South") },
+      { seat: "West", rect: handZoneRect("West") },
+      { seat: "North", rect: handZoneRect("North") },
     ];
 
     let collisions = [];
