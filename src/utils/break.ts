@@ -74,9 +74,6 @@ export function liveWallStacks(
 
   let seat = brk.seat;
   let stack = brk.total + 1;
-  if (brk.seat === "North") stack += 17;
-  if (brk.seat === "West") stack += 34;
-  if (brk.seat === "South") stack += 51;
 
   for (let i = 0; i < 61; i++) {
     let stackNum = (((stack + i) % WALL_SIZE) + WALL_SIZE) % WALL_SIZE;
