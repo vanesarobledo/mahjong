@@ -190,14 +190,22 @@ type DealTarget = { seat: Seat; handIndex: number }
 dealPlan(): DealTarget[]   // indexed by draw index, length 53
 ```
 
+**(decided) Build the plan with a generator loop.** The loops follow the rules: 3 rounds × 4 seats × 4 tiles (Rule 3), then 4 seats × 1 tile (Rule 4), then East's draw (Rule 5). This matches how the rest of the codebase generates its geometry, and it reads like the rules it models. _Alternative:_ a hand-written table of 53 entries, which you can check line by line but which is easy to mistype. Since `dealPlan()` takes no inputs, the result could also be a module-level constant; that's your call.
+
+The tests below map a **draw index** (Rule 2: the position in the live wall's take order, `dealPlan()[i]`) to a **hand index** (decision 5: a slot in the receiving seat's hand, 0 = owner's leftmost, 13 = drawn-tile slot). For example, "16 → East 4" means the 17th tile taken from the wall goes to East's hand slot 4.
+
 Test cases:
 
-- Length 53; East appears 14 times, every other seat 13.
-- Every `(seat, handIndex)` pair is unique; East uses 0–13, the others 0–12.
-- Draw indices 0–3 → East 0–3; 4–7 → South 0–3; 12–15 → North 0–3; 16–19 → East 4–7.
-- Draw 48 → East 12; 49 → South 12; 50 → West 12; 51 → North 12; 52 → East 13.
-
-_It's pure data with no inputs. Consider whether a hand-written table or a generator loop is easier to verify against the rules._
+- **Counts:** length 53; East appears 14 times, every other seat 13.
+- **Every slot filled once:** each `(seat, handIndex)` pair is unique; East uses 0–13, the others 0–12. _Catches overwriting a slot or skipping one._
+- **Rounds of 4 (Rule 3):** each case checks one boundary where the pattern changes.
+  - Draws 0–3 → East 0–3: the deal starts with East, 4 tiles at once.
+  - Draws 4–7 → South 0–3: after 4 tiles the next seat takes over (E → S → W → N), and each seat's hand index starts at 0.
+  - Draws 12–15 → North 0–3: the first round ends with North. (West's 8–11 is implied by the cases before and after it.)
+  - Draws 16–19 → East 4–7: round two starts back at East, and East's hand index **continues from 4** instead of resetting to 0. _Catches a hand index computed per round instead of per seat._
+- **Single tiles and East's draw (Rules 4–5):** after draw 47, everyone has slots 0–11 filled.
+  - Draw 48 → East 12; 49 → South 12; 50 → West 12; 51 → North 12: the group size drops from 4 to 1, and each seat takes one tile in order. _Catches a loop that keeps taking groups of 4 (which would give East 48–51)._
+  - Draw 52 → East 13: East's first draw goes into the drawn-tile slot, so East ends with 14 tiles and the others with 13.
 
 ### Phase 5 — Position-based occupancy (`src/utils/occupancy.ts`)
 
