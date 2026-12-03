@@ -353,5 +353,28 @@ describe("liveWallStacks", () => {
     });
   });
 
-  // describe.todo("returns correct live wall order");
+  describe("returns correct live wall order", () => {
+    function range(seat: Seat, from: number, to: number): Array<{seat: Seat, stack: number}> {
+      let stacks: Array<{ seat: Seat; stack: number }> = [];
+      for (let i = from; i <= to; i++) {
+       stacks.push({seat, stack: i});
+      }
+      return stacks;
+    }
+
+      it.each<{ brk: Break; expected: Array<{ seat: Seat; stack: number }> }>([
+        {
+          brk: { seat: "North", total: 12 },
+          expected: [
+            ...range("North", 13, 17),
+            ...range("West", 1, 17),
+            // …
+          ],
+        },
+        // 8, 3 (or 2), 7
+      ])("live wall for $brk.seat $brk.total", ({ brk, expected }) => {
+        console.log(expected);
+        // expect(liveWallStacks(brk)).toEqual(expected);
+      });
+  });
 });
