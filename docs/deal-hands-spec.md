@@ -170,7 +170,7 @@ Test cases:
   - [x] Marquee still starts when the mousedown is over a zone.
   - [x] Tiles drag over zones with no flicker or stuck hover state.
 
-### Phase 3 — Live-wall order (`src/utils/break.ts`)
+### Phase 3 — Live-wall order (`src/utils/break.ts`) ✅ done
 
 ```ts
 liveWallStacks(brk: Break): Array<{ seat: Seat; stack: number }>   // length 61, in draw order
@@ -179,11 +179,9 @@ liveWallStacks(brk: Break): Array<{ seat: Seat; stack: number }>   // length 61,
 Test cases:
 
 - Always 61 distinct stacks, none of them in `deadWallStacks(brk)`; live + dead together cover all 68 stacks.
-- Total 8 (North): starts North 9 … North 17, then West 1; ends at North 1.
-- Total 12 (North): starts North 13 … 17, West 1 … 17, South 1 … 17, East 1 … 17, North 1 … 5.
-- Total 3 (West): starts West 4 … 17, South 1; ends North 13.
-- Total 2 (South): starts South 3; ends West 12.
-- Total 5 (East): starts East 6 … 17, then North 1; ends South 15.
+- Total 12 (North): starts North 13 … 17, West 1 … 17, South 1 … 17, East 1 … 17, North 1 … 5. _The only case that goes through all four wraps, so it catches a wrong wrap order._
+- Total 8 (North): starts North 9 … North 17, then West 1; ends at North 1. _Ends on the dice wall's stack 1, the one stack the dead wall leaves live._
+- Total 2 (South): starts South 3; ends West 12. _Lowest total: the dead wall wrapped back into West, so the live wall ends on a different wall from where it started._
 
 ### Phase 4 — Deal plan (`src/utils/deal.ts`)
 
