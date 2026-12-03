@@ -35,6 +35,7 @@ const handRect = handZoneRect(props.seat);
   text-align: center;
   justify-content: center;
   align-items: center;
+  border-radius: 10px;
 }
 
 .hand span {
@@ -63,7 +64,7 @@ const handRect = handZoneRect(props.seat);
 }
 
 .North {
-  background: rgba(107, 203, 119, 0.6);
+  background: rgba(136, 231, 136, 0.6);
   border-color: rgb(72, 68, 68);
   color: rgb(72, 68, 68);
   writing-mode: vertical-rl;

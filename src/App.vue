@@ -75,6 +75,12 @@ const slide_ms = computed(() => {
   return 0;
 });
 
+let wallBuilt = false;
+function onBuild(): void {
+  wallBuilt = true;
+  buildWall();
+}
+
 function getInitializedPosition(index: number) {
   const TILE_SPACING_X = TILE_WIDTH + (TILE_PADDING - 1);
   const TILE_SPACING_Y = TILE_HEIGHT;
@@ -216,7 +222,7 @@ function updateCoords(tile: Tile, position: Point) {
   tile.y = position.y;
 }
 
-function dealHandsTemp() {
+async function dealHandsTemp() {
   for (let i = 0; i < 14; i++) {
     const position = handSlotPosition("East", i);
     tiles.value[i].orientation = position.orientation;
@@ -225,7 +231,7 @@ function dealHandsTemp() {
     tiles.value[i].isFaceUp = true;
     tiles.value[i].rotationY = 0;
   }
-  for (let i = 14; i < 28; i++) {
+  for (let i = 14; i < 27; i++) {
     const position = handSlotPosition("South", i - 14);
     tiles.value[i].orientation = position.orientation;
     tiles.value[i].x = position.x + tableOriginX.value;
@@ -233,16 +239,16 @@ function dealHandsTemp() {
     tiles.value[i].isFaceUp = true;
     tiles.value[i].rotationY = 0;
   }
-  for (let i = 28; i < 42; i++) {
-    const position = handSlotPosition("West", i - 28);
+  for (let i = 27; i < 40; i++) {
+    const position = handSlotPosition("West", i - 27);
     tiles.value[i].orientation = position.orientation;
     tiles.value[i].x = position.x + tableOriginX.value;
     tiles.value[i].y = position.y;
     tiles.value[i].isFaceUp = true;
     tiles.value[i].rotationY = 0;
   }
-  for (let i = 42; i < 56; i++) {
-    const position = handSlotPosition("North", i - 42);
+  for (let i = 40; i < 53; i++) {
+    const position = handSlotPosition("North", i - 40);
     tiles.value[i].orientation = position.orientation;
     tiles.value[i].x = position.x + tableOriginX.value;
     tiles.value[i].y = position.y;
@@ -274,8 +280,8 @@ function dealHandsTemp() {
       </span>
     </div>
     <div id="playButtons">
-      <button @click="buildWall" :disabled="isBuilding">Build the Wall</button>
-      <button @click="dealHandsTemp" :disabled="isBuilding">Deal Hands</button>
+      <button @click="onBuild" :disabled="isBuilding">Build the Wall</button>
+      <button @click="dealHandsTemp" :disabled="isBuilding || !wallBuilt">Deal Hands</button>
     </div>
   </div>
 
@@ -335,10 +341,10 @@ function dealHandsTemp() {
         <div class="face back"></div>
       </div>
     </TileDraggable>
-    <HandZone seat="East" :xOffset="tableOriginX" />
-    <HandZone seat="South" :xOffset="tableOriginX" />
-    <HandZone seat="West" :xOffset="tableOriginX" />
-    <HandZone seat="North" :xOffset="tableOriginX" />
+    <HandZone seat="East" :xOffset="tableOriginX" v-show="wallBuilt"/>
+    <HandZone seat="South" :xOffset="tableOriginX" v-show="wallBuilt"/>
+    <HandZone seat="West" :xOffset="tableOriginX" v-show="wallBuilt"/>
+    <HandZone seat="North" :xOffset="tableOriginX" v-show="wallBuilt"/>
   </div>
 </template>
 
@@ -368,7 +374,6 @@ h1 {
 
 #toolbar {
   display: flex;
-  gap: 2em;
   margin: 1em 0;
   padding: 1em;
   align-items: center;
