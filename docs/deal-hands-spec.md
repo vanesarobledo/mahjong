@@ -68,28 +68,34 @@ Source: Christopher Yee, _A Guide for Learning and Playing Japanese Mahjong — 
    - **Distance is a straight-line (Euclidean) check** between centres: `Math.hypot(dx, dy) <= STACK_TOLERANCE`. Start here and tune by feel. If placing tiles back by hand turns out too fiddly, the next step is separate tolerances: under `TILE_WIDTH / 2` along the wall, looser across it.
    - **Orientation and face don't matter.** A sideways tile or a face-up (peeked) tile in a live stack still counts as in the wall.
    - **Top/bottom comes from `zIndex`, never screen y**, so the lookup agrees with what the player sees: a tile dropped onto a stack draws on top, so it counts as on top.
+   - Bug 2 in `bug-fixes-spec.md` (landed) gives every tile a unique `zIndex` on build, with each stack's bottom tile below its top tile, so "highest `zIndex` = top" holds on a fresh wall.
    - **Requirement on the future swap feature:** a swap must exchange the two tiles' `zIndex` along with `x`, `y` and `orientation`. With coordinates only, a recently picked hand tile swapped into a bottom slot keeps its high `zIndex`, so it reads (and draws) as the top tile. Exchanging `zIndex` means each tile takes over the other's exact place, layer included.
 5. **(decided) Hand index runs left to right as the owner sees it.** Index 0 is the owner's leftmost tile: East → screen-left, South → screen-bottom, West → screen-right, North → screen-top. Indices 0–12 sit `TILE_WIDTH` apart. Index 13 is the drawn-tile position, a further `DRAWN_TILE_GAP` away.
    - East's 14th tile (draw 52, East's first draw) goes to index 13, so the dealer's hand looks like "13 + a drawn tile", which makes the first discard obvious.
-6. **(decided) Each hand is centred along its seat's side of the table**, in the middle of the `HAND_MARGIN` band between the wall and the board edge. A hand plus the drawn-tile gap is `14 × 50 + 25 = 725px`, which fits inside the 1010px table side.
-7. **(decided) The board gets a minimum width.** South's hand sits right of the table, so the board must be at least `TABLE_SIZE + 2 × HAND_MARGIN` wide (1314px with current constants), or South's hand ends up off-board. Add `MIN_BOARD_WIDTH` next to `MIN_BOARD_HEIGHT` and let the page scroll horizontally on narrow screens, like it already scrolls vertically.
+6. **(decided) Each hand is centred along its seat's side of the table**, with its near edge `TABLE_HAND_GAP` from the table edge. Its zone fills the rest of the `HAND_MARGIN` band out to the board edge. A hand plus the drawn-tile gap (`HAND_LENGTH`) is `14 × 50 + 25 = 725px`, which fits inside the 1010px table side.
+7. **(decided) The board gets a minimum width.** South's hand sits right of the table, so the board must be at least `TABLE_SIZE + 2 × HAND_MARGIN` wide (1214px with current constants), or South's hand ends up off-board. `MIN_BOARD_WIDTH` sits next to `MIN_BOARD_HEIGHT` in `wall.ts`. The board should let the page scroll horizontally on narrow screens, like it already scrolls vertically.
 8. **(decided) Hand zones are visual only.** Each zone is a labelled, positioned element behind the tiles with `pointer-events: none`, so the marquee still starts on empty board (`useMarquee` checks `event.target === boardRef.value`) and tiles drag over zones freely. Zones store no tile list, for the same reason the wall doesn't (decision 13).
 9. **(decided) East's tiles end face-up; South, West and North stay face-down.** Each dealt tile gets its seat's orientation and goes through `bringToFront`.
 10. **(decided) The deal lives in `useWall`.** It needs the break, the table x-offset, `phase`, `wait`, and the timer cleanup, all of which `useWall` already owns. _Alternative:_ a separate `useDeal`, which reads more cleanly by name but would need all of those passed in or exported. If you go with the alternative, pass dependencies in explicitly, the way `useMarquee` receives them.
-11. **The x-offset the build used is stored and reused.** Tracked as Bug 1 in `bug-fixes-spec.md`, which must land before Phase 5 here. Occupancy lookup must use the same offset the build used, even if the window has been resized since.
+11. **The x-offset the build used is stored and reused.** Bug 1 in `bug-fixes-spec.md` (landed): `getTableOriginX(boardWidth)` in `wall.ts` computes it, `buildWall` stores it in the `tableOriginX` ref in `useWall`, and `wallSlotOnBoard(slot)` applies it to a slot. Occupancy lookup and the deal must use `tableOriginX`, the offset the build used, even if the window has been resized since.
 12. **(decided) Deal availability:** the Deal button is enabled only when `phase === 'idle'`, a break exists, and this wall hasn't been dealt yet. Building again resets the "dealt" flag. This is about when the helper is available, and it never limits what players do by hand: they can still deal or redeal manually.
 
 ---
 
 ## Constants (in `src/constants.ts`, all tunable)
 
-| Name              | Starting value   | Meaning                                                           |
-| ----------------- | ---------------- | ----------------------------------------------------------------- |
-| `HAND_SIZE`       | 13               | Tiles in a non-dealer starting hand                               |
-| `DRAWN_TILE_GAP`  | `TILE_WIDTH / 2` | Extra gap before hand index 13                                    |
-| `STACK_TOLERANCE` | `TILE_WIDTH / 4` | Max centre distance for a tile to count as "in" a stack (< 25)    |
-| `DEAL_STEP_MS`    | 200              | Duration of each take (one seat's group of 4, or one single tile) |
-| `DEAL_STAGGER_MS` | 30               | Per-tile delay within one take                                    |
+| Name                | Starting value                                     | Meaning                                                           |
+| ------------------- | -------------------------------------------------- | ----------------------------------------------------------------- |
+| `TABLE_HAND_GAP`    | 20                                                 | Gap between the table edge and a hand's near edge                 |
+| `HAND_ZONE_PADDING` | 10                                                 | Zone padding on every side of its hand                            |
+| `HAND_MARGIN`       | `TABLE_HAND_GAP + TILE_HEIGHT + HAND_ZONE_PADDING` | Band between the table and the board edge (now derived: 102)      |
+| `HAND_SIZE`         | 13                                                 | Tiles in a non-dealer starting hand (`hand.ts`)                   |
+| `HAND_SLOTS`        | `HAND_SIZE + 1`                                    | Hand positions per seat, incl. the drawn tile (`hand.ts`)         |
+| `HAND_LENGTH`       | `HAND_SLOTS × TILE_WIDTH + DRAWN_TILE_GAP`         | A hand's length along its axis (`hand.ts`)                        |
+| `DRAWN_TILE_GAP`    | `TILE_WIDTH / 2`                                   | Extra gap before hand index 13                                    |
+| `STACK_TOLERANCE`   | `TILE_WIDTH / 4`                                   | Max centre distance for a tile to count as "in" a stack (< 25)    |
+| `DEAL_STEP_MS`      | 200                                                | Duration of each take (one seat's group of 4, or one single tile) |
+| `DEAL_STAGGER_MS`   | 30                                                 | Per-tile delay within one take                                    |
 
 ---
 
@@ -98,7 +104,7 @@ Source: Christopher Yee, _A Guide for Learning and Playing Japanese Mahjong — 
 ### Hand zones
 
 - Four zones, always visible, labelled with the seat wind (e.g. "East (Dealer)"), positioned from `handZoneRect(seat)` plus the table x-offset.
-- A zone is slightly larger than the 14 hand positions it holds, so tiles sitting in hand slots are visually inside it.
+- A zone extends exactly `HAND_ZONE_PADDING` past the 14 hand positions on every side, so tiles sitting in hand slots are visually inside it.
 - Side-zone labels are rotated with the zone, or kept upright. Your call (Phase 1).
 
 ### The Deal button
@@ -134,7 +140,7 @@ Source: Christopher Yee, _A Guide for Learning and Playing Japanese Mahjong — 
 
 Each phase: write the listed tests first (red), then the code (green), then refactor.
 
-### Phase 1 — Hand geometry (`src/utils/hand.ts`)
+### Phase 1 — Hand geometry (`src/utils/hand.ts`) ✅ done
 
 ```ts
 handSlotPosition(seat: Seat, index: number): Point & { orientation: Orientation }  // relative to board, before x-offset (like slotPosition)
@@ -147,20 +153,24 @@ Test cases:
 - Index 0 is at the owner's left (decision 5): East's index 0 has the smallest x, South's the largest y, West's the largest x, North's the smallest y.
 - Adjacent indices 0–12 are `TILE_WIDTH` apart along the hand's axis; index 12 → 13 is `TILE_WIDTH + DRAWN_TILE_GAP`.
 - Each hand is centred along its table side (the midpoint of indices 0 and 13's footprints lines up with the table's centre line).
+- Each hand's near footprint edge is exactly `TABLE_HAND_GAP` from the table edge.
 - No hand footprint (`orientedRect`) intersects any wall footprint, for the unbroken wall and every break total 2–12.
+- Each hand's footprints sit outside its own wall's footprints: East's below, South's right, West's above, North's left.
+- No hand footprint intersects another hand's or the table square.
 - Every hand footprint lies inside its own `handZoneRect`; the four zones don't intersect each other or the table square.
+- Every `handZoneRect` has the same depth and length, with exactly `HAND_ZONE_PADDING` on every side of its hand.
 - Every hand footprint lies inside a `MIN_BOARD_WIDTH × MIN_BOARD_HEIGHT` board.
 - `handSlotPosition` throws for an index outside 0–13.
 
-### Phase 2 — Hand zones on the board (yours, manual)
+### Phase 2 — Hand zones on the board (yours, manual) ✅ done
 
 - Render the four zones and labels; add `MIN_BOARD_WIDTH`.
 - Manual checks:
-  - [ ] Zones line up with the table at several window widths, including narrower than `MIN_BOARD_WIDTH` (page scrolls horizontally).
-  - [ ] Marquee still starts when the mousedown is over a zone.
-  - [ ] Tiles drag over zones with no flicker or stuck hover state.
+  - [x] Zones line up with the table at several window widths, including narrower than `MIN_BOARD_WIDTH` (page scrolls horizontally).
+  - [x] Marquee still starts when the mousedown is over a zone.
+  - [x] Tiles drag over zones with no flicker or stuck hover state.
 
-### Phase 3 — Live-wall order (`src/utils/break.ts`)
+### Phase 3 — Live-wall order (`src/utils/break.ts`) ✅ done
 
 ```ts
 liveWallStacks(brk: Break): Array<{ seat: Seat; stack: number }>   // length 61, in draw order
@@ -169,11 +179,9 @@ liveWallStacks(brk: Break): Array<{ seat: Seat; stack: number }>   // length 61,
 Test cases:
 
 - Always 61 distinct stacks, none of them in `deadWallStacks(brk)`; live + dead together cover all 68 stacks.
-- Total 8 (North): starts North 9 … North 17, then West 1; ends at North 1.
-- Total 12 (North): starts North 13 … 17, West 1 … 17, South 1 … 17, East 1 … 17, North 1 … 5.
-- Total 3 (West): starts West 4 … 17, South 1; ends North 13.
-- Total 2 (South): starts South 3; ends West 12.
-- Total 5 (East): starts East 6 … 17, then North 1; ends South 15.
+- Total 12 (North): starts North 13 … 17, West 1 … 17, South 1 … 17, East 1 … 17, North 1 … 5. _The only case that goes through all four wraps, so it catches a wrong wrap order._
+- Total 8 (North): starts North 9 … North 17, then West 1; ends at North 1. _Ends on the dice wall's stack 1, the one stack the dead wall leaves live._
+- Total 2 (South): starts South 3; ends West 12. _Lowest total: the dead wall wrapped back into West, so the live wall ends on a different wall from where it started._
 
 ### Phase 4 — Deal plan (`src/utils/deal.ts`)
 
@@ -182,14 +190,22 @@ type DealTarget = { seat: Seat; handIndex: number }
 dealPlan(): DealTarget[]   // indexed by draw index, length 53
 ```
 
+**(decided) Build the plan with a generator loop.** The loops follow the rules: 3 rounds × 4 seats × 4 tiles (Rule 3), then 4 seats × 1 tile (Rule 4), then East's draw (Rule 5). This matches how the rest of the codebase generates its geometry, and it reads like the rules it models. _Alternative:_ a hand-written table of 53 entries, which you can check line by line but which is easy to mistype. Since `dealPlan()` takes no inputs, the result could also be a module-level constant; that's your call.
+
+The tests below map a **draw index** (Rule 2: the position in the live wall's take order, `dealPlan()[i]`) to a **hand index** (decision 5: a slot in the receiving seat's hand, 0 = owner's leftmost, 13 = drawn-tile slot). For example, "16 → East 4" means the 17th tile taken from the wall goes to East's hand slot 4.
+
 Test cases:
 
-- Length 53; East appears 14 times, every other seat 13.
-- Every `(seat, handIndex)` pair is unique; East uses 0–13, the others 0–12.
-- Draw indices 0–3 → East 0–3; 4–7 → South 0–3; 12–15 → North 0–3; 16–19 → East 4–7.
-- Draw 48 → East 12; 49 → South 12; 50 → West 12; 51 → North 12; 52 → East 13.
-
-_It's pure data with no inputs. Consider whether a hand-written table or a generator loop is easier to verify against the rules._
+- **Counts:** length 53; East appears 14 times, every other seat 13.
+- **Every slot filled once:** each `(seat, handIndex)` pair is unique; East uses 0–13, the others 0–12. _Catches overwriting a slot or skipping one._
+- **Rounds of 4 (Rule 3):** each case checks one boundary where the pattern changes.
+  - Draws 0–3 → East 0–3: the deal starts with East, 4 tiles at once.
+  - Draws 4–7 → South 0–3: after 4 tiles the next seat takes over (E → S → W → N), and each seat's hand index starts at 0.
+  - Draws 12–15 → North 0–3: the first round ends with North. (West's 8–11 is implied by the cases before and after it.)
+  - Draws 16–19 → East 4–7: round two starts back at East, and East's hand index **continues from 4** instead of resetting to 0. _Catches a hand index computed per round instead of per seat._
+- **Single tiles and East's draw (Rules 4–5):** after draw 47, everyone has slots 0–11 filled.
+  - Draw 48 → East 12; 49 → South 12; 50 → West 12; 51 → North 12: the group size drops from 4 to 1, and each seat takes one tile in order. _Catches a loop that keeps taking groups of 4 (which would give East 48–51)._
+  - Draw 52 → East 13: East's first draw goes into the drawn-tile slot, so East ends with 14 tiles and the others with 13.
 
 ### Phase 5 — Position-based occupancy (`src/utils/occupancy.ts`)
 

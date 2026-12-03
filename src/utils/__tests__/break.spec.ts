@@ -4,8 +4,9 @@ import {
   type Break,
   computeBreak,
   deadWallStacks,
-  doraIndicatorSlot,
+  doraIndicatorSlot, liveWallStacks,
 } from "@/utils/break.ts";
+import { WALL_SIZE } from "@/constants.ts";
 
 describe("computeBreak", () => {
   it.each<{
@@ -273,4 +274,126 @@ describe("flips the correct Dora indicator in the dead wall", () => {
       expect(actual.layer).toBe("top");
     },
   );
+});
+
+describe("liveWallStacks", () => {
+  describe("returns 61 distinct stacks, none of which are in the deadWallStacks", () => {
+    it.each<Break>([
+      {
+        seat: "South",
+        total: 2,
+      },
+      {
+        seat: "West",
+        total: 3,
+      },
+      {
+        seat: "North",
+        total: 4,
+      },
+      {
+        seat: "East",
+        total: 5,
+      },
+      {
+        seat: "South",
+        total: 6,
+      },
+      {
+        seat: "West",
+        total: 7,
+      },
+      {
+        seat: "North",
+        total: 8,
+      },
+      {
+        seat: "East",
+        total: 9,
+      },
+      {
+        seat: "South",
+        total: 10,
+      },
+      {
+        seat: "West",
+        total: 11,
+      },
+      {
+        seat: "North",
+        total: 12,
+      },
+    ])("$seat $total", (brk) => {
+      const liveWall = liveWallStacks(brk);
+      const deadWall = deadWallStacks(brk);
+
+      const liveWallKeys = liveWall.map((slot) => {
+        return `${slot.seat},${slot.stack}`;
+      });
+      const liveWallStackNums = liveWall.map((s) => s.stack);
+
+      expect(Math.min(...liveWallStackNums)).toBe(1);
+      expect(Math.max(...liveWallStackNums)).toBe(WALL_SIZE);
+      expect(new Set(liveWallKeys).size).toEqual(61);
+
+      const deadWallKeys = deadWall.map((slot) => {
+        return `${slot.seat},${slot.stack}`;
+      });
+
+      let matches = []
+      for (const liveWallKey of liveWallKeys) {
+        for (const deadWallKey of deadWallKeys) {
+          if (liveWallKey === deadWallKey) {
+            matches.push(`${liveWallKey}`);
+          }
+        }
+      }
+
+      expect(matches).toEqual([]);
+    });
+  });
+
+  describe("returns correct live wall order", () => {
+    function range(seat: Seat, from: number, to: number): Array<{seat: Seat, stack: number}> {
+      let stacks: Array<{ seat: Seat; stack: number }> = [];
+      for (let i = from; i <= to; i++) {
+       stacks.push({seat, stack: i});
+      }
+      return stacks;
+    }
+
+      it.each<{ brk: Break; expected: Array<{ seat: Seat; stack: number }> }>([
+        {
+          brk: { seat: "North", total: 12 },
+          expected: [
+            ...range("North", 13, 17),
+            ...range("West", 1, 17),
+            ...range("South", 1, 17),
+            ...range("East", 1, 17),
+            ...range("North", 1, 5),
+          ],
+        },
+        {
+          brk: { seat: "North", total: 8 },
+          expected: [
+            ...range("North", 9, 17),
+            ...range("West", 1, 17),
+            ...range("South", 1, 17),
+            ...range("East", 1, 17),
+            ...range("North", 1, 1),
+          ],
+        },
+        {
+          brk: { seat: "South", total: 2 },
+          expected: [
+            ...range("South", 3, 17),
+            ...range("East", 1, 17),
+            ...range("North", 1, 17),
+            ...range("West", 1, 12),
+          ],
+        },
+      ])("live wall for $brk.seat $brk.total", ({ brk, expected }) => {
+        expect(liveWallStacks(brk)).toEqual(expected);
+      });
+  });
 });

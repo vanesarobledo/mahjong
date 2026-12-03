@@ -19,7 +19,9 @@ import { shuffle } from "@/utils/shuffle.ts";
 import { useMarquee } from "@/composables/useMarquee.ts";
 import { useSelection } from "@/composables/useSelection.ts";
 import { useWall } from "@/composables/useWall.ts";
-import { MIN_BOARD_HEIGHT, TABLE_SIZE } from "./utils/wall";
+import { MIN_BOARD_HEIGHT, MIN_BOARD_WIDTH, TABLE_SIZE } from "./utils/wall";
+import HandZone from "@/components/HandZone.vue";
+import { handSlotPosition } from "@/utils/hand.ts";
 
 const boardRef = useTemplateRef("board");
 
@@ -55,7 +57,7 @@ const { marquee, rect, handleMouseDown } = useMarquee(
   tiles,
   selection,
 );
-const { diceResult, phase, buildWall } = useWall(
+const { diceResult, phase, buildWall, tableOriginX } = useWall(
   boardRef,
   tiles,
   frontMostTile,
@@ -72,6 +74,12 @@ const slide_ms = computed(() => {
   }
   return 0;
 });
+
+let wallBuilt = false;
+function onBuild(): void {
+  wallBuilt = true;
+  buildWall();
+}
 
 function getInitializedPosition(index: number) {
   const TILE_SPACING_X = TILE_WIDTH + (TILE_PADDING - 1);
@@ -213,6 +221,41 @@ function updateCoords(tile: Tile, position: Point) {
   tile.x = position.x;
   tile.y = position.y;
 }
+
+async function dealHandsTemp() {
+  for (let i = 0; i < 14; i++) {
+    const position = handSlotPosition("East", i);
+    tiles.value[i].orientation = position.orientation;
+    tiles.value[i].x = position.x + tableOriginX.value;
+    tiles.value[i].y = position.y;
+    tiles.value[i].isFaceUp = true;
+    tiles.value[i].rotationY = 0;
+  }
+  for (let i = 14; i < 27; i++) {
+    const position = handSlotPosition("South", i - 14);
+    tiles.value[i].orientation = position.orientation;
+    tiles.value[i].x = position.x + tableOriginX.value;
+    tiles.value[i].y = position.y;
+    tiles.value[i].isFaceUp = true;
+    tiles.value[i].rotationY = 0;
+  }
+  for (let i = 27; i < 40; i++) {
+    const position = handSlotPosition("West", i - 27);
+    tiles.value[i].orientation = position.orientation;
+    tiles.value[i].x = position.x + tableOriginX.value;
+    tiles.value[i].y = position.y;
+    tiles.value[i].isFaceUp = true;
+    tiles.value[i].rotationY = 0;
+  }
+  for (let i = 40; i < 53; i++) {
+    const position = handSlotPosition("North", i - 40);
+    tiles.value[i].orientation = position.orientation;
+    tiles.value[i].x = position.x + tableOriginX.value;
+    tiles.value[i].y = position.y;
+    tiles.value[i].isFaceUp = true;
+    tiles.value[i].rotationY = 0;
+  }
+}
 </script>
 
 <template>
@@ -221,11 +264,12 @@ function updateCoords(tile: Tile, position: Point) {
   </header>
 
   <div id="toolbar">
-    <div id="buttons">
-      <button @click="shuffleTiles">Shuffle Tiles</button>
-      <button @click="orderTiles">Order Tiles</button>
+    <div id="tileButtons">
+      <button @click="shuffleTiles" :disabled="isBuilding">
+        Shuffle Tiles
+      </button>
+      <button @click="orderTiles" :disabled="isBuilding">Order Tiles</button>
       <button @click="selection.reset">Reset Selection</button>
-      <button @click="buildWall" :disabled="isBuilding">Build the Wall</button>
     </div>
     <div id="message">
       <span v-if="phase === 'building'">Building the wall... </span>
@@ -235,6 +279,10 @@ function updateCoords(tile: Tile, position: Point) {
         {{ diceResult.wall }} Wall
       </span>
     </div>
+    <div id="playButtons">
+      <button @click="onBuild" :disabled="isBuilding">Build the Wall</button>
+      <button @click="dealHandsTemp" :disabled="isBuilding || !wallBuilt">Deal Hands</button>
+    </div>
   </div>
 
   <div
@@ -243,6 +291,7 @@ function updateCoords(tile: Tile, position: Point) {
     :class="isBuilding ? 'building' : ''"
     :style="{
       'min-height': `max(100vh, ${MIN_BOARD_HEIGHT}px)`,
+      'min-width': `${MIN_BOARD_WIDTH}px`,
     }"
     @mousedown="handleMouseDown"
   >
@@ -292,6 +341,10 @@ function updateCoords(tile: Tile, position: Point) {
         <div class="face back"></div>
       </div>
     </TileDraggable>
+    <HandZone seat="East" :xOffset="tableOriginX" v-show="wallBuilt"/>
+    <HandZone seat="South" :xOffset="tableOriginX" v-show="wallBuilt"/>
+    <HandZone seat="West" :xOffset="tableOriginX" v-show="wallBuilt"/>
+    <HandZone seat="North" :xOffset="tableOriginX" v-show="wallBuilt"/>
   </div>
 </template>
 
@@ -321,20 +374,20 @@ h1 {
 
 #toolbar {
   display: flex;
-  gap: 2em;
   margin: 1em 0;
   padding: 1em;
   align-items: center;
   background: rgba(0, 0, 0, 0.5);
   color: rgb(244, 239, 231);
+  justify-content: space-between;
 }
 
-#buttons {
+#toolbar div {
   display: flex;
   gap: 1em;
 }
 
-#buttons button {
+#toolbar button {
   background: rgb(244, 239, 231);
   font-family: "Playfair Display Variable", serif;
   border: 0;
@@ -345,14 +398,19 @@ h1 {
     inset 0 -2px 2px rgba(0, 0, 0, 0.2);
 }
 
-#buttons button:hover {
+#toolbar button:hover {
   background: #000;
   color: rgb(244, 239, 231);
 }
 
-#buttons button:disabled,
-#buttons button:disabled:hover {
+#toolbar button:disabled,
+#toolbar button:disabled:hover {
   background: #ccc;
+}
+
+#playButtons {
+  display: flex;
+  align-items: center;
 }
 
 .board {
