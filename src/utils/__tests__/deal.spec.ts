@@ -3,9 +3,9 @@ import type { Seat } from "@/utils/wall.ts";
 import { dealPlan } from "@/utils/deal.ts";
 
 describe("dealPlan", () => {
-  it("returns length 53", () => {
-    const deal = dealPlan();
+  const deal = dealPlan();
 
+  it("returns length 53", () => {
     expect(deal.length).toBe(53);
   });
 
@@ -36,11 +36,10 @@ describe("dealPlan", () => {
 
       expect(new Set(seatDealIndices).size).toBe(expected);
     });
-  })
+  });
 
   describe("every slot is filled once", () => {
     it("every (seat, handIndex) pair is unique", () => {
-      const deal = dealPlan();
       // Convert objects to strings to test uniqueness
       const keys = deal.map((target) => {
         return `${target.seat},${target.handIndex}`;
@@ -69,8 +68,8 @@ describe("dealPlan", () => {
         seat: "North",
         expected: 12,
       },
-    ])("returns hand indices 0-$expected for $seat", ({seat, expected}) => {
-      const handIndices = dealPlan()
+    ])("returns hand indices 0-$expected for $seat", ({ seat, expected }) => {
+      const handIndices = deal
         .filter((t) => t.seat === seat)
         .map((t) => t.handIndex);
 
@@ -80,10 +79,58 @@ describe("dealPlan", () => {
       expect(minHandIndex).toBe(0);
       expect(maxHandIndex).toBe(expected);
     });
+  });
 
-  })
+  describe("draws in rounds of four", () => {
+    it.each<{
+      seat: Seat;
+      drawStart: number;
+      drawEnd: number;
+      expectedStart: number;
+      expectedEnd: number;
+    }>([
+      {
+        seat: "East",
+        drawStart: 0,
+        drawEnd: 3,
+        expectedStart: 0,
+        expectedEnd: 3,
+      },
+      {
+        seat: "South",
+        drawStart: 4,
+        drawEnd: 7,
+        expectedStart: 0,
+        expectedEnd: 3,
+      },
+      {
+        seat: "North",
+        drawStart: 12,
+        drawEnd: 15,
+        expectedStart: 0,
+        expectedEnd: 3,
+      },
+      {
+        seat: "East",
+        drawStart: 16,
+        drawEnd: 19,
+        expectedStart: 4,
+        expectedEnd: 7,
+      },
+    ])(
+      "draws $drawStart-$drawEnd are $seat $expectedStart-$expectedEnd",
+      ({ seat, drawStart, drawEnd, expectedStart, expectedEnd }) => {
+        let draws = [];
+        for (let i = drawStart; i <= drawEnd; i++) {
+          draws.push(deal[i]);
+        }
 
-  // describe.todo("draws in rounds of four");
+        expect(draws[0]).toEqual({seat, handIndex: expectedStart});
+        expect(draws[draws.length - 1]).toEqual({seat, handIndex: expectedEnd});
+      },
+    );
+  });
+
   //
   // describe.todo("draws single tiles", () => {
   //   // TODO: Test East's first draw
