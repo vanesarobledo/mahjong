@@ -6,6 +6,7 @@ import {
   deadWallStacks,
   doraIndicatorSlot, liveWallStacks,
 } from "@/utils/break.ts";
+import { WALL_SIZE } from "@/constants.ts";
 
 describe("computeBreak", () => {
   it.each<{
@@ -329,7 +330,10 @@ describe("liveWallStacks", () => {
       const liveWallKeys = liveWall.map((slot) => {
         return `${slot.seat},${slot.stack}`;
       });
+      const liveWallStackNums = liveWall.map((s) => s.stack);
 
+      expect(Math.min(...liveWallStackNums)).toBe(1);
+      expect(Math.max(...liveWallStackNums)).toBe(WALL_SIZE);
       expect(new Set(liveWallKeys).size).toEqual(61);
 
       const deadWallKeys = deadWall.map((slot) => {
