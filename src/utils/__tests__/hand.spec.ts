@@ -357,6 +357,10 @@ describe("handSlotPosition", () => {
           total: 6,
         },
         {
+          seat: "West",
+          total: 7,
+        },
+        {
           seat: "North",
           total: 8,
         },
