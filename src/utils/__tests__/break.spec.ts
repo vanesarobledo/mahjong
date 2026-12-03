@@ -326,13 +326,26 @@ describe("liveWallStacks", () => {
       const liveWall = liveWallStacks(brk);
       const deadWall = deadWallStacks(brk);
 
-      const keys = liveWall.map((slot) => {
+      const liveWallKeys = liveWall.map((slot) => {
         return `${slot.seat},${slot.stack}`;
       });
 
-      expect(new Set(keys).size).toEqual(61);
+      expect(new Set(liveWallKeys).size).toEqual(61);
 
-      // TODO: Test that none of the stacks are in dead walls tacks
+      const deadWallKeys = deadWall.map((slot) => {
+        return `${slot.seat},${slot.stack}`;
+      });
+
+      let matches = []
+      for (const liveWallKey of liveWallKeys) {
+        for (const deadWallKey of deadWallKeys) {
+          if (liveWallKey === deadWallKey) {
+            matches.push(`${liveWallKey}`);
+          }
+        }
+      }
+
+      expect(matches).toEqual([]);
     });
   });
 
