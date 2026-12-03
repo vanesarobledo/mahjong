@@ -368,13 +368,32 @@ describe("liveWallStacks", () => {
           expected: [
             ...range("North", 13, 17),
             ...range("West", 1, 17),
-            // …
+            ...range("South", 1, 17),
+            ...range("East", 1, 17),
+            ...range("North", 1, 5),
           ],
         },
-        // 8, 3 (or 2), 7
+        {
+          brk: { seat: "North", total: 8 },
+          expected: [
+            ...range("North", 9, 17),
+            ...range("West", 1, 17),
+            ...range("South", 1, 17),
+            ...range("East", 1, 17),
+            ...range("North", 1, 1),
+          ],
+        },
+        {
+          brk: { seat: "South", total: 2 },
+          expected: [
+            ...range("South", 3, 17),
+            ...range("East", 1, 17),
+            ...range("North", 1, 17),
+            ...range("West", 1, 12),
+          ],
+        },
       ])("live wall for $brk.seat $brk.total", ({ brk, expected }) => {
-        console.log(expected);
-        // expect(liveWallStacks(brk)).toEqual(expected);
+        expect(liveWallStacks(brk)).toEqual(expected);
       });
   });
 });
