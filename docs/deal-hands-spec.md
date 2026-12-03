@@ -183,7 +183,7 @@ Test cases:
 - Total 8 (North): starts North 9 … North 17, then West 1; ends at North 1. _Ends on the dice wall's stack 1, the one stack the dead wall leaves live._
 - Total 2 (South): starts South 3; ends West 12. _Lowest total: the dead wall wrapped back into West, so the live wall ends on a different wall from where it started._
 
-### Phase 4 — Deal plan (`src/utils/deal.ts`)
+### Phase 4 — Deal plan (`src/utils/deal.ts`)  ✅ done
 
 ```ts
 type DealTarget = { seat: Seat; handIndex: number }

@@ -131,8 +131,34 @@ describe("dealPlan", () => {
     );
   });
 
-  //
-  // describe.todo("draws single tiles", () => {
-  //   // TODO: Test East's first draw
-  // });
+
+  describe("draws single tiles after drawing rounds of four", () => {
+    it.each<{
+      draw: number;
+      seat: Seat;
+    }>([
+      {
+        draw: 48,
+        seat: "East",
+      },
+      {
+        draw: 49,
+        seat: "South",
+      },
+      {
+        draw: 50,
+        seat: "West",
+      },
+      {
+        draw: 51,
+        seat: "North",
+      },
+    ])("draw $draw is $seat 12", ({draw, seat}) => {
+      expect(deal[draw]).toEqual({seat, handIndex: 12});
+    });
+
+    it("draw 52 is East's first draw", () => {
+      expect(deal[52]).toEqual({seat: "East", handIndex: 13});
+    })
+  });
 });
