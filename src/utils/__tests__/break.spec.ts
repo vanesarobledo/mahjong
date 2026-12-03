@@ -299,6 +299,10 @@ describe("liveWallStacks", () => {
         total: 6,
       },
       {
+        seat: "West",
+        total: 7,
+      },
+      {
         seat: "North",
         total: 8,
       },
@@ -322,7 +326,6 @@ describe("liveWallStacks", () => {
       const liveWall = liveWallStacks(brk);
       const deadWall = deadWallStacks(brk);
 
-      // Convert objects to strings to test uniqueness
       const keys = liveWall.map((slot) => {
         return `${slot.seat},${slot.stack}`;
       });

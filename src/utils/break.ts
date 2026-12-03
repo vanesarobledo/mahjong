@@ -70,5 +70,29 @@ export function doraIndicatorSlot(brk: Break): Slot {
 export function liveWallStacks(
   brk: Break,
 ): Array<{ seat: Seat; stack: number }> {
-  return [];
+  let liveWall = [];
+
+  let seat = brk.seat;
+  let stack = brk.total + 1;
+  if (brk.seat === "North") stack += 17;
+  if (brk.seat === "West") stack += 34;
+  if (brk.seat === "South") stack += 51;
+
+  for (let i = 0; i < 61; i++) {
+    let stackNum = (((stack + i) % WALL_SIZE) + WALL_SIZE) % WALL_SIZE;
+
+    // Wrap occurred
+    if (stackNum === 1) {
+      if (seat === "East") seat = "North";
+      else if (seat === "North") seat = "West";
+      else if (seat === "West") seat = "South";
+      else if (seat === "South") seat = "East";
+    }
+
+    liveWall.push({
+      seat,
+      stack: stackNum === 0 ? WALL_SIZE : stackNum,
+    });
+  }
+  return liveWall;
 }
