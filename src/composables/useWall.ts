@@ -120,8 +120,8 @@ export const useWall = (
     return slots;
   }
 
-  function wallSlotOnBoard(slot: Slot): Point & { orientation: Orientation } {
-    const slotPos = slotPosition(slot);
+  function wallSlotOnBoard(slot: Slot, brk?: Break): Point & { orientation: Orientation } {
+    const slotPos = slotPosition(slot, brk);
     return { ...slotPos, x: slotPos.x + tableOriginX.value };
   }
 
