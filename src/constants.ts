@@ -1,4 +1,5 @@
 export const WALL_SIZE = 17;
+export const TOTAL_TILES = 136;
 export const TILE_WIDTH = 50,
   TILE_HEIGHT = 72;
 export const TILE_PADDING = 10;
