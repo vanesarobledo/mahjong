@@ -3,20 +3,44 @@ import { liveWallTiles } from "@/utils/occupancy.ts";
 import { Tiles } from "@/data/tiles.ts";
 import type { Tile } from "@/types.ts";
 import type { Break } from "@/utils/break.ts";
-
-const tiles = Tiles.map((t, index): Tile => {
-  return {
-    ...t,
-    rotationY: 0,
-    isFaceUp: true,
-    orientation: 0,
-    x: 0,
-    y: 0,
-    zIndex: index,
-  };
-});
+import { assignTiles, slotPosition } from "@/utils/wall.ts";
 
 const xOffset = 0;
+
+function tiles(brk?: Break): Tile[] {
+  const baseTiles = Tiles.map((t, index): Tile => {
+    return {
+      ...t,
+      rotationY: 0,
+      isFaceUp: true,
+      orientation: 0,
+      x: 0,
+      y: 0,
+      zIndex: index,
+    };
+  });
+  const slots = assignTiles(baseTiles.map((t) => t.id));
+  let frontMostTile = 0;
+
+  for (const layer of ["bottom", "top"] as const) {
+    baseTiles.forEach((tile) => {
+      const slot = slots.get(tile.id);
+      if (!slot) throw new Error("Need all 136 tiles");
+
+      const position = slotPosition(slot, brk);
+
+      tile.orientation = position.orientation;
+      tile.x = position.x + xOffset;
+      tile.y = position.y;
+
+      if (slot.layer === layer) {
+        tile.zIndex = frontMostTile;
+        frontMostTile++;
+      }
+    });
+  }
+  return baseTiles;
+}
 
 describe("liveWallTiles", () => {
   describe("returns 122 tiles on a freshly bult and broken wall", () => {
@@ -66,7 +90,7 @@ describe("liveWallTiles", () => {
         total: 12,
       },
     ])("$seat $total", (brk) => {
-      const liveWall = liveWallTiles(tiles, brk, xOffset);
+      const liveWall = liveWallTiles(tiles(brk), brk, xOffset);
 
       expect(liveWall.length).toBe(122);
     });

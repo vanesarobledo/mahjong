@@ -214,7 +214,7 @@ tilesInStack(tiles: Tile[], stack: { seat: Seat; stack: number }, brk: Break, xO
 liveWallTiles(tiles: Tile[], brk: Break, xOffset: number): Tile[]                                      // in draw order
 ```
 
-Test cases (build fixtures with `slotPosition` + `assignTiles`, the way the wall tests do):
+Test cases (build fixtures the way `useWall`'s `placeTiles` does: `assignTiles` → `slotPosition(slot, brk)` + `xOffset`, with top-layer tiles at a higher `zIndex` than bottom-layer):
 
 - On a freshly built and broken wall: `liveWallTiles` returns 122 tiles; the first is the top tile of the first live stack, the second its bottom tile.
 - No dead-wall tile ever appears.
