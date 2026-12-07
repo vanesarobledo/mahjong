@@ -19,8 +19,10 @@ export function tilesInStack(
     .filter((tile) => {
       const tileCentre = getTileCentre(tile);
       return (
-        Math.abs(positionCentre.x - tileCentre.x) <= STACK_TOLERANCE &&
-        Math.abs(positionCentre.y - tileCentre.y) <= STACK_TOLERANCE
+        Math.hypot(
+          positionCentre.x - tileCentre.x,
+          positionCentre.y - tileCentre.y,
+        ) <= STACK_TOLERANCE
       );
     })
     .sort((a, b) => {
