@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { liveWallTiles } from "@/utils/occupancy.ts";
 import { Tiles } from "@/data/tiles.ts";
 import type { Tile } from "@/types.ts";
-import type { Break } from "@/utils/break.ts";
-import { assignTiles, slotPosition } from "@/utils/wall.ts";
+import { type Break, liveWallStacks } from "@/utils/break.ts";
+import { assignTiles, slotPosition, tileInSlot } from "@/utils/wall.ts";
 
 const xOffset = 0;
 
-function tiles(brk?: Break): Tile[] {
+function builtWall(brk: Break, xOffset: number) {
   const baseTiles = Tiles.map((t, index): Tile => {
     return {
       ...t,
@@ -19,6 +19,7 @@ function tiles(brk?: Break): Tile[] {
       zIndex: index,
     };
   });
+
   const slots = assignTiles(baseTiles.map((t) => t.id));
   let frontMostTile = 0;
 
@@ -39,11 +40,15 @@ function tiles(brk?: Break): Tile[] {
       }
     });
   }
-  return baseTiles;
+
+  return {
+    tiles: baseTiles,
+    assignment: slots,
+  };
 }
 
 describe("liveWallTiles", () => {
-  describe("returns 122 tiles on a freshly bult and broken wall", () => {
+  describe("returns 122 tiles on a freshly built and broken wall", () => {
     it.each<Break>([
       {
         seat: "South",
@@ -90,20 +95,27 @@ describe("liveWallTiles", () => {
         total: 12,
       },
     ])("$seat $total", (brk) => {
-      const liveWall = liveWallTiles(tiles(brk), brk, xOffset);
+      const { tiles } = builtWall(brk, xOffset);
+      const liveWall = liveWallTiles(tiles, brk, xOffset);
 
       expect(liveWall.length).toBe(122);
     });
   });
 
-  it("(temp) test 1 break", () => {
-    const brk: Break = { seat: "North", total: 12 };
-    const liveWall = liveWallTiles(tiles(brk), brk, xOffset);
+  it("first tile is the top tile of the first live stack", () => {
+    const brk: Break = { seat: "East", total: 5 };
+    const { tiles, assignment } = builtWall(brk, xOffset);
+    const firstStack = liveWallStacks(brk)[0];
+    if (firstStack === undefined) {
+      throw new Error("Live wall stack lookup failed");
+    }
+    const expectedId = tileInSlot(assignment, { ...firstStack, layer: "top" });
 
-    expect(liveWall.length).toBe(122);
+    const result = liveWallTiles(tiles, brk, xOffset);
+
+    expect(result[0].id).toBe(expectedId);
   });
 
-  // it.todo("first tile is the top tile of the first live stack");
   //
   // it.todo("second tile is bottom tile of the first live stack");
   //
