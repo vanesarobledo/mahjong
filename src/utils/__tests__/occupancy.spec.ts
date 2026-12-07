@@ -96,6 +96,13 @@ describe("liveWallTiles", () => {
     });
   });
 
+  it("(temp) test 1 break", () => {
+    const brk: Break = { seat: "North", total: 12 };
+    const liveWall = liveWallTiles(tiles(brk), brk, xOffset);
+
+    expect(liveWall.length).toBe(122);
+  });
+
   // it.todo("first tile is the top tile of the first live stack");
   //
   // it.todo("second tile is bottom tile of the first live stack");
