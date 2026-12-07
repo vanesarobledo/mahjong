@@ -5,7 +5,7 @@ import type { Tile } from "@/types.ts";
 import { type Break, liveWallStacks } from "@/utils/break.ts";
 import { assignTiles, slotPosition, tileInSlot } from "@/utils/wall.ts";
 
-const xOffset = 0;
+const xOffset = 5;
 
 function builtWall(brk: Break, xOffset: number) {
   const baseTiles = Tiles.map((t, index): Tile => {
@@ -112,6 +112,9 @@ describe("liveWallTiles", () => {
     const expectedId = tileInSlot(assignment, { ...firstStack, layer: "top" });
 
     const result = liveWallTiles(tiles, brk, xOffset);
+    if (result[0] === undefined) {
+      throw new Error("Live wall tiles function failed");
+    }
 
     expect(result[0].id).toBe(expectedId);
   });
