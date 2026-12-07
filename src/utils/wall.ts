@@ -132,13 +132,16 @@ export function slotPosition(
   };
 }
 
+export function getTileCentre(position: Point) {
+  return {
+    x: position.x + TILE_WIDTH / 2,
+    y: position.y + TILE_HEIGHT / 2,
+  };
+}
+
 export function orientedRect(pos: Point, orientation: Orientation): Rect {
   const isRotated = orientation === 90 || orientation === 270;
-
-  const centre = {
-    x: pos.x + TILE_WIDTH / 2,
-    y: pos.y + TILE_HEIGHT / 2,
-  };
+  const centre = getTileCentre(pos);
 
   const footprintWidth = isRotated ? TILE_HEIGHT / 2 : TILE_WIDTH / 2;
   const footprintHeight = isRotated ? TILE_WIDTH / 2 : TILE_HEIGHT / 2;
