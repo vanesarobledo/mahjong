@@ -20,12 +20,12 @@ function builtWall(brk: Break, xOffset: number) {
     };
   });
 
-  const slots = assignTiles(baseTiles.map((t) => t.id));
+  const assignment = assignTiles(baseTiles.map((t) => t.id));
   let frontMostTile = 0;
 
   for (const layer of ["bottom", "top"] as const) {
     baseTiles.forEach((tile) => {
-      const slot = slots.get(tile.id);
+      const slot = assignment.get(tile.id);
       if (!slot) throw new Error("Need all 136 tiles");
 
       const position = slotPosition(slot, brk);
@@ -43,7 +43,7 @@ function builtWall(brk: Break, xOffset: number) {
 
   return {
     tiles: baseTiles,
-    assignment: slots,
+    assignment,
   };
 }
 
@@ -119,9 +119,23 @@ describe("liveWallTiles", () => {
     expect(result[0].id).toBe(expectedId);
   });
 
-  //
-  // it.todo("second tile is bottom tile of the first live stack");
-  //
+  it("second tile is bottom tile of the first live stack", () => {
+    const brk: Break = { seat: "East", total: 5 };
+    const { tiles, assignment } = builtWall(brk, xOffset);
+    const firstStack = liveWallStacks(brk)[0];
+    if (firstStack === undefined) {
+      throw new Error("Live wall stack lookup failed");
+    }
+    const expectedId = tileInSlot(assignment, { ...firstStack, layer: "bottom" });
+
+    const result = liveWallTiles(tiles, brk, xOffset);
+    if (result[1] === undefined) {
+      throw new Error("Live wall tiles function failed");
+    }
+
+    expect(result[1].id).toBe(expectedId);
+  });
+
   // describe.todo("no dead wall tile ever appears", () => {
   //   // TODO: Table test of all breaks and possible dead walls
   // })
