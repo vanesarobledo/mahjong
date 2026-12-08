@@ -284,10 +284,26 @@ describe("tilesInStack", () => {
 
   describe("returns all tiles in the stack by position", () => {
     const stack: { seat: Seat; stack: number } = { seat: "East", stack: 6 };
-    const baseTilesInStack = tilesInStack(tiles, stack, brk, xOffset);
 
     it("returns 1 less tile when it is moved off the stack", () => {
+      const { tiles, assignment } = builtWall(brk, xOffset);
+      const baseTilesInStack = tilesInStack(tiles, stack, brk, xOffset);
 
+      expect(baseTilesInStack.length).toBe(2);
+
+      const tileID = tileInSlot(assignment, { ...stack, layer: "top" });
+      const tile = tiles.find((t) => t.id === tileID);
+
+      if (tile === undefined) {
+        throw new Error("Tile not found in stack");
+      }
+
+      // Move tile off the stack
+      tile.x += STACK_TOLERANCE;
+
+      const result = tilesInStack(tiles, stack, brk, xOffset);
+
+      expect(result.length).toBe(1);
     });
 
     it.todo("returns all three tiles in a stack, highest zIndex first", () => {});
