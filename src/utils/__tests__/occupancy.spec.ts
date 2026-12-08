@@ -6,6 +6,7 @@ import { type Break, deadWallStacks, liveWallStacks } from "@/utils/break.ts";
 import {
   assignTiles,
   type Seat,
+  type Slot,
   slotPosition,
   tileInSlot,
 } from "@/utils/wall.ts";
@@ -53,12 +54,7 @@ function builtWall(brk: Break, xOffset: number) {
   };
 }
 
-function getTile(brk: Break, stack: { seat: Seat; stack: number }): {
-  tiles: Tile[];
-  tile: Tile;
-} {
-  const { tiles, assignment } = builtWall(brk, xOffset);
-
+function getTile(tiles: Tile[], assignment: Map<number, Slot>, stack: { seat: Seat; stack: number }): Tile {
   const tileID = tileInSlot(assignment, { ...stack, layer: "top" });
   const tile = tiles.find((t) => t.id === tileID);
 
@@ -66,10 +62,7 @@ function getTile(brk: Break, stack: { seat: Seat; stack: number }): {
     throw new Error("Tile not found in stack");
   }
 
-  return {
-    tiles,
-    tile,
-  };
+  return tile;
 }
 
 describe("liveWallTiles", () => {
@@ -377,7 +370,8 @@ describe("tilesInStack", () => {
         found: false,
       },
     ])("$description", ({nudge, found}) => {
-      const { tile, tiles } = getTile(brk, stack);
+      const { tiles, assignment } = builtWall(brk, xOffset);
+      const tile = getTile(tiles, assignment, stack);
 
       // Nudge tile
       tile.x = tile.x + nudge;
@@ -396,7 +390,8 @@ describe("tilesInStack", () => {
 
   it("returns a tile with a different orientation in a live slot", () => {
     const stack: {seat: Seat, stack: number} = {seat: "West", stack: 1};
-    const { tile, tiles } = getTile(brk, stack);
+    const { tiles, assignment } = builtWall(brk, xOffset);
+    const tile = getTile(tiles, assignment, stack);
 
     // Rotate tile
     tile.orientation += 90;
@@ -408,7 +403,8 @@ describe("tilesInStack", () => {
 
   it("returns a tile that is face up in a live slot", () => {
     const stack: { seat: Seat; stack: number } = { seat: "West", stack: 1 };
-    const { tile, tiles } = getTile(brk, stack);
+    const { tiles, assignment } = builtWall(brk, xOffset);
+    const tile  = getTile(tiles, assignment, stack);
 
     // Flip tile
     tile.isFaceUp = true;
