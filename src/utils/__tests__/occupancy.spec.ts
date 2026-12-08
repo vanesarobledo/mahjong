@@ -54,9 +54,12 @@ function builtWall(brk: Break, xOffset: number) {
   };
 }
 
-function getTile(tiles: Tile[], assignment: Map<number, Slot>, slot: Slot): Tile {
-  const tileID = tileInSlot(assignment, slot);
-  const tile = tiles.find((t) => t.id === tileID);
+function getTile(
+  tiles: Tile[],
+  assignment: Map<number, Slot>,
+  slot: Slot,
+): Tile {
+  const tile = tiles.find((t) => t.id === tileInSlot(assignment, slot));
 
   if (tile === undefined) {
     throw new Error("Tile not found in slot");
@@ -114,6 +117,7 @@ describe("liveWallTiles", () => {
       },
     ])("$seat $total", (brk) => {
       const { tiles } = builtWall(brk, xOffset);
+
       const liveWall = liveWallTiles(tiles, brk, xOffset);
 
       expect(liveWall.length).toBe(122);
@@ -123,15 +127,19 @@ describe("liveWallTiles", () => {
   it("first tile is the top tile of the first live stack", () => {
     const brk: Break = { seat: "East", total: 5 };
     const { tiles, assignment } = builtWall(brk, xOffset);
+
     const firstStack = liveWallStacks(brk)[0];
+
     if (firstStack === undefined) {
       throw new Error("Live wall stack lookup failed");
     }
+
     const expectedId = tileInSlot(assignment, { ...firstStack, layer: "top" });
 
     const result = liveWallTiles(tiles, brk, xOffset);
+
     if (result[0] === undefined) {
-      throw new Error("Live wall tiles function failed");
+      throw new Error("Live wall tiles function did not return tiles");
     }
 
     expect(result[0].id).toBe(expectedId);
@@ -144,11 +152,14 @@ describe("liveWallTiles", () => {
     if (firstStack === undefined) {
       throw new Error("Live wall stack lookup failed");
     }
-    const expectedId = tileInSlot(assignment, { ...firstStack, layer: "bottom" });
+    const expectedId = tileInSlot(assignment, {
+      ...firstStack,
+      layer: "bottom",
+    });
 
     const result = liveWallTiles(tiles, brk, xOffset);
     if (result[1] === undefined) {
-      throw new Error("Live wall tiles function failed");
+      throw new Error("Live wall tiles function failed to return tiles");
     }
 
     expect(result[1].id).toBe(expectedId);
@@ -212,15 +223,18 @@ describe("liveWallTiles", () => {
       // Guard against empty dead wall array
       expect(deadWallIds.length).toBe(14);
 
-      const liveWallIds =  liveWallTiles(tiles, brk, xOffset).map((tile) => tile.id);
+      const liveWallIds = liveWallTiles(tiles, brk, xOffset).map(
+        (tile) => tile.id,
+      );
 
-      const overlap: number[] = [...new Set(liveWallIds)].filter(id => new Set(deadWallIds).has(id));
+      const overlap: number[] = [...new Set(liveWallIds)].filter((id) =>
+        new Set(deadWallIds).has(id),
+      );
 
       expect(overlap).toEqual([]);
     });
-  })
+  });
 });
-
 
 describe("tilesInStack", () => {
   const brk: Break = { seat: "East", total: 5 };
@@ -247,25 +261,14 @@ describe("tilesInStack", () => {
     ])("$place", ({ differentStack }) => {
       // Arrange
       const { tiles, assignment } = builtWall(brk, xOffset);
+      const stack: { seat: Seat; stack: number } = { seat: "East", stack: 6 };
 
       // Get two different tiles to swap
-      const stack: { seat: Seat; stack: number } = { seat: "East", stack: 6 };
-      const assignedTileID = tileInSlot(assignment, { ...stack, layer: "top" });
-      const swappedTileID = tileInSlot(assignment, {
+      const assignedTile = getTile(tiles, assignment, { ...stack, layer: "top" });
+      const swappedTile = getTile(tiles, assignment, {
         ...differentStack,
         layer: "top",
       });
-
-      if (assignedTileID === undefined || swappedTileID === undefined) {
-        throw new Error("Tile ID(s) in slots not found");
-      }
-
-      const assignedTile = tiles.find((t) => t.id === assignedTileID);
-      const swappedTile = tiles.find((t) => t.id === swappedTileID);
-
-      if (assignedTile === undefined || swappedTile === undefined) {
-        throw new Error("Tiles not found");
-      }
 
       // Assert assigned tile is in stack pre-swap
       const baseTilesInStack = tilesInStack(tiles, stack, brk, xOffset);
@@ -303,12 +306,7 @@ describe("tilesInStack", () => {
 
       expect(baseTilesInStack.length).toBe(2);
 
-      const tileID = tileInSlot(assignment, { ...stack, layer: "top" });
-      const tile = tiles.find((t) => t.id === tileID);
-
-      if (tile === undefined) {
-        throw new Error("Tile not found in stack");
-      }
+      const tile = getTile(tiles, assignment, { ...stack, layer: "top" });
 
       // Move tile off the stack
       tile.x += STACK_TOLERANCE;
@@ -326,19 +324,12 @@ describe("tilesInStack", () => {
 
       expect(baseTilesInStack.length).toBe(2);
 
-      const tileID = tileInSlot(assignment, { ...stack, layer: "top" });
-      const tile = tiles.find((t) => t.id === tileID);
-
-      if (tile === undefined) {
-        throw new Error("Tile not found in stack");
-      }
-
-      const addedTileID = tileInSlot(assignment, {seat: "West", stack: 1, layer: "top" });
-      const addedTile = tiles.find((t) => t.id === addedTileID);
-
-      if (addedTile === undefined) {
-        throw new Error("Added tile not found in stack");
-      }
+      const tile = getTile(tiles, assignment, { ...stack, layer: "top" });
+      const addedTile = getTile(tiles, assignment, {
+        seat: "West",
+        stack: 1,
+        layer: "top",
+      });
 
       // Move tile onto the stack
       addedTile.x = tile.x;
@@ -369,9 +360,9 @@ describe("tilesInStack", () => {
         nudge: STACK_TOLERANCE + 1,
         found: false,
       },
-    ])("$description", ({nudge, found}) => {
+    ])("$description", ({ nudge, found }) => {
       const { tiles, assignment } = builtWall(brk, xOffset);
-      const tile = getTile(tiles, assignment, {...stack, layer: "top"});
+      const tile = getTile(tiles, assignment, { ...stack, layer: "top" });
 
       // Nudge tile
       tile.x = tile.x + nudge;
@@ -381,16 +372,15 @@ describe("tilesInStack", () => {
 
       if (found) {
         expect(result).toContain(tile);
-      }
-      else {
+      } else {
         expect(result).not.toContain(tile);
       }
     });
   });
 
   it("returns a tile with a different orientation in a live slot", () => {
-    const stack: {seat: Seat, stack: number} = {seat: "West", stack: 1};
     const { tiles, assignment } = builtWall(brk, xOffset);
+    const stack: { seat: Seat; stack: number } = { seat: "West", stack: 1 };
     const tile = getTile(tiles, assignment, { ...stack, layer: "top" });
 
     // Rotate tile
@@ -402,8 +392,8 @@ describe("tilesInStack", () => {
   });
 
   it("returns a tile that is face up in a live slot", () => {
-    const stack: { seat: Seat; stack: number } = { seat: "West", stack: 1 };
     const { tiles, assignment } = builtWall(brk, xOffset);
+    const stack: { seat: Seat; stack: number } = { seat: "West", stack: 1 };
     const tile = getTile(tiles, assignment, { ...stack, layer: "top" });
 
     // Flip tile
@@ -415,13 +405,23 @@ describe("tilesInStack", () => {
   });
 
   it("returns a tile dropped onto a stack's bottom position with the highest zIndex", () => {
-    const stack: { seat: Seat; stack: number } = { seat: "West", stack: 1 };
-    const differentStack: { seat: Seat; stack: number } = { seat: "West", stack: 2 };
     const { tiles, assignment } = builtWall(brk, xOffset);
 
+    const stack: { seat: Seat; stack: number } = { seat: "West", stack: 1 };
+    const differentStack: { seat: Seat; stack: number } = {
+      seat: "West",
+      stack: 2,
+    };
+
     const topTile = getTile(tiles, assignment, { ...stack, layer: "top" });
-    const bottomTile = getTile(tiles, assignment, { ...stack, layer: "bottom" });
-    const droppedTile = getTile(tiles, assignment, { ...differentStack, layer: "top" });
+    const bottomTile = getTile(tiles, assignment, {
+      ...stack,
+      layer: "bottom",
+    });
+    const droppedTile = getTile(tiles, assignment, {
+      ...differentStack,
+      layer: "top",
+    });
 
     // Drop the tile onto stack's bottom position
     droppedTile.x = bottomTile.x;
@@ -433,32 +433,31 @@ describe("tilesInStack", () => {
     expect(result[0]).toBe(droppedTile);
   });
 
-  describe(
-    "returns correct tiles on side wall, where left/top describe the unrotated box",
-    () => {
-      it.each<{
-        seat: Seat;
-        stack: number;
-      }>([
-        {
-          seat: "North",
-          stack: 1,
-        },
-        {
-          seat: "South",
-          stack: 1,
-        },
-      ])("$seat", ({ seat, stack }) => {
-        const { tiles, assignment } = builtWall(brk, xOffset);
-        const expected = [
-            tileInSlot(assignment, {seat, stack, layer: "top"}),
-            tileInSlot(assignment, {seat, stack, layer: "bottom"}),
-        ];
+  describe("returns correct tiles on side wall, where left/top describe the unrotated box", () => {
+    it.each<{
+      seat: Seat;
+      stack: number;
+    }>([
+      {
+        seat: "North",
+        stack: 1,
+      },
+      {
+        seat: "South",
+        stack: 1,
+      },
+    ])("$seat", ({ seat, stack }) => {
+      const { tiles, assignment } = builtWall(brk, xOffset);
+      const expected = [
+        tileInSlot(assignment, { seat, stack, layer: "top" }),
+        tileInSlot(assignment, { seat, stack, layer: "bottom" }),
+      ];
 
-        const result = tilesInStack(tiles, {seat, stack}, brk, xOffset).map((tile) => tile.id);
+      const result = tilesInStack(tiles, { seat, stack }, brk, xOffset).map(
+        (tile) => tile.id,
+      );
 
-        expect(expected).toEqual(result);
-      });
-    },
-  );
+      expect(result).toEqual(expected);
+    });
+  });
 });
