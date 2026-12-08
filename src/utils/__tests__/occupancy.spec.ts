@@ -10,16 +10,16 @@ import {
   slotPosition,
   tileInSlot,
 } from "@/utils/wall.ts";
-import { STACK_TOLERANCE } from "@/constants.ts";
+import { STACK_TOLERANCE, TILE_WIDTH } from "@/constants.ts";
 
-const xOffset = 5;
+const xOffset = 30;
 
 function builtWall(brk: Break, xOffset: number) {
   const baseTiles = Tiles.map((t, index): Tile => {
     return {
       ...t,
-      rotationY: 0,
-      isFaceUp: true,
+      rotationY: 180,
+      isFaceUp: false,
       orientation: 0,
       x: 0,
       y: 0,
@@ -309,7 +309,7 @@ describe("tilesInStack", () => {
       const tile = getTile(tiles, assignment, { ...stack, layer: "top" });
 
       // Move tile off the stack
-      tile.x += STACK_TOLERANCE;
+      tile.x += TILE_WIDTH * 3;
 
       const result = tilesInStack(tiles, stack, brk, xOffset);
 
@@ -325,6 +325,7 @@ describe("tilesInStack", () => {
       expect(baseTilesInStack.length).toBe(2);
 
       const tile = getTile(tiles, assignment, { ...stack, layer: "top" });
+      const bottomTile = getTile(tiles, assignment, { ...stack, layer: "bottom" });
       const addedTile = getTile(tiles, assignment, {
         seat: "West",
         stack: 1,
@@ -340,9 +341,7 @@ describe("tilesInStack", () => {
       expect(result.length).toBe(3);
       expect(result).toContain(addedTile);
 
-      const zIndices = result.map((t) => t.zIndex);
-
-      expect(result[0]!.zIndex).toBe(Math.max(...zIndices));
+      expect(result.map((t) => t.zIndex)).toEqual([addedTile.zIndex, tile.zIndex, bottomTile.zIndex]);
     });
 
     it.each<{
@@ -362,11 +361,10 @@ describe("tilesInStack", () => {
       },
     ])("$description", ({ nudge, found }) => {
       const { tiles, assignment } = builtWall(brk, xOffset);
-      const tile = getTile(tiles, assignment, { ...stack, layer: "top" });
+      const tile = getTile(tiles, assignment, { ...stack, layer: "bottom" });
 
       // Nudge tile
       tile.x = tile.x + nudge;
-      tile.y = tile.y + nudge;
 
       const result = tilesInStack(tiles, stack, brk, xOffset);
 
@@ -430,7 +428,7 @@ describe("tilesInStack", () => {
 
     const result = tilesInStack(tiles, stack, brk, xOffset);
 
-    expect(result[0]).toBe(droppedTile);
+    expect(result.map((t) => t.id)).toEqual([droppedTile.id, topTile.id, bottomTile.id]);
   });
 
   describe("returns correct tiles on side wall, where left/top describe the unrotated box", () => {
