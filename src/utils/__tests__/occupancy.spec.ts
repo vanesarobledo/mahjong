@@ -377,14 +377,7 @@ describe("tilesInStack", () => {
         found: false,
       },
     ])("$description", ({nudge, found}) => {
-      const { tiles, assignment } = builtWall(brk, xOffset);
-
-      const tileID = tileInSlot(assignment, { ...stack, layer: "top" });
-      const tile = tiles.find((t) => t.id === tileID);
-
-      if (tile === undefined) {
-        throw new Error("Tile not found in stack");
-      }
+      const { tile, tiles } = getTile(brk, stack);
 
       // Nudge tile
       tile.x = tile.x + nudge;
@@ -423,5 +416,41 @@ describe("tilesInStack", () => {
     const result = tilesInStack(tiles, stack, brk, xOffset);
 
     expect(result).toContain(tile);
+  });
+
+  it("returns a tile dropped onto a stack's bottom position with the highest zIndex", () => {
+    const stack: { seat: Seat; stack: number } = { seat: "West", stack: 1 };
+    const differentStack: { seat: Seat; stack: number } = { seat: "West", stack: 2 };
+    const { tiles, assignment } = builtWall(brk, xOffset);
+
+    const topTileId = tileInSlot(assignment, { ...stack, layer: "top" });
+    const topTile = tiles.find((t) => t.id === topTileId);
+
+    if (topTile === undefined) {
+      throw new Error("Tile not found in stack");
+    }
+
+    const bottomTileId = tileInSlot(assignment, { ...stack, layer: "bottom" });
+    const bottomTile = tiles.find((t) => t.id === bottomTileId);
+
+    if (bottomTile === undefined) {
+      throw new Error("Tile not found in stack");
+    }
+
+    const droppedTileId = tileInSlot(assignment, { ...differentStack, layer: "bottom" });
+    const droppedTile = tiles.find((t) => t.id === droppedTileId);
+
+    if (droppedTile === undefined) {
+      throw new Error("Tile not found in stack");
+    }
+
+    // Drop the tile onto stack's bottom position
+    droppedTile.x = bottomTile.x;
+    droppedTile.y = bottomTile.y;
+    droppedTile.zIndex = topTile.zIndex + 1;
+
+    const result = tilesInStack(tiles, stack, brk, xOffset);
+
+    expect(result[0]).toBe(droppedTile);
   });
 });
