@@ -54,12 +54,12 @@ function builtWall(brk: Break, xOffset: number) {
   };
 }
 
-function getTile(tiles: Tile[], assignment: Map<number, Slot>, stack: { seat: Seat; stack: number }): Tile {
-  const tileID = tileInSlot(assignment, { ...stack, layer: "top" });
+function getTile(tiles: Tile[], assignment: Map<number, Slot>, slot: Slot): Tile {
+  const tileID = tileInSlot(assignment, slot);
   const tile = tiles.find((t) => t.id === tileID);
 
   if (tile === undefined) {
-    throw new Error("Tile not found in stack");
+    throw new Error("Tile not found in slot");
   }
 
   return tile;
@@ -371,7 +371,7 @@ describe("tilesInStack", () => {
       },
     ])("$description", ({nudge, found}) => {
       const { tiles, assignment } = builtWall(brk, xOffset);
-      const tile = getTile(tiles, assignment, stack);
+      const tile = getTile(tiles, assignment, {...stack, layer: "top"});
 
       // Nudge tile
       tile.x = tile.x + nudge;
@@ -391,7 +391,7 @@ describe("tilesInStack", () => {
   it("returns a tile with a different orientation in a live slot", () => {
     const stack: {seat: Seat, stack: number} = {seat: "West", stack: 1};
     const { tiles, assignment } = builtWall(brk, xOffset);
-    const tile = getTile(tiles, assignment, stack);
+    const tile = getTile(tiles, assignment, { ...stack, layer: "top" });
 
     // Rotate tile
     tile.orientation += 90;
@@ -404,7 +404,7 @@ describe("tilesInStack", () => {
   it("returns a tile that is face up in a live slot", () => {
     const stack: { seat: Seat; stack: number } = { seat: "West", stack: 1 };
     const { tiles, assignment } = builtWall(brk, xOffset);
-    const tile  = getTile(tiles, assignment, stack);
+    const tile = getTile(tiles, assignment, { ...stack, layer: "top" });
 
     // Flip tile
     tile.isFaceUp = true;
@@ -419,26 +419,9 @@ describe("tilesInStack", () => {
     const differentStack: { seat: Seat; stack: number } = { seat: "West", stack: 2 };
     const { tiles, assignment } = builtWall(brk, xOffset);
 
-    const topTileId = tileInSlot(assignment, { ...stack, layer: "top" });
-    const topTile = tiles.find((t) => t.id === topTileId);
-
-    if (topTile === undefined) {
-      throw new Error("Tile not found in stack");
-    }
-
-    const bottomTileId = tileInSlot(assignment, { ...stack, layer: "bottom" });
-    const bottomTile = tiles.find((t) => t.id === bottomTileId);
-
-    if (bottomTile === undefined) {
-      throw new Error("Tile not found in stack");
-    }
-
-    const droppedTileId = tileInSlot(assignment, { ...differentStack, layer: "bottom" });
-    const droppedTile = tiles.find((t) => t.id === droppedTileId);
-
-    if (droppedTile === undefined) {
-      throw new Error("Tile not found in stack");
-    }
+    const topTile = getTile(tiles, assignment, { ...stack, layer: "top" });
+    const bottomTile = getTile(tiles, assignment, { ...stack, layer: "bottom" });
+    const droppedTile = getTile(tiles, assignment, { ...differentStack, layer: "top" });
 
     // Drop the tile onto stack's bottom position
     droppedTile.x = bottomTile.x;
