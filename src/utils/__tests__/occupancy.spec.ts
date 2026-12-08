@@ -210,57 +210,73 @@ describe("liveWallTiles", () => {
 
 
 describe("tilesInStack", () => {
-  it("returns a tile swapped into a live slot from elsewhere", () => {
-    // Arrange
-    const brk: Break = { seat: "East", total: 5 };
-    const { tiles, assignment } = builtWall(brk, xOffset);
+  describe("returns a tile swapped into a live slot", () => {
+    it.each<{
+      place: string;
+      differentStack: { seat: Seat; stack: number };
+    }>([
+      {
+        place: "from elsewhere in live wall",
+        differentStack: {
+          seat: "East",
+          stack: 7,
+        },
+      },
+      {
+        place: "from the dead wall",
+        differentStack: {
+          seat: "East",
+          stack: 5,
+        },
+      },
+    ])("$place", ({ differentStack }) => {
+      // Arrange
+      const brk: Break = { seat: "East", total: 5 };
+      const { tiles, assignment } = builtWall(brk, xOffset);
 
-    // Get two different tiles to swap
-    const stack: { seat: Seat; stack: number } = { seat: "East", stack: 6 };
-    const differentStack: { seat: Seat; stack: number } = {
-      seat: "East",
-      stack: 7,
-    };
-    const assignedTileID = tileInSlot(assignment, { ...stack, layer: "top" });
-    const swappedTileID = tileInSlot(assignment, {
-      ...differentStack,
-      layer: "top",
+      // Get two different tiles to swap
+      const stack: { seat: Seat; stack: number } = { seat: "East", stack: 6 };
+      const assignedTileID = tileInSlot(assignment, { ...stack, layer: "top" });
+      const swappedTileID = tileInSlot(assignment, {
+        ...differentStack,
+        layer: "top",
+      });
+
+      if (assignedTileID === undefined || swappedTileID === undefined) {
+        throw new Error("Tile ID(s) in slots not found");
+      }
+
+      const assignedTile = tiles.find((t) => t.id === assignedTileID);
+      const swappedTile = tiles.find((t) => t.id === swappedTileID);
+
+      if (assignedTile === undefined || swappedTile === undefined) {
+        throw new Error("Tiles not found");
+      }
+
+      // Assert assigned tile is in stack pre-swap
+      const baseTilesInStack = tilesInStack(tiles, stack, brk, xOffset);
+
+      expect(baseTilesInStack).toContain(assignedTile);
+      expect(baseTilesInStack).not.toContain(swappedTile);
+
+      // Swap the tiles
+      const assignedTileX = assignedTile.x;
+      const assignedTileY = assignedTile.y;
+      const assignedTileZIndex = assignedTile.zIndex;
+
+      assignedTile.x = swappedTile.x;
+      assignedTile.y = swappedTile.y;
+      assignedTile.zIndex = swappedTile.zIndex;
+
+      swappedTile.x = assignedTileX;
+      swappedTile.y = assignedTileY;
+      swappedTile.zIndex = assignedTileZIndex;
+
+      const result = tilesInStack(tiles, stack, brk, xOffset);
+
+      // Assert tile was swapped
+      expect(result).toContain(swappedTile);
+      expect(result).not.toContain(assignedTile);
     });
-
-    if (assignedTileID === undefined || swappedTileID === undefined) {
-      throw new Error("Tile ID(s) in slots not found");
-    }
-
-    const assignedTile = tiles.find((t) => t.id === assignedTileID);
-    const swappedTile = tiles.find((t) => t.id === swappedTileID);
-
-    if (assignedTile === undefined || swappedTile === undefined) {
-      throw new Error("Tiles not found");
-    }
-
-    // Assert assigned tile is in stack pre-swap
-    const baseTilesInStack = tilesInStack(tiles, stack, brk, xOffset);
-
-    expect(baseTilesInStack).toContain(assignedTile);
-    expect(baseTilesInStack).not.toContain(swappedTile);
-
-    // Swap the tiles
-    const assignedTileX = assignedTile.x;
-    const assignedTileY = assignedTile.y;
-    const assignedTileZIndex = assignedTile.zIndex;
-
-    assignedTile.x = swappedTile.x;
-    assignedTile.y = swappedTile.y;
-    assignedTile.zIndex = swappedTile.zIndex;
-
-    swappedTile.x = assignedTileX;
-    swappedTile.y = assignedTileY;
-    swappedTile.zIndex = assignedTileZIndex;
-
-    const result = tilesInStack(tiles, stack, brk, xOffset);
-
-    // Assert tile was swapped
-    expect(result).toContain(swappedTile);
-    expect(result).not.toContain(assignedTile);
   });
 });
