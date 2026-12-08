@@ -53,6 +53,25 @@ function builtWall(brk: Break, xOffset: number) {
   };
 }
 
+function getTile(brk: Break, stack: { seat: Seat; stack: number }): {
+  tiles: Tile[];
+  tile: Tile;
+} {
+  const { tiles, assignment } = builtWall(brk, xOffset);
+
+  const tileID = tileInSlot(assignment, { ...stack, layer: "top" });
+  const tile = tiles.find((t) => t.id === tileID);
+
+  if (tile === undefined) {
+    throw new Error("Tile not found in stack");
+  }
+
+  return {
+    tiles,
+    tile,
+  };
+}
+
 describe("liveWallTiles", () => {
   describe("returns 122 tiles on a freshly built and broken wall", () => {
     it.each<Break>([
@@ -383,15 +402,8 @@ describe("tilesInStack", () => {
   });
 
   it("returns a tile with a different orientation in a live slot", () => {
-    const { tiles, assignment } = builtWall(brk, xOffset);
-
     const stack: {seat: Seat, stack: number} = {seat: "West", stack: 1};
-    const tileID = tileInSlot(assignment, {...stack, layer: "top" });
-    const tile = tiles.find((t) => t.id === tileID);
-
-    if (tile === undefined) {
-      throw new Error("Tile not found in stack");
-    }
+    const { tile, tiles } = getTile(brk, stack);
 
     // Rotate tile
     tile.orientation += 90;
@@ -402,15 +414,8 @@ describe("tilesInStack", () => {
   });
 
   it("returns a tile that is face up in a live slot", () => {
-    const { tiles, assignment } = builtWall(brk, xOffset);
-
     const stack: { seat: Seat; stack: number } = { seat: "West", stack: 1 };
-    const tileID = tileInSlot(assignment, { ...stack, layer: "top" });
-    const tile = tiles.find((t) => t.id === tileID);
-
-    if (tile === undefined) {
-      throw new Error("Tile not found in stack");
-    }
+    const { tile, tiles } = getTile(brk, stack);
 
     // Flip tile
     tile.isFaceUp = true;
