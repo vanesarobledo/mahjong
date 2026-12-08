@@ -9,6 +9,7 @@ import {
   slotPosition,
   tileInSlot,
 } from "@/utils/wall.ts";
+import { STACK_TOLERANCE } from "@/constants.ts";
 
 const xOffset = 5;
 
@@ -210,6 +211,9 @@ describe("liveWallTiles", () => {
 
 
 describe("tilesInStack", () => {
+  const brk: Break = { seat: "East", total: 5 };
+  const { tiles, assignment } = builtWall(brk, xOffset);
+
   describe("returns a tile swapped into a live slot", () => {
     it.each<{
       place: string;
@@ -230,10 +234,6 @@ describe("tilesInStack", () => {
         },
       },
     ])("$place", ({ differentStack }) => {
-      // Arrange
-      const brk: Break = { seat: "East", total: 5 };
-      const { tiles, assignment } = builtWall(brk, xOffset);
-
       // Get two different tiles to swap
       const stack: { seat: Seat; stack: number } = { seat: "East", stack: 6 };
       const assignedTileID = tileInSlot(assignment, { ...stack, layer: "top" });
@@ -279,4 +279,35 @@ describe("tilesInStack", () => {
       expect(result).not.toContain(assignedTile);
     });
   });
+
+  describe("returns all tiles in the stack by position", () => {
+    const stack: { seat: Seat; stack: number } = { seat: "East", stack: 6 };
+    const baseTilesInStack = tilesInStack(tiles, stack, brk, xOffset);
+
+    it.todo("returns 1 less tile when it is moved off the stack", () => {
+
+    });
+
+    it.todo("returns all three tiles in a stack, highest zIndex first", () => {});
+
+    it.todo.each<{
+      description: string;
+      nudge: number;
+      found: boolean;
+    }>([
+      {
+        description: "a tile nudged by STACK_TOLERANCE - 1 px is found",
+        nudge: STACK_TOLERANCE - 1,
+        found: true,
+      },
+      {
+        description: "a tile nudged by STACK_TOLERANCE + 1 px is not found",
+        nudge: STACK_TOLERANCE + 1,
+        found: false,
+      },
+    ])("$description", ({nudge, found}) => {
+    });
+  });
+
+
 });
