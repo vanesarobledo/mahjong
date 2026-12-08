@@ -69,7 +69,7 @@ function getTile(
 }
 
 describe("liveWallTiles", () => {
-  describe("returns 122 tiles on a freshly built and broken wall", () => {
+  describe("returns 122 tiles on a freshly built and broken wall, in order", () => {
     it.each<Break>([
       {
         seat: "South",
@@ -116,53 +116,19 @@ describe("liveWallTiles", () => {
         total: 12,
       },
     ])("$seat $total", (brk) => {
-      const { tiles } = builtWall(brk, xOffset);
+      const { tiles, assignment } = builtWall(brk, xOffset);
+      const expected = liveWallStacks(brk).flatMap((s) => {
+        return [
+          tileInSlot(assignment, {...s, layer: "top"}),
+          tileInSlot(assignment, {...s, layer: "bottom"}),
+        ]
+      });
 
       const liveWall = liveWallTiles(tiles, brk, xOffset);
 
       expect(liveWall.length).toBe(122);
+      expect(liveWall.map((t) => t.id)).toEqual(expected);
     });
-  });
-
-  it("first tile is the top tile of the first live stack", () => {
-    const brk: Break = { seat: "East", total: 5 };
-    const { tiles, assignment } = builtWall(brk, xOffset);
-
-    const firstStack = liveWallStacks(brk)[0];
-
-    if (firstStack === undefined) {
-      throw new Error("Live wall stack lookup failed");
-    }
-
-    const expectedId = tileInSlot(assignment, { ...firstStack, layer: "top" });
-
-    const result = liveWallTiles(tiles, brk, xOffset);
-
-    if (result[0] === undefined) {
-      throw new Error("Live wall tiles function did not return tiles");
-    }
-
-    expect(result[0].id).toBe(expectedId);
-  });
-
-  it("second tile is bottom tile of the first live stack", () => {
-    const brk: Break = { seat: "East", total: 5 };
-    const { tiles, assignment } = builtWall(brk, xOffset);
-    const firstStack = liveWallStacks(brk)[0];
-    if (firstStack === undefined) {
-      throw new Error("Live wall stack lookup failed");
-    }
-    const expectedId = tileInSlot(assignment, {
-      ...firstStack,
-      layer: "bottom",
-    });
-
-    const result = liveWallTiles(tiles, brk, xOffset);
-    if (result[1] === undefined) {
-      throw new Error("Live wall tiles function failed to return tiles");
-    }
-
-    expect(result[1].id).toBe(expectedId);
   });
 
   describe("no dead wall tile ever appears", () => {
@@ -247,7 +213,7 @@ describe("tilesInStack", () => {
       {
         place: "from elsewhere in live wall",
         differentStack: {
-          seat: "East",
+          seat: "North",
           stack: 7,
         },
       },
