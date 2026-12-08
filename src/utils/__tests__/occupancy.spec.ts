@@ -2,8 +2,13 @@ import { describe, expect, it } from "vitest";
 import { liveWallTiles } from "@/utils/occupancy.ts";
 import { Tiles } from "@/data/tiles.ts";
 import type { Tile } from "@/types.ts";
-import { type Break, liveWallStacks } from "@/utils/break.ts";
-import { assignTiles, slotPosition, tileInSlot } from "@/utils/wall.ts";
+import { type Break, deadWallStacks, liveWallStacks } from "@/utils/break.ts";
+import {
+  assignTiles,
+  type Seat,
+  slotPosition,
+  tileInSlot,
+} from "@/utils/wall.ts";
 
 const xOffset = 5;
 
@@ -136,7 +141,69 @@ describe("liveWallTiles", () => {
     expect(result[1].id).toBe(expectedId);
   });
 
-  // describe.todo("no dead wall tile ever appears", () => {
-  //   // TODO: Table test of all breaks and possible dead walls
-  // })
+  describe("no dead wall tile ever appears", () => {
+    it.each<Break>([
+      {
+        seat: "South",
+        total: 2,
+      },
+      {
+        seat: "West",
+        total: 3,
+      },
+      {
+        seat: "North",
+        total: 4,
+      },
+      {
+        seat: "East",
+        total: 5,
+      },
+      {
+        seat: "South",
+        total: 6,
+      },
+      {
+        seat: "West",
+        total: 7,
+      },
+      {
+        seat: "North",
+        total: 8,
+      },
+      {
+        seat: "East",
+        total: 9,
+      },
+      {
+        seat: "South",
+        total: 10,
+      },
+      {
+        seat: "West",
+        total: 11,
+      },
+      {
+        seat: "North",
+        total: 12,
+      },
+    ])("$seat $total", (brk) => {
+      const { tiles, assignment } = builtWall(brk, xOffset);
+      const deadWallIds = deadWallStacks(brk).flatMap((slot) => {
+        return [
+          tileInSlot(assignment, { ...slot, layer: "top" }),
+          tileInSlot(assignment, { ...slot, layer: "bottom" }),
+        ];
+      });
+
+      // Guard against empty dead wall array
+      expect(deadWallIds.length).toBe(14);
+
+      const liveWallIds =  liveWallTiles(tiles, brk, xOffset).map((tile) => tile.id);
+
+      const overlap: number[] = [...new Set(liveWallIds)].filter(id => new Set(deadWallIds).has(id));
+
+      expect(overlap).toEqual([]);
+    });
+  })
 });
