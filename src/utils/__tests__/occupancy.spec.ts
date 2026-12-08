@@ -432,4 +432,33 @@ describe("tilesInStack", () => {
 
     expect(result[0]).toBe(droppedTile);
   });
+
+  describe(
+    "returns correct tiles on side wall, where left/top describe the unrotated box",
+    () => {
+      it.each<{
+        seat: Seat;
+        stack: number;
+      }>([
+        {
+          seat: "North",
+          stack: 1,
+        },
+        {
+          seat: "South",
+          stack: 1,
+        },
+      ])("$seat", ({ seat, stack }) => {
+        const { tiles, assignment } = builtWall(brk, xOffset);
+        const expected = [
+            tileInSlot(assignment, {seat, stack, layer: "top"}),
+            tileInSlot(assignment, {seat, stack, layer: "bottom"}),
+        ];
+
+        const result = tilesInStack(tiles, {seat, stack}, brk, xOffset).map((tile) => tile.id);
+
+        expect(expected).toEqual(result);
+      });
+    },
+  );
 });
