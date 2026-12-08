@@ -339,7 +339,7 @@ describe("tilesInStack", () => {
 
       const zIndices = result.map((t) => t.zIndex);
 
-      expect(result[0].zIndex).toBe(Math.max(...zIndices));
+      expect(result[0]!.zIndex).toBe(Math.max(...zIndices));
     });
 
     it.each<{
@@ -382,5 +382,41 @@ describe("tilesInStack", () => {
     });
   });
 
+  it("returns a tile with a different orientation in a live slot", () => {
+    const { tiles, assignment } = builtWall(brk, xOffset);
 
+    const stack: {seat: Seat, stack: number} = {seat: "West", stack: 1};
+    const tileID = tileInSlot(assignment, {...stack, layer: "top" });
+    const tile = tiles.find((t) => t.id === tileID);
+
+    if (tile === undefined) {
+      throw new Error("Tile not found in stack");
+    }
+
+    // Rotate tile
+    tile.orientation += 90;
+
+    const result = tilesInStack(tiles, stack, brk, xOffset);
+
+    expect(result).toContain(tile);
+  });
+
+  it("returns a tile that is face up in a live slot", () => {
+    const { tiles, assignment } = builtWall(brk, xOffset);
+
+    const stack: { seat: Seat; stack: number } = { seat: "West", stack: 1 };
+    const tileID = tileInSlot(assignment, { ...stack, layer: "top" });
+    const tile = tiles.find((t) => t.id === tileID);
+
+    if (tile === undefined) {
+      throw new Error("Tile not found in stack");
+    }
+
+    // Flip tile
+    tile.isFaceUp = true;
+
+    const result = tilesInStack(tiles, stack, brk, xOffset);
+
+    expect(result).toContain(tile);
+  });
 });
