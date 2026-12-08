@@ -212,7 +212,6 @@ describe("liveWallTiles", () => {
 
 describe("tilesInStack", () => {
   const brk: Break = { seat: "East", total: 5 };
-  const { tiles, assignment } = builtWall(brk, xOffset);
 
   describe("returns a tile swapped into a live slot", () => {
     it.each<{
@@ -234,6 +233,9 @@ describe("tilesInStack", () => {
         },
       },
     ])("$place", ({ differentStack }) => {
+      // Arrange
+      const { tiles, assignment } = builtWall(brk, xOffset);
+
       // Get two different tiles to swap
       const stack: { seat: Seat; stack: number } = { seat: "East", stack: 6 };
       const assignedTileID = tileInSlot(assignment, { ...stack, layer: "top" });
@@ -284,7 +286,7 @@ describe("tilesInStack", () => {
     const stack: { seat: Seat; stack: number } = { seat: "East", stack: 6 };
     const baseTilesInStack = tilesInStack(tiles, stack, brk, xOffset);
 
-    it.todo("returns 1 less tile when it is moved off the stack", () => {
+    it("returns 1 less tile when it is moved off the stack", () => {
 
     });
 
