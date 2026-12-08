@@ -304,9 +304,43 @@ describe("tilesInStack", () => {
       const result = tilesInStack(tiles, stack, brk, xOffset);
 
       expect(result.length).toBe(1);
+      expect(result).not.toContain(tile);
     });
 
-    it.todo("returns all three tiles in a stack, highest zIndex first", () => {});
+    // A stack is assigned 2 tiles, but there is no restriction on amount of tiles in stack
+    it("returns all 3 tiles in a stack, highest zIndex first", () => {
+      const { tiles, assignment } = builtWall(brk, xOffset);
+      const baseTilesInStack = tilesInStack(tiles, stack, brk, xOffset);
+
+      expect(baseTilesInStack.length).toBe(2);
+
+      const tileID = tileInSlot(assignment, { ...stack, layer: "top" });
+      const tile = tiles.find((t) => t.id === tileID);
+
+      if (tile === undefined) {
+        throw new Error("Tile not found in stack");
+      }
+
+      const addedTileID = tileInSlot(assignment, {seat: "West", stack: 1, layer: "top" });
+      const addedTile = tiles.find((t) => t.id === addedTileID);
+
+      if (addedTile === undefined) {
+        throw new Error("Added tile not found in stack");
+      }
+
+      // Move tile onto the stack
+      addedTile.x = tile.x;
+      addedTile.y = tile.y;
+
+      const result = tilesInStack(tiles, stack, brk, xOffset);
+
+      expect(result.length).toBe(3);
+      expect(result).toContain(addedTile);
+
+      const zIndices = result.map((t) => t.zIndex);
+
+      expect(result[0].zIndex).toBe(Math.max(...zIndices));
+    });
 
     it.todo.each<{
       description: string;
