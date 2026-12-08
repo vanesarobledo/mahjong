@@ -342,7 +342,7 @@ describe("tilesInStack", () => {
       expect(result[0].zIndex).toBe(Math.max(...zIndices));
     });
 
-    it.todo.each<{
+    it.each<{
       description: string;
       nudge: number;
       found: boolean;
@@ -358,6 +358,27 @@ describe("tilesInStack", () => {
         found: false,
       },
     ])("$description", ({nudge, found}) => {
+      const { tiles, assignment } = builtWall(brk, xOffset);
+
+      const tileID = tileInSlot(assignment, { ...stack, layer: "top" });
+      const tile = tiles.find((t) => t.id === tileID);
+
+      if (tile === undefined) {
+        throw new Error("Tile not found in stack");
+      }
+
+      // Nudge tile
+      tile.x = tile.x + nudge;
+      tile.y = tile.y + nudge;
+
+      const result = tilesInStack(tiles, stack, brk, xOffset);
+
+      if (found) {
+        expect(result).toContain(tile);
+      }
+      else {
+        expect(result).not.toContain(tile);
+      }
     });
   });
 
