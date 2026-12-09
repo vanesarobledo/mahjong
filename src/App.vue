@@ -76,9 +76,15 @@ const slide_ms = computed(() => {
 });
 
 let wallBuilt = false;
+let handsDealt = false;
 function onBuild(): void {
-  wallBuilt = true;
   buildWall();
+  wallBuilt = true;
+  handsDealt = false;
+}
+function onDealHands(): void {
+  dealHands();
+  handsDealt = true;
 }
 
 function getInitializedPosition(index: number) {
@@ -196,6 +202,8 @@ function orderTiles() {
   });
 
   frontMostTile.value = Tiles.length;
+
+  handsDealt = false;
 }
 
 function shuffleTiles() {
@@ -215,13 +223,14 @@ function shuffleTiles() {
   });
 
   frontMostTile.value = Tiles.length;
+
+  handsDealt = false;
 }
 
 function updateCoords(tile: Tile, position: Point) {
   tile.x = position.x;
   tile.y = position.y;
 }
-
 </script>
 
 <template>
@@ -247,7 +256,12 @@ function updateCoords(tile: Tile, position: Point) {
     </div>
     <div id="playButtons">
       <button @click="onBuild" :disabled="isAnimating">Build the Wall</button>
-      <button @click="dealHands" :disabled="isAnimating || !wallBuilt">Deal Hands</button>
+      <button
+        @click="onDealHands"
+        :disabled="isAnimating || !wallBuilt || handsDealt"
+      >
+        Deal Hands
+      </button>
     </div>
   </div>
 
@@ -307,10 +321,10 @@ function updateCoords(tile: Tile, position: Point) {
         <div class="face back"></div>
       </div>
     </TileDraggable>
-    <HandZone seat="East" :xOffset="tableOriginX" v-show="wallBuilt"/>
-    <HandZone seat="South" :xOffset="tableOriginX" v-show="wallBuilt"/>
-    <HandZone seat="West" :xOffset="tableOriginX" v-show="wallBuilt"/>
-    <HandZone seat="North" :xOffset="tableOriginX" v-show="wallBuilt"/>
+    <HandZone seat="East" :xOffset="tableOriginX" v-show="wallBuilt" />
+    <HandZone seat="South" :xOffset="tableOriginX" v-show="wallBuilt" />
+    <HandZone seat="West" :xOffset="tableOriginX" v-show="wallBuilt" />
+    <HandZone seat="North" :xOffset="tableOriginX" v-show="wallBuilt" />
   </div>
 </template>
 
