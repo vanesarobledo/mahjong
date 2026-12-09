@@ -207,24 +207,32 @@ Test cases:
   - Draw 48 → East 12; 49 → South 12; 50 → West 12; 51 → North 12: the group size drops from 4 to 1, and each seat takes one tile in order. _Catches a loop that keeps taking groups of 4 (which would give East 48–51)._
   - Draw 52 → East 13: East's first draw goes into the drawn-tile slot, so East ends with 14 tiles and the others with 13.
 
-### Phase 5 — Position-based occupancy (`src/utils/occupancy.ts`)
+### Phase 5 — Position-based occupancy (`src/utils/occupancy.ts`) ✅ done
 
 ```ts
 tilesInStack(tiles: Tile[], stack: { seat: Seat; stack: number }, brk: Break, xOffset: number): Tile[]  // highest zIndex first
 liveWallTiles(tiles: Tile[], brk: Break, xOffset: number): Tile[]                                      // in draw order
 ```
 
-Test cases (build fixtures the way `useWall`'s `placeTiles` does: `assignTiles` → `slotPosition(slot, brk)` + `xOffset`, with top-layer tiles at a higher `zIndex` than bottom-layer):
+Test cases (build fixtures the way `useWall`'s `placeTiles` does: `assignTiles` → `slotPosition(slot, brk)` + `xOffset`, with top-layer tiles at a higher `zIndex` than bottom-layer). The fixture's tiles are face down, as on a built wall. `xOffset` is 30, more than `STACK_TOLERANCE` from every stack, so a lookup that skipped the offset couldn't still match.
 
-- On a freshly built and broken wall: `liveWallTiles` returns 122 tiles; the first is the top tile of the first live stack, the second its bottom tile.
-- No dead-wall tile ever appears.
-- A tile swapped into a live slot from elsewhere (given that slot's position and a high `zIndex`) appears in that slot's place.
-- A tile moved off the wall drops out; the sequence gets one shorter.
-- A tile nudged by `STACK_TOLERANCE − 1` px is still found; by `STACK_TOLERANCE + 1` it isn't.
-- Three tiles in one stack are all returned, highest `zIndex` first.
-- A tile with a different `orientation` (turned sideways) or `isFaceUp: true` in a live slot is still found.
-- A tile dropped onto a stack's bottom position with the highest `zIndex` is returned first (top), even though it's lower on screen.
-- Works for a side wall (South or North) too, where `left`/`top` describe the unrotated box.
+`liveWallTiles`:
+
+- **Draw order, all 11 breaks:** returns 122 tiles, equal to `liveWallStacks(brk)` flattened as top then bottom of each stack. _Covers the wraps from one wall to the next, not just the first two tiles._
+- **No dead wall, all 11 breaks:** no dead-wall tile ever appears.
+- **Gaps (live stack index 5, moved into the middle of the table):**
+  - Top tile removed → 121 tiles; that stack's bottom tile moves up into its place.
+  - Both tiles removed → 120 tiles; the next stack's top tile moves up into its place.
+
+`tilesInStack`:
+
+- **Swaps:** a tile swapped (`x`, `y` and `zIndex`) into East 6's top slot is returned, and the tile it replaced isn't. Cases: from another seat's wall (North 7) and from the dead wall (East 5).
+- **Moved off:** a tile moved off the stack drops out; the stack returns 1 tile.
+- **Three tiles:** a third tile placed on a stack is returned with the others, in descending `zIndex` order.
+- **Tolerance:** the bottom tile nudged along the wall by `STACK_TOLERANCE − 1` px is found; by `STACK_TOLERANCE + 1` it isn't. _Nudging the bottom tile along one axis makes the distance equal the nudge._
+- **Orientation and face:** a tile turned sideways, or flipped face up, in a live slot is still found.
+- **Dropped on the bottom position:** a tile dropped onto a stack's bottom position with the highest `zIndex` comes first: `[dropped, top, bottom]`. _It's lower on screen than the top tile, so this catches ordering by y._
+- **Side walls:** North 1 and South 1 return `[top, bottom]`, where `left`/`top` describe the unrotated box.
 
 ### Phase 6 — `dealHands()` in `useWall`, button, sequence
 
