@@ -18,6 +18,7 @@ import {
   BREAK_MS,
   BUILD_SLIDE_MS,
   BUILD_STAGGER_MS,
+  DEAL_STAGGER_MS,
   DEAL_STEP_MS,
   DICE_REVEAL_MS,
 } from "@/constants.ts";
@@ -104,15 +105,15 @@ export const useWall = (
     }
   }
 
-  function placeTiles(slots: Map<number, Slot>, xOffset: number, brk?: Break) {
+  function placeTiles(slots: Map<number, Slot>, brk?: Break) {
     tiles.value.forEach((tile) => {
       const slot = slots.get(tile.id);
       if (!slot) throw new Error("Need all 136 tiles");
 
-      const position = slotPosition(slot, brk);
+      const position = wallSlotOnBoard(slot, brk);
 
       tile.orientation = position.orientation;
-      tile.x = position.x + xOffset;
+      tile.x = position.x;
       tile.y = position.y;
     });
   }
@@ -124,18 +125,21 @@ export const useWall = (
     return slots;
   }
 
-  function wallSlotOnBoard(slot: Slot, brk?: Break): Point & { orientation: Orientation } {
+  function wallSlotOnBoard(
+    slot: Slot,
+    brk?: Break,
+  ): Point & { orientation: Orientation } {
     const slotPos = slotPosition(slot, brk);
     return { ...slotPos, x: slotPos.x + tableOriginX.value };
   }
 
-  function breakWall(slots: Map<number, Slot>, xOffset: number) {
+  function breakWall(slots: Map<number, Slot>) {
     if (!brk.value) {
       return;
     }
 
     phase.value = "breaking";
-    placeTiles(slots, xOffset, brk.value);
+    placeTiles(slots, brk.value);
   }
 
   function flipDora(slots: Map<number, Slot>) {
@@ -175,7 +179,7 @@ export const useWall = (
     const slots = shuffleTilesToSlots();
     tableOriginX.value = getTableOriginX(boardRef.value.clientWidth);
     resetTiles(slots);
-    placeTiles(slots, tableOriginX.value);
+    placeTiles(slots);
 
     await wait(BUILD_SLIDE_MS + (Tiles.length - 1) * BUILD_STAGGER_MS);
 
@@ -192,7 +196,7 @@ export const useWall = (
     await wait(DICE_REVEAL_MS);
 
     // Beat 3: Break
-    breakWall(slots, tableOriginX.value);
+    breakWall(slots);
 
     await wait(BREAK_MS);
 
@@ -230,7 +234,11 @@ export const useWall = (
 
     phase.value = "dealing";
 
-    const liveWallOccupancy = liveWallTiles(tiles.value, brk.value, tableOriginX.value);
+    const liveWallOccupancy = liveWallTiles(
+      tiles.value,
+      brk.value,
+      tableOriginX.value,
+    );
 
     // Beat 1: Deal
     let dealtTiles = [];
@@ -243,16 +251,16 @@ export const useWall = (
         break;
       }
 
-      dealtTiles.push(currentTile);
-      moveTileToHand(currentTile, deal);
-
-      await wait(DEAL_STEP_MS);
-
       // Per-seat deal
       if (lastSeat === null || lastSeat !== deal.seat) {
         lastSeat = deal.seat;
         await wait(DEAL_STEP_MS);
       }
+
+      dealtTiles.push(currentTile);
+      moveTileToHand(currentTile, deal);
+
+      await wait(DEAL_STAGGER_MS);
     }
 
     // Beat 2: Reveal

@@ -75,7 +75,7 @@ export function liveWallStacks(
   let seat = brk.seat;
   let stack = brk.total + 1;
 
-  for (let i = 0; i < 61; i++) {
+  for (let i = 0; i < 4 * WALL_SIZE - 7; i++) {
     let stackNum = (((stack + i) % WALL_SIZE) + WALL_SIZE) % WALL_SIZE;
 
     // Wrap occurred

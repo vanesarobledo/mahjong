@@ -8,6 +8,7 @@ import {
   BREAK_MS,
   BUILD_SLIDE_MS,
   BUILD_STAGGER_MS,
+  DEAL_STEP_MS,
   DRAG_THRESHOLD,
   TILE_HEIGHT,
   TILE_PADDING,
@@ -71,6 +72,9 @@ const slide_ms = computed(() => {
   if (phase.value === "breaking") {
     return BREAK_MS;
   }
+  if (phase.value === "dealing") {
+    return DEAL_STEP_MS;
+  }
   return 0;
 });
 
@@ -85,6 +89,8 @@ function onBuild(): void {
 function onDealHands(): void {
   dealHands();
   handsDealt.value = true;
+
+  selection.reset();
 }
 
 function getInitializedPosition(index: number) {
