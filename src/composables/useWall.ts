@@ -23,7 +23,7 @@ import {
 } from "@/constants.ts";
 import type { Point } from "@/utils/geometry.ts";
 import { liveWallTiles } from "@/utils/occupancy.ts";
-import { dealPlan } from "@/utils/deal.ts";
+import { dealPlan, type DealTarget } from "@/utils/deal.ts";
 import { handSlotPosition } from "@/utils/hand.ts";
 
 export type Phase = "idle" | "building" | "dealing" | "rolling" | "breaking";
@@ -152,8 +152,7 @@ export const useWall = (
 
     if (!dora) throw new Error("No tile in Dora slot");
 
-    dora.isFaceUp = true;
-    dora.rotationY = 0;
+    flipFaceUp(dora);
   }
 
   async function buildWall() {
@@ -203,6 +202,19 @@ export const useWall = (
     phase.value = "idle";
   }
 
+  function moveTileToHand(tile: Tile, deal: DealTarget) {
+    const position = handSlotPosition(deal.seat, deal.handIndex);
+    tile.x = position.x + tableOriginX.value;
+    tile.y = position.y;
+    tile.orientation = position.orientation;
+    bringToFront(tile, frontMostTile);
+  }
+
+  function flipFaceUp(tile: Tile) {
+    tile.isFaceUp = true;
+    tile.rotationY = 0;
+  }
+
   async function dealHands() {
     if (phase.value !== "idle") {
       return;
@@ -212,44 +224,40 @@ export const useWall = (
       throw new Error("Board must be mounted");
     }
 
-    phase.value = "dealing";
-
     if (!brk.value) {
       throw new Error("Break value must not be undefined; build wall first");
     }
 
+    phase.value = "dealing";
+
     const liveWallOccupancy = liveWallTiles(tiles.value, brk.value, tableOriginX.value);
 
-    let index = 0;
+    // Beat 1: Deal
     let dealtTiles = [];
-    for (const deal of dealPlan()) {
-      const position = handSlotPosition(deal.seat, deal.handIndex);
+    let lastSeat: Seat | null = null;
+    for (const [i, deal] of dealPlan().entries()) {
+      const currentTile = liveWallOccupancy[i];
 
       // Exit if not enough tiles to deal
-      if (liveWallOccupancy[index] === undefined) {
+      if (currentTile === undefined) {
         break;
       }
 
-      dealtTiles.push(liveWallOccupancy[index]);
-
-      liveWallOccupancy[index].x = position.x + tableOriginX.value;
-      liveWallOccupancy[index].y = position.y;
-      liveWallOccupancy[index].orientation = position.orientation;
-
-      bringToFront(liveWallOccupancy[index], frontMostTile);
+      dealtTiles.push(currentTile);
+      moveTileToHand(currentTile, deal);
 
       await wait(DEAL_STEP_MS);
 
-      if (index % 4 === 0) {
+      // Per-seat deal
+      if (lastSeat === null || lastSeat !== deal.seat) {
+        lastSeat = deal.seat;
         await wait(DEAL_STEP_MS);
       }
-
-      index++;
     }
 
+    // Beat 2: Reveal
     for (const tile of dealtTiles) {
-      tile.isFaceUp = true;
-      tile.rotationY = 0;
+      flipFaceUp(tile);
     }
 
     phase.value = "idle";
@@ -259,7 +267,6 @@ export const useWall = (
     diceResult,
     phase,
     tableOriginX,
-    wallSlotOnBoard,
     dealHands,
     buildWall,
   };
