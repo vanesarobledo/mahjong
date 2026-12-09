@@ -21,7 +21,6 @@ import { useSelection } from "@/composables/useSelection.ts";
 import { useWall } from "@/composables/useWall.ts";
 import { MIN_BOARD_HEIGHT, MIN_BOARD_WIDTH, TABLE_SIZE } from "./utils/wall";
 import HandZone from "@/components/HandZone.vue";
-import { handSlotPosition } from "@/utils/hand.ts";
 
 const boardRef = useTemplateRef("board");
 
@@ -75,16 +74,17 @@ const slide_ms = computed(() => {
   return 0;
 });
 
-let wallBuilt = false;
-let handsDealt = false;
+const wallBuilt = ref(false);
+const handsDealt = ref(false);
+
 function onBuild(): void {
   buildWall();
-  wallBuilt = true;
-  handsDealt = false;
+  wallBuilt.value = true;
+  handsDealt.value = false;
 }
 function onDealHands(): void {
   dealHands();
-  handsDealt = true;
+  handsDealt.value = true;
 }
 
 function getInitializedPosition(index: number) {
@@ -203,7 +203,7 @@ function orderTiles() {
 
   frontMostTile.value = Tiles.length;
 
-  wallBuilt = false;
+  wallBuilt.value = false;
 }
 
 function shuffleTiles() {
@@ -224,7 +224,7 @@ function shuffleTiles() {
 
   frontMostTile.value = Tiles.length;
 
-  wallBuilt = false;
+  wallBuilt.value = false;
 }
 
 function updateCoords(tile: Tile, position: Point) {
