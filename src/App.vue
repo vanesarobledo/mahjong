@@ -203,7 +203,7 @@ function orderTiles() {
 
   frontMostTile.value = Tiles.length;
 
-  handsDealt = false;
+  wallBuilt = false;
 }
 
 function shuffleTiles() {
@@ -224,7 +224,7 @@ function shuffleTiles() {
 
   frontMostTile.value = Tiles.length;
 
-  handsDealt = false;
+  wallBuilt = false;
 }
 
 function updateCoords(tile: Tile, position: Point) {
