@@ -6,7 +6,7 @@ The work happens in two passes. **Pass A** wires `localStorage` by hand, as a le
 
 Implementation is test-first and Socratic, like the other specs: this spec gives behaviour, function **signatures** and **test cases**, but no implementations. All names are suggestions you can change.
 
-> **Status: draft.** Decisions marked **(decided)** come from the project owner. Decisions marked **(open)** still need a call.
+> **Status: approved.** Every design decision has been confirmed by the project owner.
 
 ---
 
@@ -44,30 +44,34 @@ Implementation is test-first and Socratic, like the other specs: this spec gives
 3. **(decided) No deep watcher.** The app saves at specific points, never on every reactive change. A deep watch on 136 tiles would run on every drag `mousemove`.
 4. **(decided) Reloading during an animation is accepted.** If someone reloads in the middle of a build or deal, they get whatever was last saved. Since nothing saves during an animation (decision 6), that is the table as it was before the animation started.
 5. **(decided) A different window width is accepted.** Positions are absolute board pixels. If the window is narrower after a reload, some tiles may sit past the right edge. `.board` has no `overflow` rule, so the page should scroll horizontally to reach them. Verify this manually (Phase 4).
-6. **(open) When to save.** The owner's starting point is "on drag end only". But `isFaceUp` and `orientation` don't change on a drag, and neither do the results of Build, Deal, Shuffle or Order, so saving only on drag end would lose those changes after a reload. The proposal is to save once **at the end of each user action**:
+6. **(decided) Save once at the end of each user action.** `isFaceUp` and `orientation` don't change on a drag, and neither do the results of Build, Deal, Shuffle or Order, so every action needs its own save point:
 
-   | Action        | Where it ends                                           |
-   | ------------- | ------------------------------------------------------- |
-   | Drag (single or group) | `handleOnEnd`                                  |
-   | Flip          | `handleClick` → after `flipTile`                        |
-   | Rotate        | `handleContextMenu` → after `rotateTile`                |
-   | Shuffle       | end of `shuffleTiles`                                   |
-   | Order         | end of `orderTiles`                                     |
-   | Build         | after `buildWall()` **resolves** (it's `async`)         |
-   | Deal          | after `dealHands()` **resolves** (it's `async`)         |
+   | Action                 | Where it ends                                   |
+   | ---------------------- | ----------------------------------------------- |
+   | Drag (single or group) | `handleOnEnd`                                   |
+   | Flip                   | `handleClick` → after `flipTile`                |
+   | Rotate                 | `handleContextMenu` → after `rotateTile`        |
+   | Shuffle                | end of `shuffleTiles`                           |
+   | Order                  | end of `orderTiles`                             |
+   | Build                  | after `buildWall()` **resolves** (it's `async`) |
+   | Deal                   | after `dealHands()` **resolves** (it's `async`) |
 
-   - `onBuild` and `onDealHands` don't `await` today. Saving right after calling them would save the table before the animation starts.
-   - _Alternative:_ a debounced deep watcher (e.g. VueUse `watchDebounced`) needs no list of save points, so a new action can't forget to save. It does go against decision 3, and the list above is short.
-7. **(open) `frontMostTile` after a restore.** It starts at `136`. Saved `zIndex` values can be far higher, so the next tile you pick up could end up behind others. Options: compute it on restore as `max(zIndex) + 1`, or save it. _Leaning:_ compute it, because a computed value can't disagree with the tiles it comes from.
-8. **(open) `wallBuilt` and `handsDealt` after a restore.** Both reset to `false`, so Deal Hands stays disabled even with `brk` restored, and the hand zones are hidden. Options:
-   - Save both flags.
-   - Compute `wallBuilt` as `brk !== null`. This only works if Shuffle and Order also set `brk` back to `null`; today they only clear `wallBuilt`. `handsDealt` can't be computed from saved data, so it would still need saving.
-9. **(open) How much to reset when the data is invalid.** The decided fallback is the Order Tiles layout. The question is whether partly valid data (say, 135 good tiles and one bad one) restores the good parts or rejects everything. _Leaning:_ reject everything. A half-restored table could have tiles stacked on each other or `brk` pointing at a wall that isn't there, which is worse than starting fresh.
-10. **(open) Where the code lives.**
-    - Serialising, parsing and checking go in pure functions in `src/utils/persistence.ts` (both passes use them, and Vitest can test them in Node).
-    - The code that touches `localStorage` and wires save points could be a `useTilePersistence` composable (like `useWall` and `useSelection`), or it could live directly in `App.vue`. _Trade-off:_ a composable keeps `App.vue` smaller and is where Pass B's `useLocalStorage` would naturally sit. Inline code is less indirection for what's about two functions in Pass A.
-11. **(open) How `brk` and `tableOriginX` get in and out of `useWall`.** `brk` is internal to `useWall` today (not returned). Persistence needs to read both and set them on restore. Options: return the refs from `useWall`, or add `snapshot()` / `restore(saved)` functions to `useWall`'s return value. _Trade-off:_ returning raw refs lets any caller change them. Dedicated functions keep `useWall` in charge of its own state, at the cost of two more functions.
-12. **(decided, assumed) A `version` field in the saved data.** Any change to the saved shape bumps it, and `parseSaved` rejects any version it doesn't know, so old data falls back to the Order layout and never gets read as the new shape. Removing `rotationY` (commit `9b3b2c7`) is the kind of change this is for. It landed before anything was ever saved, so it starts at version 1.
+   - **(decided) `onBuild` and `onDealHands` become `async` and `await` their call**, then save. Without the `await`, the save would run before the animation starts.
+   - `handsDealt` is set in `onDealHands`. Setting it before or after the `await` makes no visible difference, because Deal Hands is disabled while `phase !== "idle"` either way.
+   - `handleClick` returns early for shift-click (selection toggle) and for the end of a drag. Neither changes a saved field, so only the `flipTile` branch saves. A drag is already saved by `handleOnEnd`.
+   - _Alternative:_ a debounced deep watcher (e.g. VueUse `watchDebounced`) needs no list of save points, so a new action can't forget to save. It goes against decision 3, and the list above is short.
+7. **(decided) Normalise `zIndex` on restore, and compute `frontMostTile` from it.** Saved `zIndex` values grow with every pick, so after a restore they're reassigned to **0–135** in their saved order (lowest saved → 0, highest → 135), and `frontMostTile` becomes `136`. This matches what Shuffle and Order do (`bug-fixes-spec.md` → item 2). Only the relative order matters: stacking on screen and the deal's "highest `zIndex` is the top tile" (`deal-hands-spec.md` → decision 4) both survive. A computed `frontMostTile` can't disagree with the tiles it comes from, which a saved one could.
+8. **(decided) Save `handsDealt`; compute `wallBuilt` from `brk`.** Without them, Deal Hands stays disabled after a reload even with `brk` restored, and the hand zones are hidden.
+   - **(decided) Shuffle and Order set `brk` back to `null`.** A shuffled table has no wall, so a leftover `brk` would describe stacks that aren't there.
+   - **(decided) `wallBuilt` becomes `computed(() => brk.value !== null)`** and is no longer saved or set by hand. Once Shuffle and Order clear `brk`, the two always mean the same thing, and a computed value can't get out of sync the way two separate refs could. `onBuild`, `shuffleTiles` and `orderTiles` stop setting `wallBuilt`.
+   - _Timing change:_ `buildWall` sets `brk` at Beat 2 (rolling), so on a first build the hand zones appear when the dice roll, not when the build starts. On a rebuild, the previous `brk` keeps the zones visible throughout.
+   - `handsDealt` can't be computed from saved data, so it's saved. `handsDealt: true` with `brk: null` can't happen (Shuffle and Order clear both), so `parseSaved` rejects it (decision 9).
+9. **(decided) Reject partly valid data entirely.** Any failed check sends the whole table to the Order Tiles fallback. A half-restored table could have tiles stacked on each other, or a `brk` pointing at a wall that isn't there, which is worse than starting fresh.
+10. **(decided) A `useTilePersistence` composable** handles storage and restore, like `useWall` and `useSelection`. Serialising, parsing and checking stay in pure functions in `src/utils/persistence.ts`, so both passes share them and Vitest can test them in Node. Pass B's `useLocalStorage` goes inside the same composable, so `App.vue` doesn't change between passes.
+11. **(decided, leaning) `useWall` returns `brk` and `tableOriginX` as raw refs.** It's the least code, and Shuffle/Order need to clear `brk` from `App.vue` anyway (decision 8).
+    - _Risk:_ any caller can now set `brk` to anything, and `useWall` stops being the only thing that changes it. Inside `useWall`, functions like `dealHands` assume `brk` and the tile positions match. The restore path is the only new writer, and it only writes a `brk` that `parseSaved` has checked.
+    - _Alternative:_ `snapshot()` / `restore(saved)` / `clearBreak()` functions on `useWall`'s return value. Switch if a third caller starts writing these refs.
+12. **(decided) A `version` field in the saved data.** Any change to the saved shape bumps it, and `parseSaved` rejects any version it doesn't know, so old data falls back to the Order layout and never gets read as the new shape. Removing `rotationY` (commit `9b3b2c7`) is the kind of change this is for. It landed before anything was ever saved, so it starts at version 1.
 
 ---
 
@@ -84,8 +88,8 @@ export type SavedTable = {
   version: typeof SAVE_VERSION;
   brk: Break | null;
   tableOriginX: number;
+  handsDealt: boolean;
   tiles: SavedTile[];
-  // + wallBuilt / handsDealt if decision 8 goes that way
 };
 ```
 
@@ -96,9 +100,10 @@ export type SavedTable = {
 ### On load
 
 1. Read the key. If it's missing, use the Order Tiles layout (the current initial `tiles` value).
-2. Parse and check it (`parseSaved`). If anything fails, use the Order Tiles layout. **(open, decision 9)** Whether to also remove the bad key.
+2. Parse and check it (`parseSaved`). If anything fails, use the Order Tiles layout (decision 9). The bad key stays in storage until the next save overwrites it.
 3. If it passes, apply each saved tile **by `id`** onto the matching tile. Array position isn't reliable, because `shuffle` reorders the `tiles` array in place.
-4. Restore `brk` and `tableOriginX` in `useWall`, and set `frontMostTile` and the flags (decisions 7, 8).
+4. Normalise `zIndex` and set `frontMostTile` (decision 7).
+5. Restore `brk` and `tableOriginX` through `useWall`'s refs, and set `handsDealt`. `wallBuilt` follows from `brk` (decisions 8, 11).
 
 ### On save
 
@@ -117,6 +122,7 @@ Everything below must hold, or it returns `null`:
 - For each tile: `x`, `y` and `zIndex` are finite numbers (`Number.isFinite`), `isFaceUp` is a boolean, and `orientation` is one of `0 | 90 | 180 | 270`.
 - `brk` is `null` or `{ total, seat }` with `total` an integer from 2 to 12 and `seat` one of `SEATS`.
 - `tableOriginX` is a finite number.
+- `handsDealt` is a boolean, and is `false` whenever `brk` is `null`.
 
 ---
 
@@ -127,10 +133,10 @@ Each phase: write the listed tests first (red), then the code (green), then refa
 ### Phase 1 — Pure functions (`src/utils/persistence.ts`)
 
 ```ts
-toSaved(tiles: Tile[], brk: Break | null, tableOriginX: number): SavedTable
+toSaved(tiles: Tile[], brk: Break | null, tableOriginX: number, handsDealt: boolean): SavedTable
 serialize(table: SavedTable): string
 parseSaved(raw: string | null): SavedTable | null
-applySaved(tiles: Tile[], saved: SavedTile[]): void   // mutates by id
+applySaved(tiles: Tile[], saved: SavedTile[]): number   // mutates by id, normalises zIndex; returns the new frontMostTile
 ```
 
 Test cases (`src/utils/__tests__/persistence.spec.ts`):
@@ -146,6 +152,8 @@ Test cases (`src/utils/__tests__/persistence.spec.ts`):
 - **Field types:** one tile with `x: "10"`, then `x: NaN`*, then `isFaceUp: 1`, then `orientation: 45` → `null` for each.
 - **`brk`:** `{ total: 13, seat: "East" }` and `{ total: 7, seat: "Up" }` → `null`.
 - **Apply by id:** shuffle a fresh `tiles` array, apply a saved table, and every tile has the saved fields for its **id**, whatever its array position. `src` and `name` are unchanged.
+- **zIndex normalised:** saved `zIndex` values like `[5, 900, 12, …]` come back as 0–135 in the same relative order, and the return value is `136`.
+- **`handsDealt`:** survives `serialize` → `parseSaved`; a non-boolean → `null`; `handsDealt: true` with `brk: null` → `null`.
 
 \* `JSON.stringify(NaN)` writes `null`, so put this test case in as a raw JSON string with `"x": null`. Worth trying the `NaN` version first to see what happens.
 
@@ -157,7 +165,10 @@ saveTable(table: SavedTable): void        // serialize → setItem, catches erro
 ```
 
 - Wire `loadTable` into startup and `saveTable` into each save point (decision 6).
-- Restore `frontMostTile` and the flags (decisions 7, 8).
+- Make `onBuild` / `onDealHands` `async` and save after the `await` (decision 6).
+- Return `brk` from `useWall`; Shuffle and Order set it to `null` (decisions 8, 11).
+- Make `wallBuilt` a `computed` from `brk` (decision 8).
+- Restore `frontMostTile` and `handsDealt` (decisions 7, 8).
 - These functions touch `localStorage`, so they're checked by hand (Phase 4), not by Vitest.
 
 ### Phase 3 — Pass B: switch to `useLocalStorage`
@@ -175,7 +186,8 @@ Run these after Phase 2, then again after Phase 3.
 - [ ] Flip a tile and rotate another, reload: both kept.
 - [ ] Group-drag a selection, reload: every tile in the group kept.
 - [ ] Build the wall, reload, then Deal: the deal works and finds the whole live wall.
-- [ ] Deal, reload: the hands are where they were. Deal Hands is disabled (if decision 8 saves `handsDealt`).
+- [ ] Deal, reload: the hands are where they were, and Deal Hands is disabled.
+- [ ] Build, Shuffle, reload: Deal Hands is disabled and the hand zones are hidden.
 - [ ] After a reload, pick up a tile in a stack: it comes to the front (decision 7).
 - [ ] Shuffle, reload; Order, reload: each layout is kept.
 - [ ] Reload during a build: you get the table from before the build, and nothing errors.
