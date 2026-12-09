@@ -46,7 +46,7 @@ type TileData = { id: number; src: string; name: string };
 - 4 copies of each honour tile (Ton, Nan, Shaa, Pei, Hatsu, Chun, Haku)
 - Ordered: Man → Pin → Sou → Ton → Nan → Shaa → Pei → Hatsu → Chun → Haku
 - `name` is the filename without extension (e.g. `Man5-Dora`)
-- This is purely descriptive data — **no position, rotation, or game state lives here**. Runtime state is added to each tile object at mount time in the parent's `ref()`, producing the `Tile` type (`src/types.ts`): `TileData` + `x`, `y`, `zIndex`, `isFaceUp`, `rotationY`, `orientation`.
+- This is purely descriptive data — **no position, rotation, or game state lives here**. Runtime state is added to each tile object at mount time in the parent's `ref()`, producing the `Tile` type (`src/types.ts`): `TileData` + `x`, `y`, `zIndex`, `isFaceUp`, `orientation`.
 - `orientation` (`0 | 90 | 180 | 270`) is which way the tile faces on the table. The wall build sets it so each wall's tiles have their bottom edge toward the wall's owner, and right-click turns it a further 90° clockwise (`(orientation + 90) % 360`). Shuffle and Order reset it to `0`. It is the only in-plane rotation a tile has; see decision 6.
 
 ## Source layout

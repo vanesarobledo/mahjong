@@ -21,7 +21,6 @@ function builtWall(brk: Break, xOffset: number) {
   const baseTiles = Tiles.map((t, index): Tile => {
     return {
       ...t,
-      rotationY: 180,
       isFaceUp: false,
       orientation: 0,
       x: 0,
