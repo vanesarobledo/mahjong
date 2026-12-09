@@ -14,14 +14,15 @@ const SEATS = ["East", "South", "West", "North"] as const;
 
 export type Seat = (typeof SEATS)[number];
 export type Orientation = 0 | 90 | 180 | 270;
-type Layer = "top" | "bottom";
+export type Layer = "top" | "bottom";
 export type Slot = { seat: Seat; stack: number; layer: Layer };
 
 const TOTAL_TILES = 136;
 const WALL_LENGTH = WALL_SIZE * TILE_WIDTH;
-const SIDE_TILE_OFFSET = (TILE_HEIGHT - TILE_WIDTH) / 2;
+export const SIDE_TILE_OFFSET = (TILE_HEIGHT - TILE_WIDTH) / 2;
 export const TABLE_SIZE = 2 * CORNER_GAP + WALL_LENGTH;
 export const MIN_BOARD_HEIGHT = 2 * HAND_MARGIN + TABLE_SIZE;
+export const MIN_BOARD_WIDTH = 2 * HAND_MARGIN + TABLE_SIZE;
 
 export function allSlots(): Slot[] {
   let wallSlots: Slot[] = [];
@@ -131,13 +132,16 @@ export function slotPosition(
   };
 }
 
+export function getTileCentre(position: Point) {
+  return {
+    x: position.x + TILE_WIDTH / 2,
+    y: position.y + TILE_HEIGHT / 2,
+  };
+}
+
 export function orientedRect(pos: Point, orientation: Orientation): Rect {
   const isRotated = orientation === 90 || orientation === 270;
-
-  const centre = {
-    x: pos.x + TILE_WIDTH / 2,
-    y: pos.y + TILE_HEIGHT / 2,
-  };
+  const centre = getTileCentre(pos);
 
   const footprintWidth = isRotated ? TILE_HEIGHT / 2 : TILE_WIDTH / 2;
   const footprintHeight = isRotated ? TILE_WIDTH / 2 : TILE_HEIGHT / 2;

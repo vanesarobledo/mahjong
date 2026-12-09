@@ -18,11 +18,16 @@ import {
   BREAK_MS,
   BUILD_SLIDE_MS,
   BUILD_STAGGER_MS,
+  DEAL_STAGGER_MS,
+  DEAL_STEP_MS,
   DICE_REVEAL_MS,
 } from "@/constants.ts";
 import type { Point } from "@/utils/geometry.ts";
+import { liveWallTiles } from "@/utils/occupancy.ts";
+import { dealPlan, type DealTarget } from "@/utils/deal.ts";
+import { handSlotPosition } from "@/utils/hand.ts";
 
-export type Phase = "idle" | "building" | "rolling" | "breaking";
+export type Phase = "idle" | "building" | "dealing" | "rolling" | "breaking";
 
 export const useWall = (
   boardRef: Readonly<ShallowRef<HTMLDivElement | null, HTMLDivElement | null>>,
@@ -100,15 +105,15 @@ export const useWall = (
     }
   }
 
-  function placeTiles(slots: Map<number, Slot>, xOffset: number, brk?: Break) {
+  function placeTiles(slots: Map<number, Slot>, brk?: Break) {
     tiles.value.forEach((tile) => {
       const slot = slots.get(tile.id);
       if (!slot) throw new Error("Need all 136 tiles");
 
-      const position = slotPosition(slot, brk);
+      const position = wallSlotOnBoard(slot, brk);
 
       tile.orientation = position.orientation;
-      tile.x = position.x + xOffset;
+      tile.x = position.x;
       tile.y = position.y;
     });
   }
@@ -120,18 +125,21 @@ export const useWall = (
     return slots;
   }
 
-  function wallSlotOnBoard(slot: Slot): Point & { orientation: Orientation } {
-    const slotPos = slotPosition(slot);
+  function wallSlotOnBoard(
+    slot: Slot,
+    brk?: Break,
+  ): Point & { orientation: Orientation } {
+    const slotPos = slotPosition(slot, brk);
     return { ...slotPos, x: slotPos.x + tableOriginX.value };
   }
 
-  function breakWall(slots: Map<number, Slot>, xOffset: number) {
+  function breakWall(slots: Map<number, Slot>) {
     if (!brk.value) {
       return;
     }
 
     phase.value = "breaking";
-    placeTiles(slots, xOffset, brk.value);
+    placeTiles(slots, brk.value);
   }
 
   function flipDora(slots: Map<number, Slot>) {
@@ -148,8 +156,7 @@ export const useWall = (
 
     if (!dora) throw new Error("No tile in Dora slot");
 
-    dora.isFaceUp = true;
-    dora.rotationY = 0;
+    flipFaceUp(dora);
   }
 
   async function buildWall() {
@@ -172,7 +179,7 @@ export const useWall = (
     const slots = shuffleTilesToSlots();
     tableOriginX.value = getTableOriginX(boardRef.value.clientWidth);
     resetTiles(slots);
-    placeTiles(slots, tableOriginX.value);
+    placeTiles(slots);
 
     await wait(BUILD_SLIDE_MS + (Tiles.length - 1) * BUILD_STAGGER_MS);
 
@@ -189,7 +196,7 @@ export const useWall = (
     await wait(DICE_REVEAL_MS);
 
     // Beat 3: Break
-    breakWall(slots, tableOriginX.value);
+    breakWall(slots);
 
     await wait(BREAK_MS);
 
@@ -199,11 +206,76 @@ export const useWall = (
     phase.value = "idle";
   }
 
+  function moveTileToHand(tile: Tile, deal: DealTarget) {
+    const position = handSlotPosition(deal.seat, deal.handIndex);
+    tile.x = position.x + tableOriginX.value;
+    tile.y = position.y;
+    tile.orientation = position.orientation;
+    bringToFront(tile, frontMostTile);
+  }
+
+  function flipFaceUp(tile: Tile) {
+    tile.isFaceUp = true;
+    tile.rotationY = 0;
+  }
+
+  async function dealHands() {
+    if (phase.value !== "idle") {
+      return;
+    }
+
+    if (!boardRef.value) {
+      throw new Error("Board must be mounted");
+    }
+
+    if (!brk.value) {
+      throw new Error("Break value must not be undefined; build wall first");
+    }
+
+    phase.value = "dealing";
+
+    const liveWallOccupancy = liveWallTiles(
+      tiles.value,
+      brk.value,
+      tableOriginX.value,
+    );
+
+    // Beat 1: Deal
+    let dealtTiles = [];
+    let lastSeat: Seat | null = null;
+    for (const [i, deal] of dealPlan().entries()) {
+      const currentTile = liveWallOccupancy[i];
+
+      // Exit if not enough tiles to deal
+      if (currentTile === undefined) {
+        break;
+      }
+
+      // Per-seat deal
+      if (lastSeat === null || lastSeat !== deal.seat) {
+        lastSeat = deal.seat;
+        await wait(DEAL_STEP_MS);
+      }
+
+      dealtTiles.push(currentTile);
+      moveTileToHand(currentTile, deal);
+
+      await wait(DEAL_STAGGER_MS);
+    }
+
+    // Beat 2: Reveal
+    for (const tile of dealtTiles) {
+      flipFaceUp(tile);
+    }
+
+    phase.value = "idle";
+  }
+
   return {
     diceResult,
     phase,
     tableOriginX,
-    wallSlotOnBoard,
+    dealHands,
     buildWall,
   };
 };

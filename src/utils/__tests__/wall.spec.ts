@@ -18,6 +18,7 @@ import {
   STACK_OFFSET,
   TILE_HEIGHT,
   TILE_WIDTH,
+  TOTAL_TILES,
   WALL_SIZE,
 } from "@/constants.ts";
 import { type Point, type Rect, rectsIntersect } from "@/utils/geometry.ts";
@@ -25,7 +26,7 @@ import { type Break, deadWallStacks } from "@/utils/break.ts";
 
 type Stack = { seat: Seat; stack: number };
 
-function wallSlots(seat: Seat): Slot[] {
+export function wallSlots(seat: Seat): Slot[] {
   const stackNumbers = Array.from({ length: 17 }, (_, i) => i + 1);
   return stackNumbers.flatMap((stack) => [
     {
@@ -730,7 +731,6 @@ describe("slotPosition", () => {
   });
 });
 
-const TOTAL_TILES = 136;
 const ids = Array.from({ length: TOTAL_TILES }, (_, i) => i + 1);
 
 describe("assignTiles", () => {
