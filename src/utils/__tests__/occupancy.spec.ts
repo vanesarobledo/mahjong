@@ -204,7 +204,42 @@ describe("liveWallTiles", () => {
   });
 
   describe("liveWallTiles skips tiles moved off the wall", () => {
-    it("returns next stack when stack is removed", () => {
+
+
+    it("returns next tile of the stack when one tile is removed", () => {
+      const k = 5;
+      const { tiles, assignment } = builtWall(defaultBreak, xOffset);
+
+      const liveStack = liveWallStacks(defaultBreak)[k];
+      if (liveStack === undefined) {
+        throw new Error("Live stack undefined");
+      }
+
+      const expectedNextTile = getTile(tiles, assignment, {
+        ...liveStack,
+        layer: "bottom",
+      });
+
+      const removedTiles = [
+        getTile(tiles, assignment, {
+          ...liveStack,
+          layer: "top",
+        }),
+      ];
+
+      // Move tile off the wall
+      removedTiles.forEach((tile) => {
+        tile.x += TABLE_SIZE / 2;
+      });
+
+      const liveWall = liveWallTiles(tiles, defaultBreak, xOffset);
+
+      expect(liveWall.length).toBe(122 - removedTiles.length);
+      expect(liveWall).not.toContain(removedTiles);
+      expect(liveWall[2 * k]).toEqual(expectedNextTile);
+    });
+
+    it("when one stack is removed, the next stack takes its place", () => {
       const k = 5;
       const { tiles, assignment } = builtWall(defaultBreak, xOffset);
 
