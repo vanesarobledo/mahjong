@@ -5,13 +5,14 @@ import type { Tile } from "@/types.ts";
 import { type Break, deadWallStacks, liveWallStacks } from "@/utils/break.ts";
 import {
   assignTiles,
+  type Layer,
   type Seat,
   type Slot,
   slotPosition,
   TABLE_SIZE,
   tileInSlot,
 } from "@/utils/wall.ts";
-import { STACK_TOLERANCE, TILE_HEIGHT, TILE_WIDTH } from "@/constants.ts";
+import { STACK_TOLERANCE, TILE_WIDTH } from "@/constants.ts";
 
 const xOffset = 30;
 const defaultBreak: Break = { seat: "East", total: 5 };
@@ -121,9 +122,9 @@ describe("liveWallTiles", () => {
       const { tiles, assignment } = builtWall(brk, xOffset);
       const expected = liveWallStacks(brk).flatMap((s) => {
         return [
-          tileInSlot(assignment, {...s, layer: "top"}),
-          tileInSlot(assignment, {...s, layer: "bottom"}),
-        ]
+          tileInSlot(assignment, { ...s, layer: "top" }),
+          tileInSlot(assignment, { ...s, layer: "bottom" }),
+        ];
       });
 
       const liveWall = liveWallTiles(tiles, brk, xOffset);
@@ -204,81 +205,62 @@ describe("liveWallTiles", () => {
   });
 
   describe("liveWallTiles skips tiles moved off the wall", () => {
+    const stackIndexToRemove = 5;
 
-
-    it("returns next tile of the stack when one tile is removed", () => {
-      const k = 5;
+    it.each<{
+      description: string;
+      removedLayers: Layer[];
+      expectedNext: { stackOffset: 0 | 1; layer: Layer };
+    }>([
+      {
+        description: "returns next tile of stack when one tile is removed",
+        removedLayers: ["top"],
+        expectedNext: { stackOffset: 0, layer: "bottom" },
+      },
+      {
+        description:
+          "when one stack is removed, the next stack takes its place",
+        removedLayers: ["top", "bottom"],
+        expectedNext: { stackOffset: 1, layer: "top" },
+      },
+    ])("$description", ({ removedLayers, expectedNext }) => {
       const { tiles, assignment } = builtWall(defaultBreak, xOffset);
 
-      const liveStack = liveWallStacks(defaultBreak)[k];
+      const liveStack = liveWallStacks(defaultBreak)[stackIndexToRemove];
       if (liveStack === undefined) {
         throw new Error("Live stack undefined");
       }
 
-      const expectedNextTile = getTile(tiles, assignment, {
-        ...liveStack,
-        layer: "bottom",
+      const expectedNextStack =
+        liveWallStacks(defaultBreak)[
+          stackIndexToRemove + expectedNext.stackOffset
+        ];
+      if (expectedNextStack === undefined) {
+        throw new Error("Live stack undefined");
+      }
+
+      const expectedTile = getTile(tiles, assignment, {
+        ...expectedNextStack,
+        layer: expectedNext.layer,
       });
 
-      const removedTiles = [
-        getTile(tiles, assignment, {
-          ...liveStack,
-          layer: "top",
-        }),
-      ];
+      const removedTiles = removedLayers.map((layer) =>
+        getTile(tiles, assignment, { ...liveStack, layer }),
+      );
 
-      // Move tile off the wall
+      // Move the tile(s) off the wall
       removedTiles.forEach((tile) => {
         tile.x += TABLE_SIZE / 2;
+        tile.y += TABLE_SIZE / 2;
       });
 
       const liveWall = liveWallTiles(tiles, defaultBreak, xOffset);
 
       expect(liveWall.length).toBe(122 - removedTiles.length);
-      expect(liveWall).not.toContain(removedTiles);
-      expect(liveWall[2 * k]).toEqual(expectedNextTile);
-    });
-
-    it("when one stack is removed, the next stack takes its place", () => {
-      const k = 5;
-      const { tiles, assignment } = builtWall(defaultBreak, xOffset);
-
-      const liveStack = liveWallStacks(defaultBreak)[k];
-      if (liveStack === undefined) {
-        throw new Error("Live stack undefined");
+      for (const tile in removedTiles) {
+        expect(liveWall).not.toContain(tile);
       }
-
-      const nextLiveStack= liveWallStacks(defaultBreak)[k + 1];
-      if (nextLiveStack === undefined) {
-        throw new Error("Next stack undefined")
-      }
-
-      const expectedNextTile = getTile(tiles, assignment, {
-        ...nextLiveStack,
-        layer: "top",
-      });
-
-      const removedTiles = [
-        getTile(tiles, assignment, {
-          ...liveStack,
-          layer: "top",
-        }),
-        getTile(tiles, assignment, {
-          ...liveStack,
-          layer: "bottom",
-        }),
-      ];
-
-      // Move tiles off the wall
-      removedTiles.forEach((tile) => {
-        tile.x += TABLE_SIZE / 2;
-      });
-
-      const liveWall = liveWallTiles(tiles, defaultBreak, xOffset);
-
-      expect(liveWall.length).toBe(122 - removedTiles.length);
-      expect(liveWall).not.toContain(removedTiles);
-      expect(liveWall[2 * k]).toEqual(expectedNextTile);
+      expect(liveWall[2 * stackIndexToRemove]).toBe(expectedTile);
     });
   });
 });
@@ -309,14 +291,22 @@ describe("tilesInStack", () => {
       const stack: { seat: Seat; stack: number } = { seat: "East", stack: 6 };
 
       // Get two different tiles to swap
-      const assignedTile = getTile(tiles, assignment, { ...stack, layer: "top" });
+      const assignedTile = getTile(tiles, assignment, {
+        ...stack,
+        layer: "top",
+      });
       const swappedTile = getTile(tiles, assignment, {
         ...differentStack,
         layer: "top",
       });
 
       // Assert assigned tile is in stack pre-swap
-      const baseTilesInStack = tilesInStack(tiles, stack, defaultBreak, xOffset);
+      const baseTilesInStack = tilesInStack(
+        tiles,
+        stack,
+        defaultBreak,
+        xOffset,
+      );
 
       expect(baseTilesInStack).toContain(assignedTile);
       expect(baseTilesInStack).not.toContain(swappedTile);
@@ -347,7 +337,12 @@ describe("tilesInStack", () => {
 
     it("returns 1 less tile when it is moved off the stack", () => {
       const { tiles, assignment } = builtWall(defaultBreak, xOffset);
-      const baseTilesInStack = tilesInStack(tiles, stack, defaultBreak, xOffset);
+      const baseTilesInStack = tilesInStack(
+        tiles,
+        stack,
+        defaultBreak,
+        xOffset,
+      );
 
       expect(baseTilesInStack.length).toBe(2);
 
@@ -365,12 +360,20 @@ describe("tilesInStack", () => {
     // A stack is assigned 2 tiles, but there is no restriction on amount of tiles in stack
     it("returns all 3 tiles in a stack, highest zIndex first", () => {
       const { tiles, assignment } = builtWall(defaultBreak, xOffset);
-      const baseTilesInStack = tilesInStack(tiles, stack, defaultBreak, xOffset);
+      const baseTilesInStack = tilesInStack(
+        tiles,
+        stack,
+        defaultBreak,
+        xOffset,
+      );
 
       expect(baseTilesInStack.length).toBe(2);
 
       const tile = getTile(tiles, assignment, { ...stack, layer: "top" });
-      const bottomTile = getTile(tiles, assignment, { ...stack, layer: "bottom" });
+      const bottomTile = getTile(tiles, assignment, {
+        ...stack,
+        layer: "bottom",
+      });
       const addedTile = getTile(tiles, assignment, {
         seat: "West",
         stack: 1,
@@ -386,7 +389,11 @@ describe("tilesInStack", () => {
       expect(result.length).toBe(3);
       expect(result).toContain(addedTile);
 
-      expect(result.map((t) => t.zIndex)).toEqual([addedTile.zIndex, tile.zIndex, bottomTile.zIndex]);
+      expect(result.map((t) => t.zIndex)).toEqual([
+        addedTile.zIndex,
+        tile.zIndex,
+        bottomTile.zIndex,
+      ]);
     });
 
     it.each<{
@@ -473,7 +480,11 @@ describe("tilesInStack", () => {
 
     const result = tilesInStack(tiles, stack, defaultBreak, xOffset);
 
-    expect(result.map((t) => t.id)).toEqual([droppedTile.id, topTile.id, bottomTile.id]);
+    expect(result.map((t) => t.id)).toEqual([
+      droppedTile.id,
+      topTile.id,
+      bottomTile.id,
+    ]);
   });
 
   describe("returns correct tiles on side wall, where left/top describe the unrotated box", () => {
@@ -496,9 +507,12 @@ describe("tilesInStack", () => {
         tileInSlot(assignment, { seat, stack, layer: "bottom" }),
       ];
 
-      const result = tilesInStack(tiles, { seat, stack }, defaultBreak, xOffset).map(
-        (tile) => tile.id,
-      );
+      const result = tilesInStack(
+        tiles,
+        { seat, stack },
+        defaultBreak,
+        xOffset,
+      ).map((tile) => tile.id);
 
       expect(result).toEqual(expected);
     });

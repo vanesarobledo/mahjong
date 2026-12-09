@@ -14,7 +14,7 @@ const SEATS = ["East", "South", "West", "North"] as const;
 
 export type Seat = (typeof SEATS)[number];
 export type Orientation = 0 | 90 | 180 | 270;
-type Layer = "top" | "bottom";
+export type Layer = "top" | "bottom";
 export type Slot = { seat: Seat; stack: number; layer: Layer };
 
 const TOTAL_TILES = 136;
