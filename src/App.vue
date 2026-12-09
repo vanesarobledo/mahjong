@@ -57,14 +57,14 @@ const { marquee, rect, handleMouseDown } = useMarquee(
   tiles,
   selection,
 );
-const { diceResult, phase, buildWall, tableOriginX } = useWall(
+const { diceResult, phase, buildWall, dealHands, tableOriginX } = useWall(
   boardRef,
   tiles,
   frontMostTile,
   selection,
 );
 
-const isBuilding = computed(() => phase.value !== "idle");
+const isAnimating = computed(() => phase.value !== "idle");
 const slide_ms = computed(() => {
   if (phase.value === "building") {
     return BUILD_SLIDE_MS;
@@ -222,40 +222,6 @@ function updateCoords(tile: Tile, position: Point) {
   tile.y = position.y;
 }
 
-async function dealHandsTemp() {
-  for (let i = 0; i < 14; i++) {
-    const position = handSlotPosition("East", i);
-    tiles.value[i].orientation = position.orientation;
-    tiles.value[i].x = position.x + tableOriginX.value;
-    tiles.value[i].y = position.y;
-    tiles.value[i].isFaceUp = true;
-    tiles.value[i].rotationY = 0;
-  }
-  for (let i = 14; i < 27; i++) {
-    const position = handSlotPosition("South", i - 14);
-    tiles.value[i].orientation = position.orientation;
-    tiles.value[i].x = position.x + tableOriginX.value;
-    tiles.value[i].y = position.y;
-    tiles.value[i].isFaceUp = true;
-    tiles.value[i].rotationY = 0;
-  }
-  for (let i = 27; i < 40; i++) {
-    const position = handSlotPosition("West", i - 27);
-    tiles.value[i].orientation = position.orientation;
-    tiles.value[i].x = position.x + tableOriginX.value;
-    tiles.value[i].y = position.y;
-    tiles.value[i].isFaceUp = true;
-    tiles.value[i].rotationY = 0;
-  }
-  for (let i = 40; i < 53; i++) {
-    const position = handSlotPosition("North", i - 40);
-    tiles.value[i].orientation = position.orientation;
-    tiles.value[i].x = position.x + tableOriginX.value;
-    tiles.value[i].y = position.y;
-    tiles.value[i].isFaceUp = true;
-    tiles.value[i].rotationY = 0;
-  }
-}
 </script>
 
 <template>
@@ -265,10 +231,10 @@ async function dealHandsTemp() {
 
   <div id="toolbar">
     <div id="tileButtons">
-      <button @click="shuffleTiles" :disabled="isBuilding">
+      <button @click="shuffleTiles" :disabled="isAnimating">
         Shuffle Tiles
       </button>
-      <button @click="orderTiles" :disabled="isBuilding">Order Tiles</button>
+      <button @click="orderTiles" :disabled="isAnimating">Order Tiles</button>
       <button @click="selection.reset">Reset Selection</button>
     </div>
     <div id="message">
@@ -280,15 +246,15 @@ async function dealHandsTemp() {
       </span>
     </div>
     <div id="playButtons">
-      <button @click="onBuild" :disabled="isBuilding">Build the Wall</button>
-      <button @click="dealHandsTemp" :disabled="isBuilding || !wallBuilt">Deal Hands</button>
+      <button @click="onBuild" :disabled="isAnimating">Build the Wall</button>
+      <button @click="dealHands" :disabled="isAnimating || !wallBuilt">Deal Hands</button>
     </div>
   </div>
 
   <div
     ref="board"
     class="board"
-    :class="isBuilding ? 'building' : ''"
+    :class="isAnimating ? 'building' : ''"
     :style="{
       'min-height': `max(100vh, ${MIN_BOARD_HEIGHT}px)`,
       'min-width': `${MIN_BOARD_WIDTH}px`,

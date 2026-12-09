@@ -2,7 +2,7 @@ import type { Seat } from "@/utils/wall.ts";
 
 export type DealTarget = { seat: Seat; handIndex: number };
 
-export function dealPlan(): DealTarget[] {
+export const dealPlan = (): DealTarget[] => {
   let plan: DealTarget[] = [];
 
   // Deal three sets of four to each seat

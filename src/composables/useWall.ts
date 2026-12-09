@@ -21,8 +21,11 @@ import {
   DICE_REVEAL_MS,
 } from "@/constants.ts";
 import type { Point } from "@/utils/geometry.ts";
+import { liveWallTiles } from "@/utils/occupancy.ts";
+import { dealPlan } from "@/utils/deal.ts";
+import { handSlotPosition } from "@/utils/hand.ts";
 
-export type Phase = "idle" | "building" | "rolling" | "breaking";
+export type Phase = "idle" | "building" | "dealing" | "rolling" | "breaking";
 
 export const useWall = (
   boardRef: Readonly<ShallowRef<HTMLDivElement | null, HTMLDivElement | null>>,
@@ -199,11 +202,51 @@ export const useWall = (
     phase.value = "idle";
   }
 
+  async function dealHands() {
+    if (phase.value !== "idle") {
+      return;
+    }
+
+    if (!boardRef.value) {
+      throw new Error("Board must be mounted");
+    }
+
+    phase.value = "dealing";
+
+    if (!brk.value) {
+      throw new Error("Break value must not be undefined; build wall first");
+    }
+
+    const liveWallOccupancy = liveWallTiles(tiles.value, brk.value, tableOriginX.value);
+
+
+    let index = 0;
+    for (const deal of dealPlan()) {
+      const position = handSlotPosition(deal.seat, deal.handIndex);
+
+      // Exit if not enough tiles to deal
+      if (liveWallOccupancy[index] === undefined) {
+        break;
+      }
+
+      liveWallOccupancy[index].x = position.x + tableOriginX.value;
+      liveWallOccupancy[index].y = position.y;
+      liveWallOccupancy[index].orientation = position.orientation;
+
+      bringToFront(liveWallOccupancy[index], frontMostTile);
+
+      index++;
+    }
+
+    phase.value = "idle";
+  }
+
   return {
     diceResult,
     phase,
     tableOriginX,
     wallSlotOnBoard,
+    dealHands,
     buildWall,
   };
 };
