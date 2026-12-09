@@ -257,7 +257,7 @@ describe("liveWallTiles", () => {
       const liveWall = liveWallTiles(tiles, defaultBreak, xOffset);
 
       expect(liveWall.length).toBe(122 - removedTiles.length);
-      for (const tile in removedTiles) {
+      for (const tile of removedTiles) {
         expect(liveWall).not.toContain(tile);
       }
       expect(liveWall[2 * stackIndexToRemove]).toBe(expectedTile);
