@@ -74,11 +74,13 @@ Source: Christopher Yee, _A Guide for Learning and Playing Japanese Mahjong — 
    - East's 14th tile (draw 52, East's first draw) goes to index 13, so the dealer's hand looks like "13 + a drawn tile", which makes the first discard obvious.
 6. **(decided) Each hand is centred along its seat's side of the table**, with its near edge `TABLE_HAND_GAP` from the table edge. Its zone fills the rest of the `HAND_MARGIN` band out to the board edge. A hand plus the drawn-tile gap (`HAND_LENGTH`) is `14 × 50 + 25 = 725px`, which fits inside the 1010px table side.
 7. **(decided) The board gets a minimum width.** South's hand sits right of the table, so the board must be at least `TABLE_SIZE + 2 × HAND_MARGIN` wide (1214px with current constants), or South's hand ends up off-board. `MIN_BOARD_WIDTH` sits next to `MIN_BOARD_HEIGHT` in `wall.ts`. The board should let the page scroll horizontally on narrow screens, like it already scrolls vertically.
-8. **(decided) Hand zones are visual only.** Each zone is a labelled, positioned element behind the tiles with `pointer-events: none`, so the marquee still starts on empty board (`useMarquee` checks `event.target === boardRef.value`) and tiles drag over zones freely. Zones store no tile list, for the same reason the wall doesn't (decision 13).
+8. **(decided) Hand zones are visual only.** Each zone is a labelled, positioned element behind the tiles with `pointer-events: none`, so the marquee still starts on empty board (`useMarquee` checks `event.target === boardRef.value`) and tiles drag over zones freely. Zones store no tile list, for the same reason the wall doesn't (summary decision 13).
 9. **(decided) Every dealt tile ends face-up, in all four hands.** Each dealt tile gets its seat's orientation and goes through `bringToFront`.
 10. **(decided) The deal lives in `useWall`.** It needs the break, the table x-offset, `phase`, `wait`, and the timer cleanup, all of which `useWall` already owns. _Alternative:_ a separate `useDeal`, which reads more cleanly by name but would need all of those passed in or exported. If you go with the alternative, pass dependencies in explicitly, the way `useMarquee` receives them.
 11. **The x-offset the build used is stored and reused.** Bug 1 in `bug-fixes-spec.md` (landed): `getTableOriginX(boardWidth)` in `wall.ts` computes it, `buildWall` stores it in the `tableOriginX` ref in `useWall`, and `wallSlotOnBoard(slot)` applies it to a slot. Occupancy lookup and the deal must use `tableOriginX`, the offset the build used, even if the window has been resized since.
-12. **(decided) Deal availability:** the Deal button is enabled only when `phase === 'idle'`, a break exists, and this wall hasn't been dealt yet. Building again resets the "dealt" flag. This is about when the helper is available, and it never limits what players do by hand: they can still deal or redeal manually.
+12. **(decided) Deal availability:** the Deal button is enabled only when `phase === 'idle'`, a wall has been built, and this wall hasn't been dealt yet. This is about when the helper is available, and it never limits what players do by hand: they can still deal or redeal manually.
+    - **(decided, revised) The flags live in `App.vue`** (`wallBuilt`, `handsDealt`). Shuffle and Order clear `wallBuilt`.
+13. **(decided, revised) Hand zones appear only once a wall is built** (`v-show="wallBuilt"`).
 
 ---
 
@@ -94,8 +96,8 @@ Source: Christopher Yee, _A Guide for Learning and Playing Japanese Mahjong — 
 | `HAND_LENGTH`       | `HAND_SLOTS × TILE_WIDTH + DRAWN_TILE_GAP`         | A hand's length along its axis (`hand.ts`)                        |
 | `DRAWN_TILE_GAP`    | `TILE_WIDTH / 2`                                   | Extra gap before hand index 13                                    |
 | `STACK_TOLERANCE`   | `TILE_WIDTH / 4`                                   | Max centre distance for a tile to count as "in" a stack (< 25)    |
-| `DEAL_STEP_MS`      | 200                                                | Duration of each take (one seat's group of 4, or one single tile) |
-| `DEAL_STAGGER_MS`   | 30                                                 | Per-tile delay within one take                                    |
+| `DEAL_STEP_MS`      | 200                                                | Pause before each take, and each tile's slide duration while dealing |
+| `DEAL_STAGGER_MS`   | 30                                                 | Pause after each tile within one take                             |
 
 ---
 
@@ -103,9 +105,9 @@ Source: Christopher Yee, _A Guide for Learning and Playing Japanese Mahjong — 
 
 ### Hand zones
 
-- Four zones, always visible, labelled with the seat wind (e.g. "East (Dealer)"), positioned from `handZoneRect(seat)` plus the table x-offset.
+- Four zones, shown once a wall is built (decision 13), labelled with the seat wind (e.g. "EAST"), positioned from `handZoneRect(seat)` plus the table x-offset.
 - A zone extends exactly `HAND_ZONE_PADDING` past the 14 hand positions on every side, so tiles sitting in hand slots are visually inside it.
-- Side-zone labels are rotated with the zone, or kept upright. Your call (Phase 1).
+- **(decided)** Side-zone labels run along the zone (vertical text).
 
 ### The Deal button
 
@@ -115,14 +117,14 @@ Source: Christopher Yee, _A Guide for Learning and Playing Japanese Mahjong — 
 
 1. Read the live wall once, at the start: `liveWallTiles(...)` gives the tiles in draw order.
 2. Use `dealPlan()` to give each of the first 53 tiles its seat and hand index.
-3. Play the takes in order, one `DEAL_STEP_MS` beat each: 12 group takes (E, S, W, N × 3), then 4 single-tile takes (E, S, W, N), then East's draw into the drawn-tile position. That's 17 beats.
+3. Play the takes in order: 12 group takes (E, S, W, N × 3), then 4 single-tile takes (E, S, W, N), then East's draw into the drawn-tile position. That's 17 takes. Pause `DEAL_STEP_MS` before each take and `DEAL_STAGGER_MS` after each tile.
 4. After the last take, all 53 dealt tiles flip face-up together, like the dora reveal.
 5. If the live wall has fewer than 53 tiles (players removed some), deal what there is, in plan order, and stop. **(decided)** This isn't an error, since the helper doesn't judge the table.
 
 ### Transition mechanics
 
-- Reuse the build's mechanism: a board class turns on the `left`/`top` transition and `pointer-events: none` while the phase isn't `idle`. Today the class is called `building` and `isBuilding` is `phase !== 'idle'`; rename both to something like `animating` / `isAnimating` once `'dealing'` is a phase too.
-- The transition duration and per-tile `transitionDelay` are bound to the deal constants while `phase === 'dealing'`.
+- Reuse the build's mechanism: a board class turns on the `left`/`top` transition and `pointer-events: none` while the phase isn't `idle`. `isBuilding` is now `isAnimating` (`phase !== 'idle'`); the class itself is still called `building`.
+- **(decided, revised) The stagger is timed in the loop** with `await wait(DEAL_STAGGER_MS)`; `slide_ms` is `DEAL_STEP_MS` while dealing. `transitionDelay` stays build-only.
 - **`prefers-reduced-motion: reduce`:** `wait` already resolves immediately; tiles jump to their hand slots and appear face-up.
 - Timers go into the same `pendingTimers` set, so unmounting mid-deal cancels the sequence.
 
@@ -132,7 +134,7 @@ Source: Christopher Yee, _A Guide for Learning and Playing Japanese Mahjong — 
 - Every hand tile has its seat's orientation.
 - The live wall is 53 tiles shorter. The tiles left in it haven't moved.
 - The dead wall and dora indicator are untouched.
-- Selection is cleared.
+- Selection is cleared (`onDealHands` in `App.vue` calls `selection.reset()`).
 
 ---
 
@@ -234,21 +236,21 @@ Test cases (build fixtures the way `useWall`'s `placeTiles` does: `assignTiles` 
 - **Dropped on the bottom position:** a tile dropped onto a stack's bottom position with the highest `zIndex` comes first: `[dropped, top, bottom]`. _It's lower on screen than the top tile, so this catches ordering by y._
 - **Side walls:** North 1 and South 1 return `[top, bottom]`, where `left`/`top` describe the unrotated box.
 
-### Phase 6 — `dealHands()` in `useWall`, button, sequence
+### Phase 6 — `dealHands()` in `useWall`, button, sequence ✅ done
 
-- Store the build's x-offset (decision 11) and a "dealt" flag (decision 12).
-- Add `'dealing'` to `Phase`; generalise the `building` class.
+- Store the build's x-offset (decision 11); add the `wallBuilt`/`handsDealt` flags in `App.vue` (decision 12).
+- Add `'dealing'` to `Phase`; rename `isBuilding` to `isAnimating`.
 - Wire the Deal button.
 
 Manual acceptance (browser):
 
-- [ ] After a build, Deal gives East 14 tiles (13 + drawn tile) and the others 13, all face-up, in their zones, with the right orientation.
-- [ ] The takes play in order: E → S → W → N in groups of 4 for three rounds, then one tile each, then East's draw.
-- [ ] Swap two wall tiles by hand before dealing; they're dealt to the seats their new positions dictate.
-- [ ] Pull a few tiles out of the live wall before dealing; the deal skips the gaps and doesn't error.
-- [ ] Deal is disabled during the build, during the deal, and after the deal until the next build.
-- [ ] With reduced motion on, the final state appears at once.
-- [ ] Resize the window between build and deal; the deal still finds every wall tile.
+- [x] After a build, Deal gives East 14 tiles (13 + drawn tile) and the others 13, all face-up, in their zones, with the right orientation.
+- [x] The takes play in order: E → S → W → N in groups of 4 for three rounds, then one tile each, then East's draw.
+- [x] Swap two wall tiles by hand before dealing; they're dealt to the seats their new positions dictate.
+- [x] Pull a few tiles out of the live wall before dealing; the deal skips the gaps and doesn't error.
+- [x] Deal is disabled during the build, during the deal, and after the deal until the next build.
+- [x] With reduced motion on, the final state appears at once.
+- [x] Resize the window between build and deal; the deal still finds every wall tile.
 
 ---
 

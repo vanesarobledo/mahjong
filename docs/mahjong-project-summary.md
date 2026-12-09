@@ -16,7 +16,7 @@ Scope is split into two tiers below: **Near-term** (setup/bookkeeping helpers, b
 
 - **Multi-select & group drag** _(implemented; manual verification pending)_: shift+click toggles a tile in the selection, and dragging on empty board draws a marquee that selects every tile it touches. Dragging any tile in a multi-tile selection moves the whole group. This is a convenience for moving several tiles at once (e.g. hand-dealing). It never restricts where tiles can go. See decisions 8–12; the build log is `docs/multi-select-drag-plan.md`.
 - **Wall / dead-wall auto-build** _(implemented)_: the "Build the Wall" button shuffles all 136 tiles into a physically-accurate 4-wall square (17 stacked pairs per seat), rolls dice, and breaks the wall realistically: the dice total picks the wall and break point, the 7 stacks right of the break become the 14-tile dead wall (separated from the live wall at both ends), and the first dora indicator is flipped. It plays as three animated beats (build → roll → break) with a reduced-motion fallback, and the dice result stays in the toolbar. Wall positions use a **slot model**: fixed slot geometry, with tile positions as the only source of truth for which tile is where, so it stays correct when players cheat. See decisions 13–17 and `docs/build-the-wall-spec.md`.
-- **Hand zones**: four labeled per-seat regions. Dealing into them can optionally be automated (a "deal" helper draws starting tiles from the wall into each hand), but manual drag-to-fill remains fully supported — dealing is a convenience.
+- **Hand zones & deal** _(implemented)_: four labelled per-seat zones, shown once a wall has been built. The "Deal Hands" button takes the starting hands from the broken wall in the real riichi order (three rounds of 4, one tile each, then East's first draw), so East ends with 14 tiles and the others 13, all face-up and facing their owner. The deal reads the wall **by tile position**, so whatever tile a player has put in a live stack is the tile dealt. Manual drag-to-fill remains fully supported — dealing is a convenience. See decisions 19–23 and `docs/deal-hands-spec.md`.
 - **Swap mode**: a dedicated cheat gesture — click "swap," then click two tiles — exchanges their positions/identities in one step, on top of the free drag-anywhere that already works today.
 - **Seat / round indicators**: labels players manually set/cycle themselves (e.g. click to advance E→S→W→N, or bump the round by hand). No app-driven turn logic drives them.
 - **Riichi tracking**: a per-seat "in Riichi" flag plus a running count of riichi sticks in the pot. Players set it themselves, like placing a riichi stick at a physical table. It is never inferred from tile rotation: turning a discard sideways is only a visual marker, and sideways tiles also mark called tiles in melds.
@@ -30,7 +30,7 @@ Scope is split into two tiers below: **Near-term** (setup/bookkeeping helpers, b
 
 - **Vue 3** (`<script setup>`, Composition API, TypeScript)
 - **@vueuse/core** — `useDraggable` (used directly as a composable, not the `<UseDraggable>` wrapper component — see below for why) and `useEventListener` (window-level listeners for the marquee gesture, auto-cleaned on unmount)
-- **Vitest** — unit tests for pure `utils/` functions. Specs live in `src/**/__tests__/*.spec.ts` (excluded from the app tsconfig, type-checked via `tsconfig.vitest.json`). Node environment for now; switch to `jsdom` + `@vue/test-utils` only when a test needs to mount components. Run with `npm test`.
+- **Vitest** — unit tests for pure `utils/` functions (wall, break, hand geometry, deal plan, occupancy). Specs live in `src/**/__tests__/*.spec.ts` (excluded from the app tsconfig, type-checked via `tsconfig.vitest.json`). Node environment for now; switch to `jsdom` + `@vue/test-utils` only when a test needs to mount components. Run with `npm test`.
 - Tile art: SVGs from the [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) repo, `Regular` tile set, served from `/img/tiles/`. Tile backs are a solid CSS colour (`Back.svg` is no longer used).
 - Fonts: `@fontsource-variable/playfair-display` (headings, buttons) and `@fontsource-variable/nunito-sans` (body), self-hosted via npm and imported in `src/main.ts`
 
@@ -54,20 +54,28 @@ type TileData = { id: number; src: string; name: string };
 ```
 src/
   App.vue                     board: owns tiles, z-order counter, group-drag state, all cross-tile handlers
-  components/TileDraggable.vue  one per tile; wraps useDraggable, emits pick/move/end
+  components/
+    TileDraggable.vue         one per tile; wraps useDraggable, emits pick/move/end
+    HandZone.vue              one per seat; a labelled, positioned box from handZoneRect + tableOriginX
   composables/
     useSelection.ts           Set<id> of selected tiles + toggle/addId/reset/isInGroup
     useMarquee.ts             drag-on-empty-board box select (gesture, rect, hit-test, commit)
-    useWall.ts                Build the Wall: phase + dice state, the timed three-beat sequence, dora flip
+    useWall.ts                Build the Wall + Deal Hands: phase, dice, break, tableOriginX,
+                              the timed build and deal sequences, dora flip
   utils/
     geometry.ts               Point/Rect types, rectsIntersect, hasMoved, tileToRect (via orientedRect)
     tileActions.ts            flipTile, rotateTile, bringToFront (per-tile mutations)
     shuffle.ts                generic in-place Fisher-Yates
-    wall.ts                   Seat/Orientation/Slot types, allSlots, seatOrientation, slotPosition,
-                              orientedRect, assignTiles, tileInSlot, TABLE_SIZE, MIN_BOARD_HEIGHT
-    break.ts                  Break type, computeBreak, deadWallStacks, doraIndicatorSlot
-    __tests__/                Vitest specs: geometry, wall, break
-  constants.ts                tile size/padding, drag threshold, wall geometry, build timings
+    wall.ts                   Seat/Orientation/Layer/Slot types, allSlots, seatOrientation, slotPosition,
+                              orientedRect, getTileCentre, assignTiles, tileInSlot, sameSlot,
+                              getTableOriginX, TABLE_SIZE, MIN_BOARD_WIDTH/HEIGHT, SIDE_TILE_OFFSET
+    break.ts                  Break type, computeBreak, deadWallStacks, liveWallStacks, doraIndicatorSlot
+    hand.ts                   handSlotPosition, handZoneRect, HAND_SIZE/HAND_SLOTS/HAND_LENGTH
+    deal.ts                   DealTarget type, dealPlan (draw index → seat + hand index)
+    occupancy.ts              tilesInStack, liveWallTiles (position-based wall lookup)
+    __tests__/                Vitest specs: geometry, wall, break, hand, deal, occupancy
+  constants.ts                tile size/padding, drag threshold, wall/hand geometry, stack tolerance,
+                              build and deal timings, TOTAL_TILES
   types.ts                    Tile, TileData
   data/tiles.ts               static 136-tile set
 ```
@@ -80,7 +88,7 @@ src/
 
 **Two-component split**, chosen specifically to work around a vueuse limitation:
 
-- **Parent (`App.vue`, the board):** owns the `tiles` ref (array of `Tile`), owns `boardRef` (template ref to the `.board` container), owns the `frontMostTile` z-order counter, owns the group-drag refs, and owns all cross-tile logic — flip, rotate, bring-to-front, selection, group drag, marquee, shuffle/order, and the wall build (through `useWall`).
+- **Parent (`App.vue`, the board):** owns the `tiles` ref (array of `Tile`), owns `boardRef` (template ref to the `.board` container), owns the `frontMostTile` z-order counter, owns the group-drag refs, and owns all cross-tile logic — flip, rotate, bring-to-front, selection, group drag, marquee, shuffle/order, and the wall build and deal (through `useWall`). It also renders the four `HandZone`s.
 - **`TileDraggable.vue` (child, one per tile):** wraps a single tile's `useDraggable()` call. Receives `initialX`/`initialY`/`containerRef` as props and emits three lifecycle events up to the parent:
   - `pick` — from `onStart` (pointerdown)
   - `move(position)` — from `onMove`, every frame of a drag
@@ -158,29 +166,44 @@ src/
 
 13. **Wall slot model: geometry is a pure function, and tile positions stay the source of truth.**
     - A slot is `{ seat, stack: 1..17, layer: 'top' | 'bottom' }`. `slotPosition(slot, brk?)` maps a slot to board coordinates plus an orientation. The wall keeps no persistent list of tile ids.
-    - _Why:_ cheating moves tiles without the app knowing. A stored `liveWall: number[]` would go stale on the first cheat. With slots, whatever tile physically sits in a slot _is_ the tile in that slot. Position-based occupancy lookup (snap + tolerance) is deferred to the deal/draw feature, its first real consumer.
+    - _Why:_ cheating moves tiles without the app knowing. A stored `liveWall: number[]` would go stale on the first cheat. With slots, whatever tile physically sits in a slot _is_ the tile in that slot. The position-based occupancy lookup that reads this back is decision 19.
     - Side-wall tiles (South/North) are offset by `(TILE_HEIGHT − TILE_WIDTH) / 2` in x and y, because CSS rotates around the element's centre while `left`/`top` still describe the unrotated box ([MDN: transform-origin](https://developer.mozilla.org/en-US/docs/Web/CSS/transform-origin)).
-    - The table is a fixed square (`TABLE_SIZE = 2 × CORNER_GAP + WALL_SIZE × TILE_WIDTH`), offset by `HAND_MARGIN` to leave room for future hand zones, and centred horizontally at build time from `boardRef.clientWidth`. The board's `min-height` is `MIN_BOARD_HEIGHT` so the square fits; the page scrolls on small screens.
+    - The table is a fixed square (`TABLE_SIZE = 2 × CORNER_GAP + WALL_SIZE × TILE_WIDTH`), offset by `HAND_MARGIN` to leave room for the hand zones. The board's `min-height` is `MIN_BOARD_HEIGHT` and its `min-width` is `MIN_BOARD_WIDTH` (both `TABLE_SIZE + 2 × HAND_MARGIN`), so the table and all four hands fit; the page scrolls on small screens.
+    - **The table's x-offset is computed once per build and stored.** `getTableOriginX(boardWidth)` centres the table from `boardRef.clientWidth`; `buildWall` stores the result in the `tableOriginX` ref, and `wallSlotOnBoard(slot, brk?)` applies it. The occupancy lookup, the deal and the hand zones all reuse it, so resizing the window between build and deal doesn't break the lookup.
 
 14. **The dice break opens a gap at both ends of the dead wall.** Every stack shifts toward its own wall's stack 17: the dice wall's live stacks past the break by `2 × BREAK_GAP`, all 7 dead-wall stacks (including any wrapped onto the next wall) by `BREAK_GAP`, and everything else not at all. The differences leave a `BREAK_GAP` gap on each side of the dead wall, with no overlaps for any total 2–12. Earlier versions that moved only the dead wall, or only the live side, either collided with live stacks or left the dead wall flush at its far end. Full history: spec design decision 9.
     - The dead wall's wrap (total < 7) uses a 68-stack ring with modular arithmetic, normalised with `((n % 17) + 17) % 17` because JS `%` keeps the dividend's sign ([MDN: Remainder](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Remainder)).
 
-15. **Randomness stays at the edge.** `computeBreak`, `deadWallStacks`, `doraIndicatorSlot`, `slotPosition`, and `assignTiles` take dice values and an already-shuffled id order as arguments. Only `useWall` calls `Math.random`, which keeps the wall logic deterministic and table-testable.
+15. **Randomness stays at the edge.** `computeBreak`, `deadWallStacks`, `liveWallStacks`, `doraIndicatorSlot`, `slotPosition`, and `assignTiles` take dice values and an already-shuffled id order as arguments; `dealPlan`, `handSlotPosition` and the occupancy functions take no randomness at all. Only `useWall` calls `Math.random`, which keeps the wall logic deterministic and table-testable.
 
 16. **The build sequence is timed with `setTimeout`, and its transitions are scoped to the build.**
     - `buildWall()` awaits a `wait(ms)` helper between beats (build → roll → break → dora flip). Timer ids go into a `pendingTimers` set that `onScopeDispose` clears, so unmounting mid-build cancels the sequence. Timers were chosen over `transitionend`, which fires once per element _per property_ (136 tiles × `left`/`top`), making "all done" awkward to detect.
-    - `phase` (`'idle' | 'building' | 'rolling' | 'breaking'`) is written only by `buildWall()`. It drives the toolbar message, the button's `disabled`, and a `building` class on `.board`.
+    - `phase` (`'idle' | 'building' | 'rolling' | 'breaking' | 'dealing'`) is written only by `buildWall()` and `dealHands()`. In `App.vue`, `isAnimating` (`phase !== 'idle'`) drives the buttons' `disabled` (Build, Deal, Shuffle and Order) and a `building` class on `.board`; `phase` itself drives the toolbar message.
     - The `left`/`top` transition lives only on `.board.building .tile`, with its duration bound via `v-bind` in CSS. _Why:_ `useDraggable` and group drag both write inline `left`/`top`, so a permanent transition would make drags lag the cursor and group drags rubber-band. A per-tile `transitionDelay` of `i × BUILD_STAGGER_MS` makes the wall fill in, and beat 1 waits for the last tile.
     - `.board.building` also sets `pointer-events: none`, so a drag can't fight the CSS transition for a tile's position. This is a brief UI lock during an automated action, not a rules check.
     - Under `prefers-reduced-motion: reduce`, `wait` resolves immediately and CSS sets the slide and flip transitions to `0ms` ([MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion)).
 
-17. **A build resets the table.** All 136 tiles are shuffled and placed regardless of where they were; face, orientation, zIndex, and selection are reset. Bottom-layer tiles get `zIndex: 0`; top-layer tiles go through `bringToFront` after `frontMostTile` resets to 136, so tops always draw over bottoms. Same-layer tiles never overlap (covered by collision tests for every total), so no screen-y ordering is needed.
+17. **A build resets the table.** All 136 tiles are shuffled and placed regardless of where they were; face, orientation, zIndex, and selection are reset. `frontMostTile` resets to 0, then every bottom-layer tile and then every top-layer tile goes through `bringToFront`. Every tile gets a unique `zIndex`, and each stack's top tile is above its bottom tile, which the occupancy lookup relies on (decision 19). Same-layer tiles never overlap (covered by collision tests for every total), so no screen-y ordering is needed.
 
 18. **Dragged tiles get a `lifted` class** (larger drop shadow). `isLifted(tile)` is true for the tile being dragged (`draggedId`, set in `handlePick`, cleared in `handleOnEnd`) and for the other tiles in a group drag (`groupDragOrigin`).
 
+19. **Wall occupancy is read from tile positions** (`occupancy.ts`). `tilesInStack` returns every tile whose centre is within `STACK_TOLERANCE` of a stack's bottom-slot centre, highest `zIndex` first; `liveWallTiles` flattens that over `liveWallStacks(brk)` in draw order. Orientation and face are ignored.
+    - `STACK_TOLERANCE` must stay under `TILE_WIDTH / 2`, so one tile can never be in two stacks.
+    - **Requirement on the future swap feature:** a swap must exchange `zIndex` along with `x`, `y` and `orientation`, or a swapped-in tile can read as the top of its stack.
+
+20. **The live wall is the 68-stack ring walked forward from the break.** `liveWallStacks(brk)` starts at the dice wall's stack `total + 1` and wraps East → North → West → South, for 61 stacks (122 tiles). `deadWallStacks` walks the same ring backward.
+
+21. **The deal follows the real riichi order and reads the wall once.** `dealPlan()` maps draw indices 0–52 to `{ seat, handIndex }`: 3 rounds × 4 seats × 4 tiles, one tile each, then East's draw into index 13. `dealHands()` in `useWall` reads `liveWallTiles` once at the start, moves each tile to its hand slot, and flips every dealt tile face-up at the end. A short wall deals what there is, without an error.
+    - Timing: the loop waits `DEAL_STEP_MS` before each take (where the seat changes) and `DEAL_STAGGER_MS` after each tile; tiles slide over `DEAL_STEP_MS`.
+
+22. **Hand geometry and zones** (`hand.ts`, `HandZone.vue`). Each seat has 14 positions (index 13 is the drawn tile, `DRAWN_TILE_GAP` further along), index 0 at the owner's left, centred on the table side `TABLE_HAND_GAP` from its edge. Zones are visual only: `pointer-events: none`, behind the tiles, no stored tile list.
+
+23. **Deal availability lives in `App.vue`.** The `wallBuilt` and `handsDealt` refs gate the Deal button (idle, after a build, not yet dealt). Shuffle and Order clear `wallBuilt`. Hand zones show only while `wallBuilt` is true.
+
 ## Known open items / not yet implemented
 
-- **Snap-to-grid / slot occupancy**: not natively supported by `useDraggable` (confirmed via docs — no `grid`/`snap` option exists). Plan is to implement manually via the `onEnd` callback, snapping to wall slots (`slotPosition`) and hand areas via a bounds check, leaving discards and calls freely draggable. The position-based "which tile is in slot k" lookup comes with it, driven by the deal/draw helper. (`tileInSlot` exists, but it reads the build's assignment map, not tile positions, and the app doesn't use it yet.)
-- **Wall follow-ups**: dealing, "draw next tile", rinshan draws, kan dora flips, seat rotation (the dealer is always East, at the bottom). A `useWall` test (jsdom + fake timers) for "after a build, exactly one tile is face-up" is not written; it's verified manually.
-- **Hand zones, seat/round indicators, riichi flag+pool, swap mode**: none implemented yet — see Near-term scope above for what each should do.
+- **Snap-to-grid**: not natively supported by `useDraggable` (confirmed via docs — no `grid`/`snap` option exists). Plan is to implement manually via the `onEnd` callback, snapping to wall slots (`slotPosition`) and hand slots (`handSlotPosition`) via a bounds check, leaving discards and calls freely draggable. The position-based occupancy lookup it would need now exists (decision 19).
+- **Wall follow-ups**: "draw next tile", rinshan draws, kan dora flips, seat rotation (the dealer is always East, at the bottom). `liveWallTiles` is built so "draw next tile" can reuse it. A `useWall` test (jsdom + fake timers) for "after a build, exactly one tile is face-up" or for the deal's final state is not written; both are verified manually.
+- **Hand follow-ups**: auto-sorting dealt hands, meld/called-tile areas, the discard area, and seat ownership derived from position ("which hand zone is this tile in").
+- **Seat/round indicators, riichi flag+pool, swap mode**: none implemented yet — see Near-term scope above for what each should do. Swap must exchange `zIndex` (decision 19).
 - **Touch support**: the double-click/double-tap rotate fallback and `touch-action: manipulation` described in earlier versions of this doc were never implemented. Rotation is right-click only, so it's unavailable on touch devices. Marquee and selection are mouse-event based (`mousedown`/`mousemove`/`mouseup`, `shiftKey`) and won't work on touch either.
