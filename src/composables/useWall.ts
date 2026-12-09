@@ -96,7 +96,6 @@ export const useWall = (
         if (!slot) throw new Error("Need all 136 tiles");
 
         tile.isFaceUp = false;
-        tile.rotationY = 180;
 
         if (slot.layer === layer) {
           bringToFront(tile, frontMostTile);
@@ -216,7 +215,6 @@ export const useWall = (
 
   function flipFaceUp(tile: Tile) {
     tile.isFaceUp = true;
-    tile.rotationY = 0;
   }
 
   async function dealHands() {

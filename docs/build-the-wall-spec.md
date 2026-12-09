@@ -111,7 +111,7 @@ The dice line stays visible until the next build.
 ### Final state after a build
 
 - Every tile is in exactly one wall slot.
-- Every tile is face-down (`isFaceUp: false`, `rotationY: 180`), `rotationZ: 0`, `orientation` = its wall's orientation.
+- Every tile is face-down (`isFaceUp: false`), `rotationZ: 0`, `orientation` = its wall's orientation.
 - Except the dora indicator: face-up.
 - Selection is cleared.
 - zIndex: top layer above bottom layer. As implemented, every bottom tile gets `zIndex: 0`, and each top tile goes through `bringToFront` after `frontMostTile` resets to `136`, so top tiles get `136..203` and `frontMostTile` ends at `204`. There is no screen-y ordering between stacks: same-layer tiles never overlap (Phase 2 collision tests), so only top-over-bottom matters.

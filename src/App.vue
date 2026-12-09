@@ -30,7 +30,6 @@ const tiles = ref(
     const pos = getInitializedPosition(index);
     return {
       ...t,
-      rotationY: 0,
       isFaceUp: true,
       orientation: 0,
       x: pos.x,
@@ -211,7 +210,6 @@ function handleOnEnd(e: MouseEvent, tile: Tile) {
 function orderTiles() {
   tiles.value.forEach((tile) => {
     const pos = getInitializedPosition(tile.id);
-    tile.rotationY = 0;
     tile.orientation = 0;
     tile.isFaceUp = true;
     tile.x = pos.x;
@@ -233,7 +231,6 @@ function shuffleTiles() {
 
   tiles.value.forEach((tile) => {
     tile.isFaceUp = false;
-    tile.rotationY = 180;
     tile.orientation = 0;
     tile.x = Math.random() * (boardWidth - TILE_WIDTH);
     tile.y = Math.random() * (boardHeight - TILE_HEIGHT);
@@ -331,7 +328,7 @@ function updateCoords(tile: Tile, position: Point) {
       <div
         class="tile-3d"
         :style="{
-          transform: `rotateZ(${tile.orientation}deg) rotateY(${tile.rotationY}deg)`,
+          transform: `rotateZ(${tile.orientation}deg) rotateY(${tile.isFaceUp ? 0 : 180}deg)`,
         }"
       >
         <div class="face front">

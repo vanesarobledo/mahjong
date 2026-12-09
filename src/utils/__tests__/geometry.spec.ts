@@ -18,7 +18,6 @@ describe("tileToRect", () => {
     id: 1,
     src: "",
     name: "",
-    rotationY: 0,
     orientation: 0,
     isFaceUp: false,
     x: 0,
