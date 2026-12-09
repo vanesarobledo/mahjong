@@ -38,7 +38,7 @@ Right now, the app is a little more than a sandbox to simulate playing Mahjong a
 
 - [x] Multi-select and group drag
 - [x] Build the wall and dead wall automatically
-- [ ] Hand zones, with optional auto-deal
+- [x] Hand zones, with optional auto-deal
 - [ ] Seat and round indicators
 - [ ] Swap mode
 - [ ] Riichi tracking: per-seat flag and riichi stick count
@@ -88,7 +88,7 @@ Specs and design decisions live in [`docs/`](docs):
 
 ## 🙏 Credits
 
-Riichi mahjong tile vectors from [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles).
+Riichi Mahjong tile vectors from [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles).
 
 ---
 
