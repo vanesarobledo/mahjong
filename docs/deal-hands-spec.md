@@ -86,18 +86,18 @@ Source: Christopher Yee, _A Guide for Learning and Playing Japanese Mahjong — 
 
 ## Constants (in `src/constants.ts`, all tunable)
 
-| Name                | Starting value                                     | Meaning                                                           |
-| ------------------- | -------------------------------------------------- | ----------------------------------------------------------------- |
-| `TABLE_HAND_GAP`    | 20                                                 | Gap between the table edge and a hand's near edge                 |
-| `HAND_ZONE_PADDING` | 10                                                 | Zone padding on every side of its hand                            |
-| `HAND_MARGIN`       | `TABLE_HAND_GAP + TILE_HEIGHT + HAND_ZONE_PADDING` | Band between the table and the board edge (now derived: 102)      |
-| `HAND_SIZE`         | 13                                                 | Tiles in a non-dealer starting hand (`hand.ts`)                   |
-| `HAND_SLOTS`        | `HAND_SIZE + 1`                                    | Hand positions per seat, incl. the drawn tile (`hand.ts`)         |
-| `HAND_LENGTH`       | `HAND_SLOTS × TILE_WIDTH + DRAWN_TILE_GAP`         | A hand's length along its axis (`hand.ts`)                        |
-| `DRAWN_TILE_GAP`    | `TILE_WIDTH / 2`                                   | Extra gap before hand index 13                                    |
-| `STACK_TOLERANCE`   | `TILE_WIDTH / 4`                                   | Max centre distance for a tile to count as "in" a stack (< 25)    |
+| Name                | Starting value                                     | Meaning                                                              |
+| ------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
+| `TABLE_HAND_GAP`    | 20                                                 | Gap between the table edge and a hand's near edge                    |
+| `HAND_ZONE_PADDING` | 10                                                 | Zone padding on every side of its hand                               |
+| `HAND_MARGIN`       | `TABLE_HAND_GAP + TILE_HEIGHT + HAND_ZONE_PADDING` | Band between the table and the board edge (now derived: 102)         |
+| `HAND_SIZE`         | 13                                                 | Tiles in a non-dealer starting hand (`hand.ts`)                      |
+| `HAND_SLOTS`        | `HAND_SIZE + 1`                                    | Hand positions per seat, incl. the drawn tile (`hand.ts`)            |
+| `HAND_LENGTH`       | `HAND_SLOTS × TILE_WIDTH + DRAWN_TILE_GAP`         | A hand's length along its axis (`hand.ts`)                           |
+| `DRAWN_TILE_GAP`    | `TILE_WIDTH / 2`                                   | Extra gap before hand index 13                                       |
+| `STACK_TOLERANCE`   | `TILE_WIDTH / 4`                                   | Max centre distance for a tile to count as "in" a stack (< 25)       |
 | `DEAL_STEP_MS`      | 200                                                | Pause before each take, and each tile's slide duration while dealing |
-| `DEAL_STAGGER_MS`   | 30                                                 | Pause after each tile within one take                             |
+| `DEAL_STAGGER_MS`   | 30                                                 | Pause after each tile within one take                                |
 
 ---
 
@@ -185,7 +185,7 @@ Test cases:
 - Total 8 (North): starts North 9 … North 17, then West 1; ends at North 1. _Ends on the dice wall's stack 1, the one stack the dead wall leaves live._
 - Total 2 (South): starts South 3; ends West 12. _Lowest total: the dead wall wrapped back into West, so the live wall ends on a different wall from where it started._
 
-### Phase 4 — Deal plan (`src/utils/deal.ts`)  ✅ done
+### Phase 4 — Deal plan (`src/utils/deal.ts`) ✅ done
 
 ```ts
 type DealTarget = { seat: Seat; handIndex: number }

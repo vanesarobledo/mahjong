@@ -4,7 +4,8 @@ import {
   type Break,
   computeBreak,
   deadWallStacks,
-  doraIndicatorSlot, liveWallStacks,
+  doraIndicatorSlot,
+  liveWallStacks,
 } from "@/utils/break.ts";
 import { WALL_SIZE } from "@/constants.ts";
 
@@ -340,7 +341,7 @@ describe("liveWallStacks", () => {
         return `${slot.seat},${slot.stack}`;
       });
 
-      let matches = []
+      let matches = [];
       for (const liveWallKey of liveWallKeys) {
         for (const deadWallKey of deadWallKeys) {
           if (liveWallKey === deadWallKey) {
@@ -354,46 +355,50 @@ describe("liveWallStacks", () => {
   });
 
   describe("returns correct live wall order", () => {
-    function range(seat: Seat, from: number, to: number): Array<{seat: Seat, stack: number}> {
+    function range(
+      seat: Seat,
+      from: number,
+      to: number,
+    ): Array<{ seat: Seat; stack: number }> {
       let stacks: Array<{ seat: Seat; stack: number }> = [];
       for (let i = from; i <= to; i++) {
-       stacks.push({seat, stack: i});
+        stacks.push({ seat, stack: i });
       }
       return stacks;
     }
 
-      it.each<{ brk: Break; expected: Array<{ seat: Seat; stack: number }> }>([
-        {
-          brk: { seat: "North", total: 12 },
-          expected: [
-            ...range("North", 13, 17),
-            ...range("West", 1, 17),
-            ...range("South", 1, 17),
-            ...range("East", 1, 17),
-            ...range("North", 1, 5),
-          ],
-        },
-        {
-          brk: { seat: "North", total: 8 },
-          expected: [
-            ...range("North", 9, 17),
-            ...range("West", 1, 17),
-            ...range("South", 1, 17),
-            ...range("East", 1, 17),
-            ...range("North", 1, 1),
-          ],
-        },
-        {
-          brk: { seat: "South", total: 2 },
-          expected: [
-            ...range("South", 3, 17),
-            ...range("East", 1, 17),
-            ...range("North", 1, 17),
-            ...range("West", 1, 12),
-          ],
-        },
-      ])("live wall for $brk.seat $brk.total", ({ brk, expected }) => {
-        expect(liveWallStacks(brk)).toEqual(expected);
-      });
+    it.each<{ brk: Break; expected: Array<{ seat: Seat; stack: number }> }>([
+      {
+        brk: { seat: "North", total: 12 },
+        expected: [
+          ...range("North", 13, 17),
+          ...range("West", 1, 17),
+          ...range("South", 1, 17),
+          ...range("East", 1, 17),
+          ...range("North", 1, 5),
+        ],
+      },
+      {
+        brk: { seat: "North", total: 8 },
+        expected: [
+          ...range("North", 9, 17),
+          ...range("West", 1, 17),
+          ...range("South", 1, 17),
+          ...range("East", 1, 17),
+          ...range("North", 1, 1),
+        ],
+      },
+      {
+        brk: { seat: "South", total: 2 },
+        expected: [
+          ...range("South", 3, 17),
+          ...range("East", 1, 17),
+          ...range("North", 1, 17),
+          ...range("West", 1, 12),
+        ],
+      },
+    ])("live wall for $brk.seat $brk.total", ({ brk, expected }) => {
+      expect(liveWallStacks(brk)).toEqual(expected);
+    });
   });
 });

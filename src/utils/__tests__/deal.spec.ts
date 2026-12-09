@@ -125,12 +125,14 @@ describe("dealPlan", () => {
           draws.push(deal[i]);
         }
 
-        expect(draws[0]).toEqual({seat, handIndex: expectedStart});
-        expect(draws[draws.length - 1]).toEqual({seat, handIndex: expectedEnd});
+        expect(draws[0]).toEqual({ seat, handIndex: expectedStart });
+        expect(draws[draws.length - 1]).toEqual({
+          seat,
+          handIndex: expectedEnd,
+        });
       },
     );
   });
-
 
   describe("draws single tiles after drawing rounds of four", () => {
     it.each<{
@@ -153,12 +155,12 @@ describe("dealPlan", () => {
         draw: 51,
         seat: "North",
       },
-    ])("draw $draw is $seat 12", ({draw, seat}) => {
-      expect(deal[draw]).toEqual({seat, handIndex: 12});
+    ])("draw $draw is $seat 12", ({ draw, seat }) => {
+      expect(deal[draw]).toEqual({ seat, handIndex: 12 });
     });
 
     it("draw 52 is East's first draw", () => {
-      expect(deal[52]).toEqual({seat: "East", handIndex: 13});
-    })
+      expect(deal[52]).toEqual({ seat: "East", handIndex: 13 });
+    });
   });
 });

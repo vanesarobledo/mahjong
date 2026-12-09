@@ -20,11 +20,11 @@ export const dealPlan = (): DealTarget[] => {
 
   // Draw 1 more tile each for each seat
   for (const seat of ["East", "South", "West", "North"] as const) {
-    plan.push({seat, handIndex: 12});
+    plan.push({ seat, handIndex: 12 });
   }
 
   // East's draw
-  plan.push({seat: "East", handIndex: 13});
+  plan.push({ seat: "East", handIndex: 13 });
 
   return plan;
-}
+};
