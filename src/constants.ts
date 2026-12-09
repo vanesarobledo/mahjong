@@ -17,3 +17,5 @@ export const BREAK_MS = 400;
 export const BUILD_STAGGER_MS = 3;
 export const DRAWN_TILE_GAP = TILE_WIDTH / 2;
 export const STACK_TOLERANCE = TILE_WIDTH / 4;
+export const DEAL_STEP_MS = 200;
+export const DEAL_STAGGER_MS = 30;

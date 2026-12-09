@@ -18,6 +18,7 @@ import {
   BREAK_MS,
   BUILD_SLIDE_MS,
   BUILD_STAGGER_MS,
+  DEAL_STEP_MS,
   DICE_REVEAL_MS,
 } from "@/constants.ts";
 import type { Point } from "@/utils/geometry.ts";
@@ -219,8 +220,8 @@ export const useWall = (
 
     const liveWallOccupancy = liveWallTiles(tiles.value, brk.value, tableOriginX.value);
 
-
     let index = 0;
+    let dealtTiles = [];
     for (const deal of dealPlan()) {
       const position = handSlotPosition(deal.seat, deal.handIndex);
 
@@ -229,13 +230,26 @@ export const useWall = (
         break;
       }
 
+      dealtTiles.push(liveWallOccupancy[index]);
+
       liveWallOccupancy[index].x = position.x + tableOriginX.value;
       liveWallOccupancy[index].y = position.y;
       liveWallOccupancy[index].orientation = position.orientation;
 
       bringToFront(liveWallOccupancy[index], frontMostTile);
 
+      await wait(DEAL_STEP_MS);
+
+      if (index % 4 === 0) {
+        await wait(DEAL_STEP_MS);
+      }
+
       index++;
+    }
+
+    for (const tile of dealtTiles) {
+      tile.isFaceUp = true;
+      tile.rotationY = 0;
     }
 
     phase.value = "idle";
