@@ -21,7 +21,7 @@ import {
   DEAL_STAGGER_MS,
   DEAL_STEP_MS,
   DICE_REVEAL_MS,
-} from "@/constants.ts";
+} from "@/constants/timing.ts";
 import type { Point } from "@/utils/geometry.ts";
 import { liveWallTiles } from "@/utils/occupancy.ts";
 import { dealPlan, type DealTarget } from "@/utils/deal.ts";

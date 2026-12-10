@@ -9,10 +9,13 @@ import {
   type Seat,
   type Slot,
   slotPosition,
-  TABLE_SIZE,
   tileInSlot,
 } from "@/utils/wall.ts";
-import { STACK_TOLERANCE, TILE_WIDTH } from "@/constants.ts";
+import {
+  STACK_TOLERANCE,
+  TABLE_SIZE,
+  TILE_WIDTH,
+} from "@/constants/layout.ts";
 
 const xOffset = 30;
 const defaultBreak: Break = { seat: "East", total: 5 };

@@ -1,29 +1,26 @@
 import { describe, expect, it } from "vitest";
-import {
-  HAND_LENGTH,
-  HAND_SLOTS,
-  handSlotPosition,
-  handZoneRect,
-} from "@/utils/hand.ts";
+import { handSlotPosition, handZoneRect } from "@/utils/hand.ts";
 import {
   allSlots,
-  MIN_BOARD_HEIGHT,
-  MIN_BOARD_WIDTH,
   type Orientation,
   orientedRect,
   type Seat,
   slotPosition,
-  TABLE_SIZE,
 } from "@/utils/wall.ts";
 import { type Point, type Rect, rectsIntersect } from "@/utils/geometry.ts";
+import { HAND_SLOTS } from "@/constants/rules.ts";
 import {
   DRAWN_TILE_GAP,
+  HAND_LENGTH,
   HAND_MARGIN,
   HAND_ZONE_PADDING,
+  MIN_BOARD_HEIGHT,
+  MIN_BOARD_WIDTH,
   TABLE_HAND_GAP,
+  TABLE_SIZE,
   TILE_HEIGHT,
   TILE_WIDTH,
-} from "@/constants.ts";
+} from "@/constants/layout.ts";
 import type { Break } from "@/utils/break.ts";
 
 const handSlots = Array.from({ length: HAND_SLOTS }, (_, i) => i);

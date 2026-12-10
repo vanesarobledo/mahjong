@@ -68,18 +68,23 @@ src/
     shuffle.ts                generic in-place Fisher-Yates
     wall.ts                   Seat/Orientation/Layer/Slot types, allSlots, seatOrientation, slotPosition,
                               orientedRect, getTileCentre, assignTiles, tileInSlot, sameSlot,
-                              getTableOriginX, TABLE_SIZE, MIN_BOARD_WIDTH/HEIGHT, SIDE_TILE_OFFSET
+                              getTableOriginX
     break.ts                  Break type, computeBreak, deadWallStacks, liveWallStacks, doraIndicatorSlot
-    hand.ts                   handSlotPosition, handZoneRect, HAND_SIZE/HAND_SLOTS/HAND_LENGTH
+    hand.ts                   handSlotPosition, handZoneRect
     deal.ts                   DealTarget type, dealPlan (draw index → seat + hand index)
     occupancy.ts              tilesInStack, liveWallTiles (position-based wall lookup)
     __tests__/                Vitest specs: geometry, wall, break, hand, deal, occupancy
-  constants.ts                tile size/padding, drag threshold, wall/hand geometry, stack tolerance,
-                              build and deal timings, TOTAL_TILES
+  constants/
+    rules.ts                  mahjong facts: SEATS, TOTAL_TILES, WALL_SIZE, HAND_SIZE, HAND_SLOTS
+    layout.ts                 pixel geometry: tile size, padding, drag threshold, wall/hand spacing,
+                              and everything derived from tile size (TABLE_SIZE, MIN_BOARD_*,
+                              HAND_MARGIN, HAND_LENGTH, SIDE_TILE_OFFSET, STACK_TOLERANCE, ...)
+    timing.ts                 build and deal animation durations (*_MS)
   types.ts                    Tile, TileData
   data/tiles.ts               static 136-tile set
 ```
 
+- **Constants are grouped by why they change.** Rules never change, layout changes with tile size, timing is animation tuning. All values derived from tile size sit in one block in `layout.ts` so they can become a `layoutFor(size)` function when tile size settings arrive. A constant with a single user stays private in that module (`HAND_INSET` in `hand.ts`, `STORAGE_KEY`/`SAVE_VERSION` in `persistence.ts`).
 - **Composables hold stateful, Vue-reactive concerns; `utils/` holds pure functions.** `geometry.ts` and `tileActions.ts` take plain values/objects and know nothing about refs, so they can be reasoned about (and tested) without mounting anything.
 - **Composables are wired together explicitly in `App.vue`**, not by importing each other's state. `useMarquee(boardRef, tiles, selection)` receives the selection object returned by `useSelection()` as an argument (typed via `ReturnType<typeof useSelection>`), so there's exactly one selection instance and its owner is visible at the call site. `useWall(boardRef, tiles, frontMostTile, selection)` follows the same pattern.
 - **Group drag lives entirely in `App.vue`**: its refs (`dragStartPos`, `activeDragId`, `groupDragOrigin`) and the handlers that use them (`handlePick`, `handleTileMove`, `handleOnEnd`, `restackTiles`). A `useGroupDrag` composable that only declared the refs was removed: it split the state from the only code that touched it without hiding anything. Extracting group drag again only pays off if the handlers move with the state, with `tiles`, `selection`, and `bringToFront` passed in the way `useMarquee` receives its dependencies.
