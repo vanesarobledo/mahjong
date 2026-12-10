@@ -49,7 +49,12 @@ watch([() => props.initialX, () => props.initialY], ([newX, newY]) => {
 </script>
 
 <template>
-  <div ref="el" :style="style" class="tile-wrapper" @click.capture="captureClick($event)">
+  <div
+    ref="el"
+    :style="style"
+    class="tile-wrapper"
+    @click.capture="captureClick($event)"
+  >
     <slot />
   </div>
 </template>
