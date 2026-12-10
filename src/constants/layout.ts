@@ -9,6 +9,8 @@ export const DRAG_THRESHOLD = 3;
 
 // Wall
 export const STACK_OFFSET = 8;
+
+// Rule: CORNER_GAP ≥ TILE_HEIGHT + STACK_OFFSET
 export const CORNER_GAP = 80;
 export const TABLE_HAND_GAP = 20;
 
@@ -18,6 +20,7 @@ export const HAND_ZONE_PADDING = 10;
 // Derived from tile size
 export const BREAK_GAP = TILE_WIDTH / 2;
 export const DRAWN_TILE_GAP = TILE_WIDTH / 2;
+// Rule: STACK_TOLERANCE ≥ STACK_OFFSET
 export const STACK_TOLERANCE = TILE_WIDTH / 4;
 export const SIDE_TILE_OFFSET = (TILE_HEIGHT - TILE_WIDTH) / 2;
 export const HAND_MARGIN = TABLE_HAND_GAP + TILE_HEIGHT + HAND_ZONE_PADDING;
