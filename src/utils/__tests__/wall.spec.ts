@@ -174,14 +174,14 @@ describe("orientedRect", () => {
     // Rotation does not move the centre
     const nonOrientedRect = orientedRect(pos, 0);
     const nonOrientedRectCentre = {
-      x: (nonOrientedRect.right - nonOrientedRect.left) / 2,
-      y: (nonOrientedRect.bottom - nonOrientedRect.top) / 2,
+      x: (nonOrientedRect.right + nonOrientedRect.left) / 2,
+      y: (nonOrientedRect.bottom + nonOrientedRect.top) / 2,
     }
 
     const result = orientedRect(pos, orientation);
     const resultCentre = {
-      x: (result.bottom - result.top) / 2,
-      y: (result.right - result.left) / 2,
+      x: (result.right + result.left) / 2,
+      y: (result.bottom + result.top) / 2,
     };
 
     expect(result.right - result.left, "width").toBe(TILE_HEIGHT);
