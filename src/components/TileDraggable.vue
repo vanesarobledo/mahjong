@@ -37,3 +37,11 @@ watch([() => props.initialX, () => props.initialY], ([newX, newY]) => {
     <slot />
   </div>
 </template>
+
+<style scoped>
+.tile-wrapper {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+</style>
