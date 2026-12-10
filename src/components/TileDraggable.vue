@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onLongPress, type Position, useDraggable } from "@vueuse/core";
 import { ref, useTemplateRef, watch } from "vue";
-import type { Point } from "@/utils/geometry.ts";
 
 const props = defineProps<{
   initialX: number;
