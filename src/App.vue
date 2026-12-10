@@ -121,7 +121,19 @@ function handleClick(e: MouseEvent, tile: Tile) {
   flipTile(tile);
 }
 
-function handleContextMenu(tile: Tile) {
+function handleContextMenu(event: PointerEvent, tile: Tile) {
+  if (event.pointerType === "touch" || event.pointerType === "pen") {
+    return;
+  }
+
+  rotateTile(tile);
+}
+
+function handleLongPress(event: PointerEvent, tile: Tile) {
+  if (event.pointerType === "mouse") {
+    return;
+  }
+
   rotateTile(tile);
 }
 
@@ -310,9 +322,10 @@ function updateCoords(tile: Tile, position: Point) {
           phase === 'building' ? i * BUILD_STAGGER_MS + `ms` : 0 + `ms`,
       }"
       @click="handleClick($event, tile)"
-      @contextmenu.prevent="handleContextMenu(tile)"
+      @contextmenu.prevent="handleContextMenu($event, tile)"
       @pick="handlePick(tile)"
       @move="(position) => handleTileMove(position, tile)"
+      @long-press="handleLongPress($event, tile)"
       @end="handleOnEnd($event, tile)"
     >
       <div
