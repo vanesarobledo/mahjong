@@ -9,18 +9,18 @@ import {
   seatOrientation,
   type Slot,
   slotPosition,
-  TABLE_SIZE,
   tileInSlot,
+
 } from "@/utils/wall.ts";
+import { TOTAL_TILES, WALL_SIZE } from "@/constants/rules.ts";
 import {
   BREAK_GAP,
   HAND_MARGIN,
   STACK_OFFSET,
+  TABLE_SIZE,
   TILE_HEIGHT,
   TILE_WIDTH,
-  TOTAL_TILES,
-  WALL_SIZE,
-} from "@/constants.ts";
+} from "@/constants/layout.ts";
 import { type Point, type Rect, rectsIntersect } from "@/utils/geometry.ts";
 import { type Break, deadWallStacks } from "@/utils/break.ts";
 

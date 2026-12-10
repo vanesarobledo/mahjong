@@ -9,18 +9,22 @@ import {
   BUILD_SLIDE_MS,
   BUILD_STAGGER_MS,
   DEAL_STEP_MS,
+} from "@/constants/timing.ts";
+import {
   DRAG_THRESHOLD,
+  MIN_BOARD_HEIGHT,
+  MIN_BOARD_WIDTH,
+  TABLE_SIZE,
   TILE_HEIGHT,
   TILE_PADDING,
   TILE_WIDTH,
   TILES_PER_ROW,
-} from "@/constants.ts";
+} from "@/constants/layout.ts";
 import { bringToFront, flipTile, rotateTile } from "@/utils/tileActions.ts";
 import { shuffle } from "@/utils/shuffle.ts";
 import { useMarquee } from "@/composables/useMarquee.ts";
 import { useSelection } from "@/composables/useSelection.ts";
 import { useWall } from "@/composables/useWall.ts";
-import { MIN_BOARD_HEIGHT, MIN_BOARD_WIDTH, TABLE_SIZE } from "./utils/wall";
 import HandZone from "@/components/HandZone.vue";
 
 const boardRef = useTemplateRef("board");
