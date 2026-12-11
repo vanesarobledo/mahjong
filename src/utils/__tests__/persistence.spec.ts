@@ -6,7 +6,7 @@ import { builtWall } from "@/utils/__tests__/fixture.ts";
 
 describe("parseSaved", () => {
   describe("parseSaved deep equals toSaved", () => {
-    it.todo.each<{
+    it.each<{
       description: string;
       brk: Break | null;
     }>([

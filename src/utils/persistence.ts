@@ -20,19 +20,36 @@ export type SavedTable = {
 export function toSaved(tiles: Tile[], brk: Break | null, tableOriginX: number, handsDealt: boolean): SavedTable {
   return {
     version: 1,
-    brk: null,
-    tableOriginX: 0,
-    handsDealt: false,
-    tiles: [],
+    brk: brk === undefined ? null : brk,
+    tableOriginX,
+    handsDealt,
+    tiles,
   };
 }
 
 export function serialize(table: SavedTable): string {
-  return '';
+  return JSON.stringify(table);
 }
 
 export function parseSaved(raw: string | null): SavedTable | null {
-  return null;
+  // TODO: Check for the following:
+  //  - The string is valid JSON, and the parsed value is a plain object (not null or an array).
+  //  - version === SAVE_VERSION
+  //  - tiles.length === Tiles.length
+  //  - tiles.id 0-135, exactly once
+  //  - validate for each tile: x, y, zIndex are finite (Number.isFinite), isFaceUp is a boolean, and orientation is Orientation
+  //  - brk is null or { total, seat } with total = 2 to 12 and seat = Seat
+  //  - tableOriginX Number.isFinite
+  //  - handsDealt is a boolean
+  //  - handsDealt === false when brk === null
+
+  if (raw === null) {
+    return null;
+  }
+
+  const parsed = JSON.parse(raw);
+
+  return parsed;
 }
 
 export function applySaved(tiles: Tile[], saved: SavedTile[]): number {
