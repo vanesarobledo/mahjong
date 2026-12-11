@@ -372,13 +372,13 @@ h1 {
 }
 
 #toolbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   margin: 1em 0;
   padding: 1em;
   align-items: center;
   background: rgba(0, 0, 0, 0.5);
   color: rgb(244, 239, 231);
-  justify-content: space-between;
 }
 
 #toolbar div {
@@ -410,6 +410,7 @@ h1 {
 #playButtons {
   display: flex;
   align-items: center;
+  justify-self: end;
 }
 
 .board {
