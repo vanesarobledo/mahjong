@@ -29,7 +29,7 @@ Scope is split into two tiers below: **Near-term** (setup/bookkeeping helpers, b
 ## Tech stack
 
 - **Vue 3** (`<script setup>`, Composition API, TypeScript)
-- **@vueuse/core** — `useDraggable` (used directly as a composable, not the `<UseDraggable>` wrapper component — see below for why) and `useEventListener` (window-level listeners for the marquee gesture, auto-cleaned on unmount)
+- **@vueuse/core** — `useDraggable` (used directly as a composable, not the `<UseDraggable>` wrapper component — see below for why), `useEventListener` (window-level listeners for the marquee gesture, auto-cleaned on unmount) and `onLongPress` (touch rotate, decision 24)
 - **Vitest** — unit tests for pure `utils/` functions (wall, break, hand geometry, deal plan, occupancy). Specs live in `src/**/__tests__/*.spec.ts` (excluded from the app tsconfig, type-checked via `tsconfig.vitest.json`). Node environment for now; switch to `jsdom` + `@vue/test-utils` only when a test needs to mount components. Run with `npm test`.
 - Tile art: SVGs from the [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) repo, `Regular` tile set, served from `/img/tiles/`. Tile backs are a solid CSS colour (`Back.svg` is no longer used).
 - Fonts: `@fontsource-variable/playfair-display` (headings, buttons) and `@fontsource-variable/nunito-sans` (body), self-hosted via npm and imported in `src/main.ts`
@@ -47,7 +47,7 @@ type TileData = { id: number; src: string; name: string };
 - Ordered: Man → Pin → Sou → Ton → Nan → Shaa → Pei → Hatsu → Chun → Haku
 - `name` is the filename without extension (e.g. `Man5-Dora`)
 - This is purely descriptive data — **no position, rotation, or game state lives here**. Runtime state is added to each tile object at mount time in the parent's `ref()`, producing the `Tile` type (`src/types.ts`): `TileData` + `x`, `y`, `zIndex`, `isFaceUp`, `orientation`.
-- `orientation` (`0 | 90 | 180 | 270`) is which way the tile faces on the table. The wall build sets it so each wall's tiles have their bottom edge toward the wall's owner, and right-click turns it a further 90° clockwise (`(orientation + 90) % 360`). Shuffle and Order reset it to `0`. It is the only in-plane rotation a tile has; see decision 6.
+- `orientation` (`0 | 90 | 180 | 270`) is which way the tile faces on the table. The wall build sets it so each wall's tiles have their bottom edge toward the wall's owner, and right-click (or long-press on touch) turns it a further 90° clockwise (`(orientation + 90) % 360`). Shuffle and Order reset it to `0`. It is the only in-plane rotation a tile has; see decision 6.
 
 ## Source layout
 
@@ -55,7 +55,7 @@ type TileData = { id: number; src: string; name: string };
 src/
   App.vue                     board: owns tiles, z-order counter, group-drag state, all cross-tile handlers
   components/
-    TileDraggable.vue         one per tile; wraps useDraggable, emits pick/move/end
+    TileDraggable.vue         one per tile; wraps useDraggable and onLongPress, emits pick/move/end/longPress
     HandZone.vue              one per seat; a labelled, positioned box from handZoneRect + tableOriginX
   composables/
     useSelection.ts           Set<id> of selected tiles + toggle/addId/reset/isInGroup
@@ -94,10 +94,11 @@ src/
 **Two-component split**, chosen specifically to work around a vueuse limitation:
 
 - **Parent (`App.vue`, the board):** owns the `tiles` ref (array of `Tile`), owns `boardRef` (template ref to the `.board` container), owns the `frontMostTile` z-order counter, owns the group-drag refs, and owns all cross-tile logic — flip, rotate, bring-to-front, selection, group drag, marquee, shuffle/order, and the wall build and deal (through `useWall`). It also renders the four `HandZone`s.
-- **`TileDraggable.vue` (child, one per tile):** wraps a single tile's `useDraggable()` call. Receives `initialX`/`initialY`/`containerRef` as props and emits three lifecycle events up to the parent:
+- **`TileDraggable.vue` (child, one per tile):** wraps a single tile's `useDraggable()` and `onLongPress()` calls. Receives `initialX`/`initialY`/`containerRef` as props and emits four events up to the parent:
   - `pick` — from `onStart` (pointerdown)
   - `move(position)` — from `onMove`, every frame of a drag
   - `end(event)` — from `onEnd` (pointerup), carrying the native event so the parent can read `shiftKey`
+  - `longPress(event)` — from `onLongPress`, carrying the `PointerEvent` so the parent can read `pointerType` (decision 24)
 
 **Why a custom child component instead of the `<UseDraggable>` component from `@vueuse/components`:** that wrapper component doesn't expose the `containerElement` option, which is required to make `position: absolute` dragging behave correctly relative to a parent container instead of the viewport. Using the `useDraggable` composable directly, inside a small wrapper component, was the only way to access that option.
 
@@ -133,7 +134,7 @@ src/
 7. **Interaction model, to avoid gesture collisions:**
    - Single click → flip face up/down (skipped if the pointer moved more than `DRAG_THRESHOLD` px since pick, so finishing a drag doesn't flip the tile)
    - Shift+click → toggle the tile in/out of the selection (no flip)
-   - Right-click (`@contextmenu.prevent`) → rotate 90° clockwise (repeated clicks cycle through all four directions)
+   - Right-click (`@contextmenu.prevent`) → rotate 90° clockwise (repeated clicks cycle through all four directions). On touch, long-press does the same (decision 24)
    - Pointerdown on a tile (drag start) → bring tile to front; if it's part of a multi-tile selection, start a group drag
    - Mousedown on empty board + drag → marquee box select; shift held at mousedown makes it additive
    - Click on empty board (no shift) → clear selection; there's also a "Reset Selection" button
@@ -205,10 +206,16 @@ src/
 
 23. **Deal availability lives in `App.vue`.** The `wallBuilt` and `handsDealt` refs gate the Deal button (idle, after a build, not yet dealt). Shuffle and Order clear `wallBuilt`. Hand zones show only while `wallBuilt` is true.
 
+24. **Basic touch support: drag and rotate tiles** (`TileDraggable.vue`, `App.vue`). Added so the app can be tested on an iPad. It's a first pass: dragging works but still feels clunky on mobile.
+    - **Dragging without panning:** `.tile-wrapper` sets `touch-action: none`, so the browser hands touch gestures to `useDraggable` instead of scrolling or zooming the page ([MDN: touch-action](https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action)). `user-select: none` and `-webkit-touch-callout: none` stop a held finger from selecting text or opening the iOS callout.
+    - **Long-press rotates:** VueUse's `onLongPress` on the wrapper emits `longPress`, and `handleLongPress` calls the same rotate as right-click.
+    - **One input per pointer type:** `handleContextMenu` ignores `pointerType` `touch` and `pen`, and `handleLongPress` ignores `mouse`. Without this, a long-press could rotate twice, once from `onLongPress` and once from the `contextmenu` the browser fires for a long touch. That this stops the double rotate is observed in testing but not confirmed.
+    - **Long-press doesn't also flip:** `onLongPress`'s `onMouseUp` records whether the press was long, and a capture-phase click handler (`@click.capture`) on the wrapper calls `stopImmediatePropagation()` in that case, so the release never reaches `handleClick`. Both listeners sit on the same element (`App.vue`'s `@click` falls through to the wrapper), so `stopPropagation()` wouldn't be enough: `stopImmediatePropagation()` also stops other listeners on that element, and the capture listener runs first ([MDN: Event.stopImmediatePropagation](https://developer.mozilla.org/en-US/docs/Web/API/Event/stopImmediatePropagation)). Verified on an iPad: a long-press rotates without flipping.
+
 ## Known open items / not yet implemented
 
 - **Snap-to-grid**: not natively supported by `useDraggable` (confirmed via docs — no `grid`/`snap` option exists). Plan is to implement manually via the `onEnd` callback, snapping to wall slots (`slotPosition`) and hand slots (`handSlotPosition`) via a bounds check, leaving discards and calls freely draggable. The position-based occupancy lookup it would need now exists (decision 19).
 - **Wall follow-ups**: "draw next tile", rinshan draws, kan dora flips, seat rotation (the dealer is always East, at the bottom). `liveWallTiles` is built so "draw next tile" can reuse it. A `useWall` test (jsdom + fake timers) for "after a build, exactly one tile is face-up" or for the deal's final state is not written; both are verified manually.
 - **Hand follow-ups**: auto-sorting dealt hands, meld/called-tile areas, the discard area, and seat ownership derived from position ("which hand zone is this tile in").
 - **Seat/round indicators, riichi flag+pool, swap mode**: none implemented yet — see Near-term scope above for what each should do. Swap must exchange `zIndex` (decision 19).
-- **Touch support**: the double-click/double-tap rotate fallback and `touch-action: manipulation` described in earlier versions of this doc were never implemented. Rotation is right-click only, so it's unavailable on touch devices. Marquee and selection are mouse-event based (`mousedown`/`mousemove`/`mouseup`, `shiftKey`) and won't work on touch either.
+- **Touch support**: tile drag and long-press rotate work on touch (decision 24), though dragging is still clunky on mobile. Still missing: marquee and selection are mouse-event based (`mousedown`/`mousemove`/`mouseup`, `shiftKey`), so there's no multi-select or group drag on touch. Mobile isn't on the roadmap yet.
