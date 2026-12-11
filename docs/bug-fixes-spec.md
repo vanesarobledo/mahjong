@@ -6,8 +6,8 @@ Same format as the feature specs: symptom, cause, fix direction, signatures, and
 
 | #   | Bug                                          | Status | Must land before   |
 | --- | -------------------------------------------- | ------ | ------------------ |
-| 1   | Wall x-offset isn't kept after the build     | Open   | Deal spec, Phase 5 |
-| 2   | Build leaves z-indices outside 0–135 (chore) | Open   | —                  |
+| 1   | Wall x-offset isn't kept after the build     | Fixed (#6) | Deal spec, Phase 5 |
+| 2   | Build leaves z-indices outside 0–135 (chore) | Fixed (#6) | —                  |
 
 ---
 
@@ -49,9 +49,26 @@ Manual acceptance:
 - [ ] Build the wall, resize the window narrower and wider, then (once Phase 5 exists) deal: every live-wall tile is found.
 - [ ] Building again after a resize re-centres the new wall for the new width.
 
+### Resolution
+
+Fixed in PR #6 (`b6e850c`, 2026-11-25).
+
+- `useWall` owns `tableOriginX: Ref<number>` (starts at 0) and sets it once per build in `buildWall()`, just before `resetTiles` and `placeTiles`. It's returned from the composable.
+- `wallSlotOnBoard(slot, brk?)` is the board-space entry point; `placeTiles` uses it. It takes `brk` as a parameter so the break step can use it too.
+- The pure helper is `getTableOriginX(boardWidth)` in `utils/wall.ts`, table-tested in `wall.spec.ts` (wide board centres, exact minimum width gives 0, narrower board clamps to 0).
+- The `1010` fallback is gone: `buildWall()` throws if `boardRef` isn't mounted.
+- **Before the first build:** the hand zones get `tableOriginX` as a prop but are hidden with `v-show="wallBuilt"`, so the unset origin (0) is never visible. This sidesteps the compute-on-mount trade-off.
+
+**Follow-up (open):** two places still add the offset outside `wallSlotOnBoard`:
+
+- `moveTileToHand` adds `tableOriginX.value` to the hand slot position.
+- `liveWallTiles(tiles, brk, xOffset)` in `utils/occupancy.ts` takes the stored offset as a parameter and applies it itself.
+
+Both read the stored value, so the bug itself is fixed. The "one entry point" goal isn't fully met, though: the deal's occupancy lookup and the hand placement each do their own offset arithmetic.
+
 ---
 
-## 2 — Build leaves z-indices outside 0–135 (chore)
+## Bug 2 — Build leaves z-indices outside 0–135 (chore)
 
 This is housekeeping, not a bug.
 
@@ -75,6 +92,10 @@ Number the bottoms first, then the tops: bottoms get 0–67 and tops 68–135, s
 - [ ] Picking tiles after a build still brings them to the front (137, 138, …).
 
 _Optional test:_ if you pull the numbering out into a pure helper (e.g. `wallZIndices(assignment: Map<number, Slot>): Map<number, number>`), table-test it in `wall.spec.ts` against an `assignTiles` fixture. The tests: values are exactly 0–135, every bottom is below every top. For a few lines in `resetTiles`, the manual check is enough.
+
+### Resolution
+
+Fixed in PR #6 (`b6e850c`, 2026-11-25). `resetTiles` sets `frontMostTile` to 0, then loops over the layers `["bottom", "top"]`, calling `bringToFront` on each tile in that layer. That gives bottoms 0–67, tops 68–135, and leaves the counter at 136. No pure helper was extracted, so this relies on the manual check.
 
 ---
 
