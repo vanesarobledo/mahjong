@@ -70,25 +70,66 @@ describe("parseSaved", () => {
     });
   });
   describe("returns null on invalid fields in saved table", () => {
-    const { tiles } = builtWall(xOffset);
-    let baseSavedTable = {
-      version: 1,
-      brk: null,
-      tableOriginX: 0,
-      handsDealt: false,
-      tiles,
-    };
+    function savedTableFixture() {
+      const { tiles } = builtWall(xOffset);
+      let baseSavedTable = {
+        version: 1,
+        brk: null,
+        tableOriginX: 0,
+        handsDealt: false,
+        tiles,
+      };
+      return { tiles, baseSavedTable };
+    }
 
     describe("invalid version", () => {
       it.each<number>([0, 2])("version %d", (version) => {
+        let { baseSavedTable } = savedTableFixture();
         baseSavedTable = {
           ...baseSavedTable,
           version,
         };
 
-        expect(parseSaved(JSON.stringify(baseSavedTable))).toBe(null);
+        expect(parseSaved(JSON.stringify(baseSavedTable))).toBeNull();
       });
     });
+
+    describe("invalid tile count", () => {
+      it("135", () => {
+        let { tiles, baseSavedTable } = savedTableFixture();
+        tiles.pop();
+        baseSavedTable = {
+          ...baseSavedTable,
+          tiles
+        };
+
+        const result = parseSaved(JSON.stringify(baseSavedTable));
+
+        expect(result).toBeNull();
+      });
+      it("137", () => {
+        let { tiles, baseSavedTable } = savedTableFixture();
+        tiles.push({
+          id: 137,
+          x: 100,
+          y: 200,
+          isFaceUp: false,
+          zIndex: 137,
+          orientation: 0,
+          src: "",
+          name: "",
+        });
+        baseSavedTable = {
+          ...baseSavedTable,
+          tiles,
+        };
+
+        const result = parseSaved(JSON.stringify(baseSavedTable));
+
+        expect(result).toBeNull();
+        }
+      );
+    })
 
   })
 });
