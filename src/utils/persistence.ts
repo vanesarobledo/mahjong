@@ -31,6 +31,15 @@ export function serialize(table: SavedTable): string {
   return JSON.stringify(table);
 }
 
+function isSavedTable (table: unknown): table is SavedTable {
+  return typeof table === "object" && table !== null &&
+    "version" in table &&
+    "brk" in table &&
+    "tableOriginX" in table &&
+    "handsDealt" in table &&
+    "tiles" in table;
+}
+
 export function parseSaved(raw: string | null): SavedTable | null {
   // TODO: Check for the following:
   //  - The string is valid JSON, and the parsed value is a plain object (not null or an array).
@@ -47,9 +56,18 @@ export function parseSaved(raw: string | null): SavedTable | null {
     return null;
   }
 
-  const parsed = JSON.parse(raw);
+  try {
+    const parsed = JSON.parse(raw);
 
-  return parsed;
+    if (!isSavedTable(parsed)) {
+      return null;
+    }
+
+    return parsed;
+  }
+  catch (e) {
+    return null;
+  }
 }
 
 export function applySaved(tiles: Tile[], saved: SavedTile[]): number {
