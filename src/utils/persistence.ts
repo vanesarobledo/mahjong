@@ -66,6 +66,41 @@ function isTile(tile: unknown): tile is Tile {
   );
 }
 
+function isValidTileIds(tileIds: Array<number>) {
+  return !(
+    new Set(tileIds).size !== Tiles.length ||
+    Math.min(...tileIds) !== 0 ||
+    Math.max(...tileIds) !== 135
+  );
+}
+
+function isValidTileset(tiles: Array<object>): boolean {
+  for (const tile of tiles) {
+    if (!isTile(tile)) {
+      return false;
+    }
+
+    if (
+      !Number.isFinite(tile.x) ||
+      !Number.isFinite(tile.y) ||
+      !Number.isFinite(tile.zIndex)
+    ) {
+      return false;
+    }
+
+    if (
+      tile.orientation !== 0 &&
+      tile.orientation !== 90 &&
+      tile.orientation !== 180 &&
+      tile.orientation !== 270
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 function isValidSavedTable(parsed: object): boolean {
   // TODO: Check for the following:
   //  - brk is null or { total, seat } with total = 2 to 12 and seat = Seat
@@ -87,35 +122,12 @@ function isValidSavedTable(parsed: object): boolean {
 
   const tileIds = parsed.tiles.map((t) => t.id);
 
-  if (
-    new Set(tileIds).size !== Tiles.length ||
-    Math.min(...tileIds) !== 0 ||
-    Math.max(...tileIds) !== 135
-  ) {
+  if (!isValidTileIds(tileIds)) {
     return false;
   }
 
-  for (const tile of parsed.tiles) {
-    if (!isTile(tile)) {
-      return false;
-    }
-
-    if (
-      !Number.isFinite(tile.x) ||
-      !Number.isFinite(tile.y) ||
-      !Number.isFinite(tile.zIndex)
-    ) {
-      return false;
-    }
-
-    if (
-      tile.orientation !== 0 &&
-      tile.orientation !== 90 &&
-      tile.orientation !== 180 &&
-      tile.orientation !== 270
-    ) {
-      return false;
-    }
+  if (!isValidTileset(parsed.tiles)) {
+    return false;
   }
 
   return true;
