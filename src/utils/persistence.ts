@@ -66,14 +66,62 @@ function isTile(tile: unknown): tile is Tile {
   );
 }
 
-export function parseSaved(raw: string | null): SavedTable | null {
+function isValidSavedTable(parsed: object): boolean {
   // TODO: Check for the following:
-  //  - validate for each tile: x, y, zIndex are finite (Number.isFinite), isFaceUp is a boolean, and orientation is Orientation
   //  - brk is null or { total, seat } with total = 2 to 12 and seat = Seat
   //  - tableOriginX Number.isFinite
   //  - handsDealt is a boolean
   //  - handsDealt === false when brk === null
 
+  if (!isSavedTable(parsed)) {
+    return false;
+  }
+
+  if (parsed.version !== SAVE_VERSION) {
+    return false;
+  }
+
+  if (parsed.tiles.length !== Tiles.length) {
+    return false;
+  }
+
+  const tileIds = parsed.tiles.map((t) => t.id);
+
+  if (
+    new Set(tileIds).size !== Tiles.length ||
+    Math.min(...tileIds) !== 0 ||
+    Math.max(...tileIds) !== 135
+  ) {
+    return false;
+  }
+
+  for (const tile of parsed.tiles) {
+    if (!isTile(tile)) {
+      return false;
+    }
+
+    if (
+      !Number.isFinite(tile.x) ||
+      !Number.isFinite(tile.y) ||
+      !Number.isFinite(tile.zIndex)
+    ) {
+      return false;
+    }
+
+    if (
+      tile.orientation !== 0 &&
+      tile.orientation !== 90 &&
+      tile.orientation !== 180 &&
+      tile.orientation !== 270
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+export function parseSaved(raw: string | null): SavedTable | null {
   if (raw === null) {
     return null;
   }
@@ -81,49 +129,8 @@ export function parseSaved(raw: string | null): SavedTable | null {
   try {
     const parsed = JSON.parse(raw);
 
-    if (!isSavedTable(parsed)) {
+    if (!isValidSavedTable(parsed)) {
       return null;
-    }
-
-    if (parsed.version !== SAVE_VERSION) {
-      return null;
-    }
-
-    if (parsed.tiles.length !== Tiles.length) {
-      return null;
-    }
-
-    const tileIds = parsed.tiles.map((t) => t.id);
-
-    if (
-      new Set(tileIds).size !== Tiles.length ||
-      Math.min(...tileIds) !== 0 ||
-      Math.max(...tileIds) !== 135
-    ) {
-      return null;
-    }
-
-    for (const tile of parsed.tiles) {
-      if (!isTile(tile)) {
-        return null;
-      }
-
-      if (
-        !Number.isFinite(tile.x) ||
-        !Number.isFinite(tile.y) ||
-        !Number.isFinite(tile.zIndex)
-      ) {
-        return null;
-      }
-
-      if (
-        tile.orientation !== 0 &&
-        tile.orientation !== 90 &&
-        tile.orientation !== 180 &&
-        tile.orientation !== 270
-      ) {
-        return null;
-      }
     }
 
     return parsed;
