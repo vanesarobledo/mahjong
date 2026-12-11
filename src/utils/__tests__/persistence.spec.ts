@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import type { Break } from "@/utils/break.ts";
-import { parseSaved, serialize, toSaved } from "@/utils/persistence.ts";
+import { type SavedTile, parseSaved, serialize, toSaved } from "@/utils/persistence.ts";
 
 import { builtWall } from "@/utils/__tests__/fixture.ts";
+
+const xOffset = 100;
 
 describe("parseSaved", () => {
   describe("parseSaved deep equals toSaved", () => {
@@ -19,7 +21,6 @@ describe("parseSaved", () => {
         brk: null,
       },
     ])("$description", ({ brk }) => {
-      const xOffset = 100;
       let normalizedBreak = undefined;
       if (brk !== null) {
         normalizedBreak = brk;
@@ -33,3 +34,18 @@ describe("parseSaved", () => {
     });
   });
 });
+
+describe("toSaved", () => {
+  it("returns no extra fields on Tile: src and name are missing", () => {
+    const brk = null;
+    const { tiles } = builtWall(xOffset);
+
+    const saved = toSaved(tiles, brk, xOffset, false);
+
+    for (const tile of saved.tiles) {
+      expectTypeOf(tile).not.toHaveProperty('src');
+      expectTypeOf(tile).not.toHaveProperty('name');
+      expectTypeOf(tile).toEqualTypeOf<SavedTile>(); // TODO: probably redundant to have all three assertions
+    }
+  });
+})
