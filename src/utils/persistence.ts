@@ -1,5 +1,6 @@
 import type { Tile } from "@/types.ts";
 import type { Break } from "@/utils/break.ts";
+import { Tiles } from "@/data/tiles.ts";
 
 export const STORAGE_KEY = "mahjong:table";
 export const SAVE_VERSION = 1;
@@ -42,9 +43,6 @@ function isSavedTable (table: unknown): table is SavedTable {
 
 export function parseSaved(raw: string | null): SavedTable | null {
   // TODO: Check for the following:
-  //  - The string is valid JSON, and the parsed value is a plain object (not null or an array).
-  //  - version === SAVE_VERSION
-  //  - tiles.length === Tiles.length
   //  - tiles.id 0-135, exactly once
   //  - validate for each tile: x, y, zIndex are finite (Number.isFinite), isFaceUp is a boolean, and orientation is Orientation
   //  - brk is null or { total, seat } with total = 2 to 12 and seat = Seat
@@ -64,6 +62,10 @@ export function parseSaved(raw: string | null): SavedTable | null {
     }
 
     if (parsed.version !== SAVE_VERSION) {
+      return null;
+    }
+
+    if (parsed.tiles.length !== Tiles.length) {
       return null;
     }
 
