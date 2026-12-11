@@ -129,9 +129,53 @@ describe("parseSaved", () => {
         expect(result).toBeNull();
         }
       );
-    })
+    });
 
-  })
+    describe("invalid tile ids", () => {
+      it("duplicate id", () => {
+        let { tiles, baseSavedTable } = savedTableFixture();
+        // Remove tile id = 135
+        tiles.pop();
+        // Add duplicate tile id = 0
+        tiles.push({
+          id: 0,
+          x: 100,
+          y: 200,
+          isFaceUp: false,
+          zIndex: 137,
+          orientation: 0,
+          src: "",
+          name: "",
+        });
+        baseSavedTable = {
+          ...baseSavedTable,
+          tiles,
+        };
+
+        const result = parseSaved(JSON.stringify(baseSavedTable));
+
+        expect(result).toBeNull();
+      });
+
+      it("missing id", () => {
+        let { tiles, baseSavedTable } = savedTableFixture();
+        let modifiedTile = tiles[0]
+        if (modifiedTile === undefined) {
+          throw new Error("Invalid tiles setup in savedTileFixture");
+        }
+        // Modify one valid tile id to be invalid
+        modifiedTile.id = 999;
+        baseSavedTable = {
+          ...baseSavedTable,
+          tiles,
+        };
+
+        const result = parseSaved(JSON.stringify(baseSavedTable));
+
+        expect(result).toBeNull();
+      });
+    });
+  });
 });
 
 describe("toSaved", () => {
