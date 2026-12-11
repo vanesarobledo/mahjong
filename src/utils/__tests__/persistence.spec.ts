@@ -208,12 +208,38 @@ describe("parseSaved", () => {
         // Replace last tile with modified tile and save to table
         tiles.pop();
         const modifiedTiles = [...tiles, tile];
-        const SavedTable = {
+        const savedTable = {
           ...baseSavedTable,
           tiles: modifiedTiles
         };
 
-        const result = parseSaved(JSON.stringify(SavedTable));
+        const result = parseSaved(JSON.stringify(savedTable));
+
+        expect(result).toBeNull();
+      });
+    });
+
+    describe("invalid break", () => {
+      it.each<{
+        total: number;
+        seat: string;
+      }>([
+        {
+          total: 13,
+          seat: "East",
+        },
+        {
+          total: 7,
+          seat: "Up",
+        },
+      ])("$total $seat", (brk) => {
+        let { baseSavedTable } = savedTableFixture();
+        const savedTable = {
+          ...baseSavedTable,
+          brk
+        }
+
+        const result = parseSaved(JSON.stringify(savedTable));
 
         expect(result).toBeNull();
       });
