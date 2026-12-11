@@ -51,18 +51,25 @@ function isSavedTable(table: unknown): table is SavedTable {
 
 function isTile(tile: unknown): tile is Tile {
   return (
-    typeof tile === "object" &&
-    tile !== null &&
-    "x" in tile &&
-    typeof (tile as Tile).x === "number" &&
-    "y" in tile &&
-    typeof (tile as Tile).y === "number" &&
-    "zIndex" in tile &&
-    typeof (tile as Tile).zIndex === "number" &&
-    "isFaceUp" in tile &&
-    typeof (tile as Tile).isFaceUp === "boolean" &&
-    "orientation" in tile &&
-    typeof (tile as Tile).orientation === "number"
+    (typeof tile === "object" &&
+      tile !== null &&
+      "x" in tile &&
+      typeof (tile as Tile).x === "number" &&
+      "y" in tile &&
+      typeof (tile as Tile).y === "number" &&
+      "zIndex" in tile &&
+      typeof (tile as Tile).zIndex === "number" &&
+      "isFaceUp" in tile &&
+      Number.isFinite(tile.x) &&
+      Number.isFinite(tile.y) &&
+      Number.isFinite(tile.zIndex) &&
+      typeof (tile as Tile).isFaceUp === "boolean" &&
+      "orientation" in tile &&
+      typeof (tile as Tile).orientation === "number" &&
+      tile.orientation === 0) ||
+    (tile as Tile).orientation === 90 ||
+    (tile as Tile).orientation === 180 ||
+    (tile as Tile).orientation === 270
   );
 }
 
@@ -79,31 +86,29 @@ function isValidTileset(tiles: Array<object>): boolean {
     if (!isTile(tile)) {
       return false;
     }
-
-    if (
-      !Number.isFinite(tile.x) ||
-      !Number.isFinite(tile.y) ||
-      !Number.isFinite(tile.zIndex)
-    ) {
-      return false;
-    }
-
-    if (
-      tile.orientation !== 0 &&
-      tile.orientation !== 90 &&
-      tile.orientation !== 180 &&
-      tile.orientation !== 270
-    ) {
-      return false;
-    }
   }
 
   return true;
 }
 
+function isValidBreak(brk: object | null): boolean {
+  if (brk === null) {
+    return true;
+  }
+
+  return typeof brk === "object" &&
+    "total" in brk &&
+    typeof (brk as Break).total === "number" &&
+    ((brk as Break).total >= 2 && (brk as Break).total <= 12) &&
+    "seat" in brk &&
+    ((brk as Break).seat === "East" ||
+      (brk as Break).seat === "South" ||
+      (brk as Break).seat === "North" ||
+      (brk as Break).seat == "West");
+}
+
 function isValidSavedTable(parsed: object): boolean {
   // TODO: Check for the following:
-  //  - brk is null or { total, seat } with total = 2 to 12 and seat = Seat
   //  - tableOriginX Number.isFinite
   //  - handsDealt is a boolean
   //  - handsDealt === false when brk === null
@@ -127,6 +132,10 @@ function isValidSavedTable(parsed: object): boolean {
   }
 
   if (!isValidTileset(parsed.tiles)) {
+    return false;
+  }
+
+  if (!isValidBreak(parsed.brk)) {
     return false;
   }
 
