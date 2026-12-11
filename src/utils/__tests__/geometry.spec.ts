@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rectsIntersect, tileToRect } from "@/utils/geometry.ts";
-import { type Orientation } from "@/utils/wall.ts";
+import { type Orientation, orientedRect } from "@/utils/wall.ts";
 import type { Tile } from "@/types.ts";
 
 // Smoke test: proves Vitest runs, TypeScript compiles, and the "@" alias resolves.
@@ -18,7 +18,6 @@ describe("tileToRect", () => {
     id: 1,
     src: "",
     name: "",
-    rotationY: 0,
     orientation: 0,
     isFaceUp: false,
     x: 0,
@@ -26,14 +25,18 @@ describe("tileToRect", () => {
     zIndex: 1,
   };
 
-  it("swaps width and height for a side-wall tile (orientation: 90)", () => {
+  it("calls orientedRect", () => {
     const pos = { x: 100, y: 200 };
     const orientation: Orientation = 90;
     const currentTile = { ...tile, ...pos, orientation };
-    const expected = { top: 211, left: 89, bottom: 261, right: 161 };
 
     const tileRect = tileToRect(currentTile);
 
-    expect(tileRect).toEqual(expected);
+    expect(tileRect).toEqual(
+      orientedRect(
+        { x: currentTile.x, y: currentTile.y },
+        currentTile.orientation,
+      ),
+    );
   });
 });

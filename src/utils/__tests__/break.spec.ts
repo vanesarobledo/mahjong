@@ -7,7 +7,7 @@ import {
   doraIndicatorSlot,
   liveWallStacks,
 } from "@/utils/break.ts";
-import { WALL_SIZE } from "@/constants.ts";
+import { WALL_SIZE } from "@/constants/rules.ts";
 
 describe("computeBreak", () => {
   it.each<{

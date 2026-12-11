@@ -9,18 +9,22 @@ import {
   BUILD_SLIDE_MS,
   BUILD_STAGGER_MS,
   DEAL_STEP_MS,
+} from "@/constants/timing.ts";
+import {
   DRAG_THRESHOLD,
+  MIN_BOARD_HEIGHT,
+  MIN_BOARD_WIDTH,
+  TABLE_SIZE,
   TILE_HEIGHT,
   TILE_PADDING,
   TILE_WIDTH,
   TILES_PER_ROW,
-} from "@/constants.ts";
+} from "@/constants/layout.ts";
 import { bringToFront, flipTile, rotateTile } from "@/utils/tileActions.ts";
 import { shuffle } from "@/utils/shuffle.ts";
 import { useMarquee } from "@/composables/useMarquee.ts";
 import { useSelection } from "@/composables/useSelection.ts";
 import { useWall } from "@/composables/useWall.ts";
-import { MIN_BOARD_HEIGHT, MIN_BOARD_WIDTH, TABLE_SIZE } from "./utils/wall";
 import HandZone from "@/components/HandZone.vue";
 
 const boardRef = useTemplateRef("board");
@@ -30,7 +34,6 @@ const tiles = ref(
     const pos = getInitializedPosition(index);
     return {
       ...t,
-      rotationY: 0,
       isFaceUp: true,
       orientation: 0,
       x: pos.x,
@@ -211,7 +214,6 @@ function handleOnEnd(e: MouseEvent, tile: Tile) {
 function orderTiles() {
   tiles.value.forEach((tile) => {
     const pos = getInitializedPosition(tile.id);
-    tile.rotationY = 0;
     tile.orientation = 0;
     tile.isFaceUp = true;
     tile.x = pos.x;
@@ -233,7 +235,6 @@ function shuffleTiles() {
 
   tiles.value.forEach((tile) => {
     tile.isFaceUp = false;
-    tile.rotationY = 180;
     tile.orientation = 0;
     tile.x = Math.random() * (boardWidth - TILE_WIDTH);
     tile.y = Math.random() * (boardHeight - TILE_HEIGHT);
@@ -331,7 +332,7 @@ function updateCoords(tile: Tile, position: Point) {
       <div
         class="tile-3d"
         :style="{
-          transform: `rotateZ(${tile.orientation}deg) rotateY(${tile.rotationY}deg)`,
+          transform: `rotateZ(${tile.orientation}deg) rotateY(${tile.isFaceUp ? 0 : 180}deg)`,
         }"
       >
         <div class="face front">
