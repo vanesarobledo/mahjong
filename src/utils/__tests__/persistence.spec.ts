@@ -1,6 +1,11 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { Break } from "@/utils/break.ts";
-import { type SavedTile, parseSaved, serialize, toSaved } from "@/utils/persistence.ts";
+import {
+  type SavedTile,
+  parseSaved,
+  serialize,
+  toSaved,
+} from "@/utils/persistence.ts";
 
 import { builtWall } from "@/utils/__tests__/fixture.ts";
 
@@ -33,6 +38,37 @@ describe("parseSaved", () => {
       expect(parse).toEqual(saved);
     });
   });
+
+  describe("returns null on missing, malformed, and wrong-level type data", () => {
+    it.each<{
+      description: string;
+      data: string | null;
+    }>([
+      {
+        description: "missing",
+        data: null,
+      },
+      {
+        description: "malformed",
+        data: "{ not json }",
+      },
+      {
+        description: "null string",
+        data: "null",
+      },
+      {
+        description: "empty array string",
+        data: "[]",
+      },
+      {
+        description: "number string",
+        data: "42",
+      },
+    ])("$description", ({ data }) => {
+      const result = parseSaved(data);
+      expect(result).toEqual(null);
+    });
+  });
 });
 
 describe("toSaved", () => {
@@ -43,9 +79,9 @@ describe("toSaved", () => {
     const saved = toSaved(tiles, brk, xOffset, false);
 
     for (const tile of saved.tiles) {
-      expectTypeOf(tile).not.toHaveProperty('src');
-      expectTypeOf(tile).not.toHaveProperty('name');
+      expectTypeOf(tile).not.toHaveProperty("src");
+      expectTypeOf(tile).not.toHaveProperty("name");
       expectTypeOf(tile).toEqualTypeOf<SavedTile>(); // TODO: probably redundant to have all three assertions
     }
   });
-})
+});
