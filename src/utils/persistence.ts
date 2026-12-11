@@ -43,7 +43,6 @@ function isSavedTable (table: unknown): table is SavedTable {
 
 export function parseSaved(raw: string | null): SavedTable | null {
   // TODO: Check for the following:
-  //  - tiles.id 0-135, exactly once
   //  - validate for each tile: x, y, zIndex are finite (Number.isFinite), isFaceUp is a boolean, and orientation is Orientation
   //  - brk is null or { total, seat } with total = 2 to 12 and seat = Seat
   //  - tableOriginX Number.isFinite
@@ -66,6 +65,12 @@ export function parseSaved(raw: string | null): SavedTable | null {
     }
 
     if (parsed.tiles.length !== Tiles.length) {
+      return null;
+    }
+
+    const tileIds = parsed.tiles.map((t) => t.id);
+
+    if (new Set(tileIds).size !== Tiles.length || Math.min(...tileIds) !== 0 || Math.max(...tileIds) !== 135) {
       return null;
     }
 
