@@ -69,6 +69,28 @@ describe("parseSaved", () => {
       expect(result).toEqual(null);
     });
   });
+  describe("returns null on invalid fields in saved table", () => {
+    const { tiles } = builtWall(xOffset);
+    let baseSavedTable = {
+      version: 1,
+      brk: null,
+      tableOriginX: 0,
+      handsDealt: false,
+      tiles,
+    };
+
+    describe("invalid version", () => {
+      it.each<number>([0, 2])("version %d", (version) => {
+        baseSavedTable = {
+          ...baseSavedTable,
+          version,
+        };
+
+        expect(parseSaved(JSON.stringify(baseSavedTable))).toBe(null);
+      });
+    });
+
+  })
 });
 
 describe("toSaved", () => {

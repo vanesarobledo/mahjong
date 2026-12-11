@@ -63,6 +63,10 @@ export function parseSaved(raw: string | null): SavedTable | null {
       return null;
     }
 
+    if (parsed.version !== SAVE_VERSION) {
+      return null;
+    }
+
     return parsed;
   }
   catch (e) {
