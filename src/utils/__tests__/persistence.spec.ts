@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Break } from "@/utils/break.ts";
 import { parseSaved, serialize, toSaved } from "@/utils/persistence.ts";
-import { builtWall } from "@/utils/__tests__/occupancy.spec.ts";
+
+import { builtWall } from "@/utils/__tests__/fixture.ts";
 
 describe("parseSaved", () => {
   describe("parseSaved deep equals toSaved", () => {
