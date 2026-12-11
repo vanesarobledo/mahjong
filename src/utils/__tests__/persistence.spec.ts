@@ -8,8 +8,32 @@ import {
 } from "@/utils/persistence.ts";
 
 import { builtWall } from "@/utils/__tests__/fixture.ts";
+import type { Tile } from "@/types.ts";
 
 const xOffset = 100;
+function savedTableFixture
+() {
+  const { tiles } = builtWall(xOffset);
+  let baseSavedTable = {
+    version: 1,
+    brk: null,
+    tableOriginX: 0,
+    handsDealt: false,
+    tiles,
+  };
+  return { tiles, baseSavedTable };
+}
+
+const baseTile: Tile = {
+  id: 0,
+  x: 100,
+  y: 200,
+  isFaceUp: false,
+  zIndex: 0,
+  orientation: 0,
+  src: "",
+  name: "",
+}
 
 describe("parseSaved", () => {
   describe("parseSaved deep equals toSaved", () => {
@@ -70,18 +94,6 @@ describe("parseSaved", () => {
     });
   });
   describe("returns null on invalid fields in saved table", () => {
-    function savedTableFixture() {
-      const { tiles } = builtWall(xOffset);
-      let baseSavedTable = {
-        version: 1,
-        brk: null,
-        tableOriginX: 0,
-        handsDealt: false,
-        tiles,
-      };
-      return { tiles, baseSavedTable };
-    }
-
     describe("invalid version", () => {
       it.each<number>([0, 2])("version %d", (version) => {
         let { baseSavedTable } = savedTableFixture();
@@ -138,14 +150,8 @@ describe("parseSaved", () => {
         tiles.pop();
         // Add duplicate tile id = 0
         tiles.push({
+          ...baseTile,
           id: 0,
-          x: 100,
-          y: 200,
-          isFaceUp: false,
-          zIndex: 137,
-          orientation: 0,
-          src: "",
-          name: "",
         });
         baseSavedTable = {
           ...baseSavedTable,
@@ -175,6 +181,44 @@ describe("parseSaved", () => {
         expect(result).toBeNull();
       });
     });
+
+    describe("invalid tile data", () => {
+      it.each<{
+        description: string;
+        tile: object;
+      }>([
+        {
+          description: "x is a string",
+          tile: { ...baseTile, id: 135, x: "10" },
+        },
+        {
+          description: "x is NaN",
+          tile: { ...baseTile, id: 135, x: NaN },
+        },
+        {
+          description: "isFaceUp is a number",
+          tile: { ...baseTile, id: 135, isFaceUp: 1 },
+        },
+        {
+          description: "orientation is invalid",
+          tile: { ...baseTile, id: 135, orientation: 45 },
+        },
+      ])("$description", ({ tile }) => {
+        let { tiles, baseSavedTable } = savedTableFixture();
+        // Replace last tile with modified tile and save to table
+        tiles.pop();
+        const modifiedTiles = [...tiles, tile];
+        const SavedTable = {
+          ...baseSavedTable,
+          tiles: modifiedTiles
+        };
+
+        const result = parseSaved(JSON.stringify(SavedTable));
+
+        expect(result).toBeNull();
+      });
+    });
+
   });
 });
 
