@@ -11,8 +11,7 @@ import { builtWall } from "@/utils/__tests__/fixture.ts";
 import type { Tile } from "@/types.ts";
 
 const xOffset = 100;
-function savedTableFixture
-() {
+function savedTableFixture() {
   const { tiles } = builtWall(xOffset);
   let baseSavedTable = {
     version: 1,
@@ -33,7 +32,7 @@ const baseTile: Tile = {
   orientation: 0,
   src: "",
   name: "",
-}
+};
 
 describe("parseSaved", () => {
   describe("parseSaved deep equals toSaved", () => {
@@ -112,7 +111,7 @@ describe("parseSaved", () => {
         tiles.pop();
         baseSavedTable = {
           ...baseSavedTable,
-          tiles
+          tiles,
         };
 
         const result = parseSaved(JSON.stringify(baseSavedTable));
@@ -139,8 +138,7 @@ describe("parseSaved", () => {
         const result = parseSaved(JSON.stringify(baseSavedTable));
 
         expect(result).toBeNull();
-        }
-      );
+      });
     });
 
     describe("invalid tile ids", () => {
@@ -165,7 +163,7 @@ describe("parseSaved", () => {
 
       it("missing id", () => {
         let { tiles, baseSavedTable } = savedTableFixture();
-        let modifiedTile = tiles[0]
+        let modifiedTile = tiles[0];
         if (modifiedTile === undefined) {
           throw new Error("Invalid tiles setup in savedTileFixture");
         }
@@ -210,7 +208,7 @@ describe("parseSaved", () => {
         const modifiedTiles = [...tiles, tile];
         const savedTable = {
           ...baseSavedTable,
-          tiles: modifiedTiles
+          tiles: modifiedTiles,
         };
 
         const result = parseSaved(JSON.stringify(savedTable));
@@ -236,13 +234,17 @@ describe("parseSaved", () => {
         let { baseSavedTable } = savedTableFixture();
         const savedTable = {
           ...baseSavedTable,
-          brk
-        }
+          brk,
+        };
 
         const result = parseSaved(JSON.stringify(savedTable));
 
         expect(result).toBeNull();
       });
+    });
+
+    describe("", () => {
+
     });
 
   });

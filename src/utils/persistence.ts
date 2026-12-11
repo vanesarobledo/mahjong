@@ -42,9 +42,12 @@ function isSavedTable(table: unknown): table is SavedTable {
     typeof table === "object" &&
     table !== null &&
     "version" in table &&
+    typeof (table as SavedTable).version === "number" &&
     "brk" in table &&
     "tableOriginX" in table &&
+    typeof (table as SavedTable).tableOriginX === "number" &&
     "handsDealt" in table &&
+    typeof (table as SavedTable).handsDealt === "boolean" &&
     "tiles" in table
   );
 }
@@ -108,11 +111,6 @@ function isValidBreak(brk: object | null): boolean {
 }
 
 function isValidSavedTable(parsed: object): boolean {
-  // TODO: Check for the following:
-  //  - tableOriginX Number.isFinite
-  //  - handsDealt is a boolean
-  //  - handsDealt === false when brk === null
-
   if (!isSavedTable(parsed)) {
     return false;
   }
@@ -138,6 +136,8 @@ function isValidSavedTable(parsed: object): boolean {
   if (!isValidBreak(parsed.brk)) {
     return false;
   }
+
+  //  - handsDealt === false when brk === null
 
   return true;
 }
