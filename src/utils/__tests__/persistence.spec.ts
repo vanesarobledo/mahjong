@@ -302,9 +302,10 @@ describe("applySaved", () => {
 
     it("leaves src and name unchanged", () => {
       // Create saved tile data
-      const { tiles: saved } = builtWall(xOffset);
+      const { tiles } = builtWall(xOffset);
+      const saved = toSaved(tiles, null, xOffset, false);
       let newZIndex = 135;
-      saved.forEach((t) => {
+      saved.tiles.forEach((t) => {
         t.x = t.id * 5;
         t.y = t.id * 4;
         t.isFaceUp = t.id % 2 === 0;
@@ -316,16 +317,17 @@ describe("applySaved", () => {
 
       // Get fresh tile data
       const { tiles: fresh } = builtWall(xOffset);
+      const expected = [...fresh];
 
-      applySaved(fresh, saved);
+      applySaved(fresh, saved.tiles);
 
-      for (const s of saved) {
-        const t = fresh.find((tile) => tile.id === s.id);
-        if (t === undefined) {
-          throw new Error("Tile data invalid");
+      for (const appliedTile of fresh) {
+        const expectedTile = expected.find((tile) => tile.id === appliedTile.id);
+        if (expectedTile === undefined) {
+          throw new Error("Fixture tile data is invalid");
         }
-        expect(t.src).toBe(s.src);
-        expect(t.name).toBe(s.name);
+        expect(appliedTile.src).toBe(expectedTile.src);
+        expect(appliedTile.name).toBe(expectedTile.name);
       }
     });
   });
