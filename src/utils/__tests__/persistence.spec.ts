@@ -13,18 +13,6 @@ import type { Tile } from "@/types.ts";
 import { Tiles } from "@/data/tiles.ts";
 
 const xOffset = 100;
-function savedTableFixture() {
-  const { tiles } = builtWall(xOffset);
-  let baseSavedTable = {
-    version: 1,
-    brk: null,
-    tableOriginX: 0,
-    handsDealt: false,
-    tiles,
-  };
-  return { tiles, baseSavedTable };
-}
-
 function savedTilesFixture(): SavedTile[] {
   const { tiles } = builtWall(xOffset);
   tiles.forEach((t, i) => {
@@ -35,6 +23,19 @@ function savedTilesFixture(): SavedTile[] {
     t.zIndex = i;
   });
   return toSaved(tiles, null, xOffset, false).tiles;
+}
+function savedTableFixture() {
+  const { tiles: baseTiles } = builtWall(xOffset);
+  const tiles = toSaved(baseTiles, null, xOffset, false).tiles;
+
+  const baseSavedTable = {
+    version: 1,
+    brk: null,
+    tableOriginX: 0,
+    handsDealt: false,
+    tiles,
+  };
+  return { tiles, baseSavedTable };
 }
 
 const baseTile: Tile = {
@@ -142,8 +143,6 @@ describe("parseSaved", () => {
           isFaceUp: false,
           zIndex: 137,
           orientation: 0,
-          src: "",
-          name: "",
         });
         baseSavedTable = {
           ...baseSavedTable,
