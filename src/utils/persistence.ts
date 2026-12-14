@@ -24,12 +24,24 @@ export function toSaved(
   tableOriginX: number,
   handsDealt: boolean,
 ): SavedTable {
+
+  const savedTiles = tiles.map((tile) => {
+    return {
+      id: tile.id,
+      x: tile.x,
+      y: tile.y,
+      isFaceUp: tile.isFaceUp,
+      zIndex: tile.zIndex,
+      orientation: tile.orientation,
+    }
+  })
+
   return {
     version: 1,
     brk: brk === undefined ? null : brk,
     tableOriginX,
     handsDealt,
-    tiles,
+    tiles: savedTiles,
   };
 }
 
@@ -54,25 +66,25 @@ function isSavedTable(table: unknown): table is SavedTable {
 
 function isTile(tile: unknown): tile is Tile {
   return (
-    (typeof tile === "object" &&
-      tile !== null &&
-      "x" in tile &&
-      typeof (tile as Tile).x === "number" &&
-      "y" in tile &&
-      typeof (tile as Tile).y === "number" &&
-      "zIndex" in tile &&
-      typeof (tile as Tile).zIndex === "number" &&
-      "isFaceUp" in tile &&
-      Number.isFinite(tile.x) &&
-      Number.isFinite(tile.y) &&
-      Number.isFinite(tile.zIndex) &&
-      typeof (tile as Tile).isFaceUp === "boolean" &&
-      "orientation" in tile &&
-      typeof (tile as Tile).orientation === "number" &&
-      tile.orientation === 0) ||
-    (tile as Tile).orientation === 90 ||
-    (tile as Tile).orientation === 180 ||
-    (tile as Tile).orientation === 270
+    typeof tile === "object" &&
+    tile !== null &&
+    "x" in tile &&
+    typeof (tile as Tile).x === "number" &&
+    "y" in tile &&
+    typeof (tile as Tile).y === "number" &&
+    "zIndex" in tile &&
+    typeof (tile as Tile).zIndex === "number" &&
+    "isFaceUp" in tile &&
+    Number.isFinite(tile.x) &&
+    Number.isFinite(tile.y) &&
+    Number.isFinite(tile.zIndex) &&
+    typeof (tile as Tile).isFaceUp === "boolean" &&
+    "orientation" in tile &&
+    typeof (tile as Tile).orientation === "number" &&
+    (tile.orientation === 0 ||
+      (tile as Tile).orientation === 90 ||
+      (tile as Tile).orientation === 180 ||
+      (tile as Tile).orientation === 270)
   );
 }
 
@@ -99,15 +111,18 @@ function isValidBreak(brk: object | null): boolean {
     return true;
   }
 
-  return typeof brk === "object" &&
+  return (
+    typeof brk === "object" &&
     "total" in brk &&
     typeof (brk as Break).total === "number" &&
-    ((brk as Break).total >= 2 && (brk as Break).total <= 12) &&
+    (brk as Break).total >= 2 &&
+    (brk as Break).total <= 12 &&
     "seat" in brk &&
     ((brk as Break).seat === "East" ||
       (brk as Break).seat === "South" ||
       (brk as Break).seat === "North" ||
-      (brk as Break).seat == "West");
+      (brk as Break).seat == "West")
+  );
 }
 
 function isValidSavedTable(parsed: object): boolean {
