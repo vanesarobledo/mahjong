@@ -288,6 +288,33 @@ describe("parseSaved", () => {
       });
     });
 
+    describe("invalid tableOriginX", () => {
+      it.each<{
+        description: string;
+        value: any;
+      }>([
+        {
+          description: "tableOriginX is a string",
+          value: "foobar",
+        },
+        {
+          description: "tableOriginX is not finite",
+          value: 1e400,
+        },
+      ])("$description", ({ value }) => {
+        const { baseSavedTable } = savedTableFixture();
+
+        const savedTable = {
+          ...baseSavedTable,
+          tableOriginX: value,
+        };
+
+        const result = parseSaved(JSON.stringify(savedTable));
+
+        expect(result).toBeNull();
+      });
+    });
+
     it("rejects when handsDealt is true when brk is null", () => {
       const { baseSavedTable } = savedTableFixture();
 
