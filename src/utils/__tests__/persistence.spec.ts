@@ -277,6 +277,10 @@ describe("parseSaved", () => {
           seat: "East",
         },
         {
+          total: 6.5,
+          seat: "East",
+        },
+        {
           total: 7,
           seat: "Up",
         },
