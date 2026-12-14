@@ -36,8 +36,8 @@ export function toSaved(
   });
 
   return {
-    version: 1,
-    brk: brk === undefined ? null : brk,
+    version: SAVE_VERSION,
+    brk,
     tableOriginX,
     handsDealt,
     tiles: savedTiles,
@@ -60,11 +60,12 @@ function isSavedTable(table: unknown): table is SavedTable {
     Number.isFinite((table as SavedTable).tableOriginX) &&
     "handsDealt" in table &&
     typeof (table as SavedTable).handsDealt === "boolean" &&
-    "tiles" in table
+    "tiles" in table &&
+    Array.isArray((table as SavedTable).tiles)
   );
 }
 
-function isTile(tile: unknown): tile is Tile {
+function isTile(tile: unknown): tile is SavedTile {
   return (
     typeof tile === "object" &&
     tile !== null &&
@@ -125,7 +126,7 @@ function isValidBreak(brk: object | null): boolean {
     ((brk as Break).seat === "East" ||
       (brk as Break).seat === "South" ||
       (brk as Break).seat === "North" ||
-      (brk as Break).seat == "West")
+      (brk as Break).seat === "West")
   );
 }
 
@@ -185,10 +186,9 @@ export function applySaved(tiles: Tile[], saved: SavedTile[]): number {
   for (const tile of tiles) {
     const savedTile = saved.find((s) => s.id === tile.id);
     if (savedTile === undefined) {
-      break;
+      throw new Error("Tile data invalid");
     }
 
-    tile.id = savedTile.id;
     tile.x = savedTile.x;
     tile.y = savedTile.y;
     tile.zIndex = savedTile.zIndex;
