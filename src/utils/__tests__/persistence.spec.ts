@@ -5,6 +5,7 @@ import {
   parseSaved,
   serialize,
   toSaved,
+  applySaved,
 } from "@/utils/persistence.ts";
 
 import { builtWall } from "@/utils/__tests__/fixture.ts";
@@ -255,7 +256,6 @@ describe("parseSaved", () => {
 
       expect(result).toBeNull();
     });
-
   });
 });
 
@@ -270,5 +270,37 @@ describe("toSaved", () => {
       expect(tile).not.toHaveProperty("src");
       expect(tile).not.toHaveProperty("name");
     }
+  });
+});
+
+describe("applySaved", () => {
+  describe("on a shuffled fresh tiles array", () => {
+    it("applies saved fields to each tile by id, whatever its array position", () => {
+      // Create saved tile data
+      const { tiles: saved } = builtWall(xOffset);
+      saved.reverse();
+      let newZIndex = 0;
+      saved.forEach((t) => {
+        t.x = t.id * 10;
+        t.y = t.id * 3;
+        t.isFaceUp = t.id % 2 === 0;
+        t.orientation = [0, 90, 180, 270][t.id % 4]!;
+        t.zIndex = newZIndex;
+
+        newZIndex++;
+      });
+
+      // Get fresh tile data
+      const { tiles: fresh } = builtWall(xOffset);
+
+      applySaved(fresh, saved);
+
+      for (const s of saved) {
+        const t = fresh.find((tile) => tile.id === s.id);
+        expect(t).toMatchObject(s);
+      }
+    });
+
+    it.todo("leaves src and name unchanged", () => {});
   });
 });
