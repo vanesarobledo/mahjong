@@ -301,6 +301,33 @@ describe("applySaved", () => {
       }
     });
 
-    it.todo("leaves src and name unchanged", () => {});
+    it("leaves src and name unchanged", () => {
+      // Create saved tile data
+      const { tiles: saved } = builtWall(xOffset);
+      let newZIndex = 135;
+      saved.forEach((t) => {
+        t.x = t.id * 5;
+        t.y = t.id * 4;
+        t.isFaceUp = t.id % 2 === 0;
+        t.orientation = [0, 90, 180, 270][t.id % 4]!;
+        t.zIndex = newZIndex;
+
+        newZIndex--;
+      });
+
+      // Get fresh tile data
+      const { tiles: fresh } = builtWall(xOffset);
+
+      applySaved(fresh, saved);
+
+      for (const s of saved) {
+        const t = fresh.find((tile) => tile.id === s.id);
+        if (t === undefined) {
+          throw new Error("Tile data invalid");
+        }
+        expect(t.src).toBe(s.src);
+        expect(t.name).toBe(s.name);
+      }
+    });
   });
 });
