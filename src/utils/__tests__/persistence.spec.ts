@@ -10,6 +10,7 @@ import {
 
 import { builtWall } from "@/utils/__tests__/fixture.ts";
 import type { Tile } from "@/types.ts";
+import { Tiles } from "@/data/tiles.ts";
 
 const xOffset = 100;
 function savedTableFixture() {
@@ -35,7 +36,6 @@ function savedTilesFixture(): SavedTile[] {
   });
   return toSaved(tiles, null, xOffset, false).tiles;
 }
-
 
 const baseTile: Tile = {
   id: 0,
@@ -296,9 +296,7 @@ describe("applySaved", () => {
       applySaved(fresh, saved);
 
       for (const appliedTile of fresh) {
-        const expectedTile = saved.find(
-          (tile) => tile.id === appliedTile.id,
-        );
+        const expectedTile = saved.find((tile) => tile.id === appliedTile.id);
         if (expectedTile === undefined) {
           throw new Error("Invalid tiles setup in savedTileFixture");
         }
@@ -318,7 +316,9 @@ describe("applySaved", () => {
       const saved = savedTilesFixture();
 
       const { tiles: fresh } = builtWall(xOffset);
-      const expected = new Map(fresh.map((tile) => [tile.id, {name: tile.name, src: tile.src}]));
+      const expected = new Map(
+        fresh.map((tile) => [tile.id, { name: tile.name, src: tile.src }]),
+      );
 
       applySaved(fresh, saved);
 
@@ -337,10 +337,9 @@ describe("applySaved", () => {
   });
 
   it("normalizes zIndex values", () => {
-    // Create saved tile data - mutate zIndex
-    const { tiles: saved } = builtWall(xOffset);
+    const saved = savedTilesFixture();
     saved.forEach((t) => {
-      t.zIndex = t.id % 2 === 0 ? t.id * 10 : t.id + 5;
+      t.zIndex = ((t.id * 37) % 136) * 10 + 5;
     });
     const expectedSortedIds = saved
       .sort((a, b) => a.zIndex - b.zIndex)
@@ -355,8 +354,9 @@ describe("applySaved", () => {
     const resultZIndices = fresh.map((t) => t.zIndex).sort((a, b) => a - b);
 
     expect(result).toBe(136);
-    expect(Math.min(...resultZIndices)).toBe(0);
-    expect(Math.max(...resultZIndices)).toBe(135);
+    expect(resultZIndices).toEqual(
+      Array.from({ length: Tiles.length }, (_, i) => i),
+    );
     expect(expectedSortedIds).toEqual(resultSortedIds);
   });
 });
