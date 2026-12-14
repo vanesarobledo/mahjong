@@ -7,6 +7,8 @@ The work happens in two passes. **Pass A** wires `localStorage` by hand, as a le
 Implementation is test-first and Socratic, like the other specs: this spec gives behaviour, function **signatures** and **test cases**, but no implementations. All names are suggestions you can change.
 
 > **Status: approved.** Every design decision has been confirmed by the project owner.
+>
+> **Progress:** Phase 1 done. Phases 2–4 not started.
 
 ---
 
@@ -130,7 +132,7 @@ Everything below must hold, or it returns `null`:
 
 Each phase: write the listed tests first (red), then the code (green), then refactor.
 
-### Phase 1 — Pure functions (`src/utils/persistence.ts`)
+### Phase 1 — Pure functions (`src/utils/persistence.ts`) ✅
 
 ```ts
 toSaved(tiles: Tile[], brk: Break | null, tableOriginX: number, handsDealt: boolean): SavedTable
@@ -156,6 +158,8 @@ Test cases (`src/utils/__tests__/persistence.spec.ts`):
 - **`handsDealt`:** survives `serialize` → `parseSaved`; a non-boolean → `null`; `handsDealt: true` with `brk: null` → `null`.
 
 \* `JSON.stringify(NaN)` writes `null`, so put this test case in as a raw JSON string with `"x": null`. Worth trying the `NaN` version first to see what happens.
+
+Also covered: a valid table parses; `x: 1e400` (Infinity); a non-integer or string `id`; a non-integer `brk.total`; an invalid `tableOriginX`.
 
 ### Phase 2 — Pass A: hand-written `localStorage`
 
