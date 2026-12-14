@@ -206,7 +206,11 @@ describe("parseSaved", () => {
         },
         {
           description: "x is NaN",
-          tile: { ...baseTile, id: 135, x: NaN },
+          tile: { ...baseTile, id: 135, x: null },
+        },
+        {
+          description: "x is infinite",
+          tile: { ...baseTile, id: 135, x: 1e400 },
         },
         {
           description: "isFaceUp is a number",
