@@ -57,6 +57,7 @@ function isSavedTable(table: unknown): table is SavedTable {
     "brk" in table &&
     "tableOriginX" in table &&
     typeof (table as SavedTable).tableOriginX === "number" &&
+    Number.isFinite((table as SavedTable).tableOriginX) &&
     "handsDealt" in table &&
     typeof (table as SavedTable).handsDealt === "boolean" &&
     "tiles" in table
@@ -67,6 +68,9 @@ function isTile(tile: unknown): tile is Tile {
   return (
     typeof tile === "object" &&
     tile !== null &&
+    "id" in tile &&
+    typeof (tile as Tile).id === "number" &&
+    Number.isInteger((tile as Tile).id) &&
     "x" in tile &&
     typeof (tile as Tile).x === "number" &&
     "y" in tile &&
@@ -114,6 +118,7 @@ function isValidBreak(brk: object | null): boolean {
     typeof brk === "object" &&
     "total" in brk &&
     typeof (brk as Break).total === "number" &&
+    Number.isInteger((brk as Break).total) &&
     (brk as Break).total >= 2 &&
     (brk as Break).total <= 12 &&
     "seat" in brk &&
