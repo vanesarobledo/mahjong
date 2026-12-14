@@ -106,6 +106,7 @@ describe("parseSaved", () => {
       expect(result).toEqual(null);
     });
   });
+
   describe("returns null on invalid fields in saved table", () => {
     describe("invalid version", () => {
       it.each<number>([0, 2])("version %d", (version) => {
@@ -257,7 +258,22 @@ describe("parseSaved", () => {
       });
     });
 
-    it("returns handsDealt as false when brk is null", () => {
+    describe("invalid handsDealt", () => {
+      it.each(["true", 1, 0, null])("%s", (value) => {
+        const { baseSavedTable } = savedTableFixture();
+
+        const savedTable = {
+          ...baseSavedTable,
+          handsDealt: value,
+        };
+
+        const result = parseSaved(JSON.stringify(savedTable));
+
+        expect(result).toBeNull();
+      });
+    });
+
+    it("rejects when handsDealt is false when brk is null", () => {
       const { baseSavedTable } = savedTableFixture();
 
       const savedTable = {
@@ -333,6 +349,15 @@ describe("applySaved", () => {
           src: expectedTile.src,
         });
       }
+    });
+
+    it("handsDealt survives round trip", () => {
+      const brk: Break = { seat: "East", total: 7 };
+      const { tiles } = builtWall(xOffset, brk);
+
+      const saved = toSaved(tiles, brk, xOffset, true);
+
+      expect(parseSaved(serialize(saved))?.handsDealt).toBe(true);
     });
   });
 
