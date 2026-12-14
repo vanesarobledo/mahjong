@@ -152,7 +152,9 @@ function isValidSavedTable(parsed: object): boolean {
     return false;
   }
 
-  //  - handsDealt === false when brk === null
+  if (parsed.brk === null && parsed.handsDealt) {
+    return false;
+  }
 
   return true;
 }

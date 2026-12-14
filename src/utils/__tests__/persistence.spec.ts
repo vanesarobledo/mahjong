@@ -231,7 +231,7 @@ describe("parseSaved", () => {
           seat: "Up",
         },
       ])("$total $seat", (brk) => {
-        let { baseSavedTable } = savedTableFixture();
+        const { baseSavedTable } = savedTableFixture();
         const savedTable = {
           ...baseSavedTable,
           brk,
@@ -243,8 +243,17 @@ describe("parseSaved", () => {
       });
     });
 
-    describe("", () => {
+    it("returns handsDealt as false when brk is null", () => {
+      const { baseSavedTable } = savedTableFixture();
 
+      const savedTable = {
+        ...baseSavedTable,
+        handsDealt: true,
+      };
+
+      const result = parseSaved(JSON.stringify(savedTable));
+
+      expect(result).toBeNull();
     });
 
   });
