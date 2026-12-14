@@ -3,6 +3,7 @@ import type { Break } from "@/utils/break.ts";
 import {
   applySaved,
   parseSaved,
+  type SavedTile,
   serialize,
   toSaved,
 } from "@/utils/persistence.ts";
@@ -22,6 +23,19 @@ function savedTableFixture() {
   };
   return { tiles, baseSavedTable };
 }
+
+function savedTilesFixture(): SavedTile[] {
+  const { tiles } = builtWall(xOffset);
+  tiles.forEach((t, i) => {
+    t.x = t.id * 10;
+    t.y = t.id * 3;
+    t.isFaceUp = t.id % 2 === 0;
+    t.orientation = ([0, 90, 180, 270] as const)[t.id % 4]!;
+    t.zIndex = i;
+  });
+  return toSaved(tiles, null, xOffset, false).tiles;
+}
+
 
 const baseTile: Tile = {
   id: 0,
@@ -275,59 +289,49 @@ describe("toSaved", () => {
 describe("applySaved", () => {
   describe("on a shuffled fresh tiles array", () => {
     it("applies saved fields to each tile by id, whatever its array position", () => {
-      // Create saved tile data
-      const { tiles: saved } = builtWall(xOffset);
-      saved.reverse();
-      let newZIndex = 0;
-      saved.forEach((t) => {
-        t.x = t.id * 10;
-        t.y = t.id * 3;
-        t.isFaceUp = t.id % 2 === 0;
-        t.orientation = [0, 90, 180, 270][t.id % 4]!;
-        t.zIndex = newZIndex;
+      const saved = savedTilesFixture().reverse();
 
-        newZIndex++;
-      });
-
-      // Get fresh tile data
       const { tiles: fresh } = builtWall(xOffset);
 
       applySaved(fresh, saved);
 
-      for (const s of saved) {
-        const t = fresh.find((tile) => tile.id === s.id);
-        expect(t).toMatchObject(s);
+      for (const appliedTile of fresh) {
+        const expectedTile = saved.find(
+          (tile) => tile.id === appliedTile.id,
+        );
+        if (expectedTile === undefined) {
+          throw new Error("Invalid tiles setup in savedTileFixture");
+        }
+
+        expect(appliedTile).toMatchObject({
+          id: expectedTile.id,
+          x: expectedTile.x,
+          y: expectedTile.y,
+          zIndex: expectedTile.zIndex,
+          orientation: expectedTile.orientation,
+          isFaceUp: expectedTile.isFaceUp,
+        });
       }
     });
 
     it("leaves src and name unchanged", () => {
-      // Create saved tile data
-      const { tiles } = builtWall(xOffset);
-      const saved = toSaved(tiles, null, xOffset, false);
-      let newZIndex = 135;
-      saved.tiles.forEach((t) => {
-        t.x = t.id * 5;
-        t.y = t.id * 4;
-        t.isFaceUp = t.id % 2 === 0;
-        t.orientation = [0, 90, 180, 270][t.id % 4]!;
-        t.zIndex = newZIndex;
+      const saved = savedTilesFixture();
 
-        newZIndex--;
-      });
-
-      // Get fresh tile data
       const { tiles: fresh } = builtWall(xOffset);
-      const expected = [...fresh];
+      const expected = new Map(fresh.map((tile) => [tile.id, {name: tile.name, src: tile.src}]));
 
-      applySaved(fresh, saved.tiles);
+      applySaved(fresh, saved);
 
       for (const appliedTile of fresh) {
-        const expectedTile = expected.find((tile) => tile.id === appliedTile.id);
+        const expectedTile = expected.get(appliedTile.id);
         if (expectedTile === undefined) {
-          throw new Error("Fixture tile data is invalid");
+          throw new Error("Invalid tiles setup in savedTileFixture");
         }
-        expect(appliedTile.src).toBe(expectedTile.src);
-        expect(appliedTile.name).toBe(expectedTile.name);
+
+        expect(appliedTile).toMatchObject({
+          name: expectedTile.name,
+          src: expectedTile.src,
+        });
       }
     });
   });
