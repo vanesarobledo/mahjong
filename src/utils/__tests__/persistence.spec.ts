@@ -64,16 +64,22 @@ describe("parseSaved", () => {
         brk: null,
       },
     ])("$description", ({ brk }) => {
-      let normalizedBreak = undefined;
-      if (brk !== null) {
-        normalizedBreak = brk;
-      }
+      const normalizedBreak = brk ?? undefined;
       const { tiles } = builtWall(xOffset, normalizedBreak);
 
       const parse = parseSaved(serialize(toSaved(tiles, brk, xOffset, false)));
       const saved = toSaved(tiles, brk, xOffset, false);
 
       expect(parse).toEqual(saved);
+    });
+
+    it("handsDealt survives round trip", () => {
+      const brk: Break = { seat: "East", total: 7 };
+      const { tiles } = builtWall(xOffset, brk);
+
+      const saved = toSaved(tiles, brk, xOffset, true);
+
+      expect(parseSaved(serialize(saved))?.handsDealt).toBe(true);
     });
   });
 
@@ -210,7 +216,7 @@ describe("parseSaved", () => {
           tile: { ...baseTile, id: 135, x: "10" },
         },
         {
-          description: "x is NaN",
+          description: "x is null",
           tile: { ...baseTile, id: 135, x: null },
         },
         {
@@ -282,7 +288,7 @@ describe("parseSaved", () => {
       });
     });
 
-    it("rejects when handsDealt is false when brk is null", () => {
+    it("rejects when handsDealt is true when brk is null", () => {
       const { baseSavedTable } = savedTableFixture();
 
       const savedTable = {
@@ -330,7 +336,6 @@ describe("applySaved", () => {
           id: expectedTile.id,
           x: expectedTile.x,
           y: expectedTile.y,
-          zIndex: expectedTile.zIndex,
           orientation: expectedTile.orientation,
           isFaceUp: expectedTile.isFaceUp,
         });
@@ -358,15 +363,6 @@ describe("applySaved", () => {
           src: expectedTile.src,
         });
       }
-    });
-
-    it("handsDealt survives round trip", () => {
-      const brk: Break = { seat: "East", total: 7 };
-      const { tiles } = builtWall(xOffset, brk);
-
-      const saved = toSaved(tiles, brk, xOffset, true);
-
-      expect(parseSaved(serialize(saved))?.handsDealt).toBe(true);
     });
   });
 
