@@ -29,7 +29,7 @@ const baseTile: Tile = {
   y: 200,
   isFaceUp: false,
   zIndex: 0,
-  orientation: 0,
+  orientation: 90,
   src: "",
   name: "",
 };
@@ -258,9 +258,8 @@ describe("toSaved", () => {
     const saved = toSaved(tiles, brk, xOffset, false);
 
     for (const tile of saved.tiles) {
-      expectTypeOf(tile).not.toHaveProperty("src");
-      expectTypeOf(tile).not.toHaveProperty("name");
-      expectTypeOf(tile).toEqualTypeOf<SavedTile>(); // TODO: probably redundant to have all three assertions
+      expect(tile).not.toHaveProperty("src");
+      expect(tile).not.toHaveProperty("name");
     }
   });
 });
