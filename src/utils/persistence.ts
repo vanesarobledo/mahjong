@@ -192,7 +192,7 @@ export function applySaved(tiles: Tile[], saved: SavedTile[]): number {
   }
 
   // Normalize zIndex to 0-135
-  const sortedTiles = tiles.sort((a, b) => a.zIndex - b.zIndex);
+  const sortedTiles = [...tiles].sort((a, b) => a.zIndex - b.zIndex);
   let zIndex = 0;
   for (const [_i, tile] of sortedTiles.entries()) {
     tile.zIndex = zIndex;
