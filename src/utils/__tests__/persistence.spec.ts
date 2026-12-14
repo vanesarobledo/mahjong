@@ -1,11 +1,10 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Break } from "@/utils/break.ts";
 import {
-  type SavedTile,
+  applySaved,
   parseSaved,
   serialize,
   toSaved,
-  applySaved,
 } from "@/utils/persistence.ts";
 
 import { builtWall } from "@/utils/__tests__/fixture.ts";
@@ -329,5 +328,29 @@ describe("applySaved", () => {
         expect(t.name).toBe(s.name);
       }
     });
+  });
+
+  it("normalizes zIndex values", () => {
+    // Create saved tile data - mutate zIndex
+    const { tiles: saved } = builtWall(xOffset);
+    saved.forEach((t) => {
+      t.zIndex = t.id % 2 === 0 ? t.id * 10 : t.id + 5;
+    });
+    const expectedSortedIds = saved
+      .sort((a, b) => a.zIndex - b.zIndex)
+      .map((t) => t.id);
+
+    const { tiles: fresh } = builtWall(xOffset);
+
+    const result = applySaved(fresh, saved);
+    const resultSortedIds = fresh
+      .sort((a, b) => a.zIndex - b.zIndex)
+      .map((t) => t.id);
+    const resultZIndices = fresh.map((t) => t.zIndex).sort((a, b) => a - b);
+
+    expect(result).toBe(136);
+    expect(Math.min(...resultZIndices)).toBe(0);
+    expect(Math.max(...resultZIndices)).toBe(135);
+    expect(expectedSortedIds).toEqual(resultSortedIds);
   });
 });
