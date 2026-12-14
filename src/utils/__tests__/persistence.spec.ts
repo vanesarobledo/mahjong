@@ -77,6 +77,12 @@ describe("parseSaved", () => {
     });
   });
 
+  it("saves valid table data", () => {
+    const { baseSavedTable } = savedTableFixture();
+
+    expect(parseSaved(JSON.stringify(baseSavedTable))).not.toBeNull();
+  });
+
   describe("returns null on missing, malformed, and wrong-level type data", () => {
     it.each<{
       description: string;
