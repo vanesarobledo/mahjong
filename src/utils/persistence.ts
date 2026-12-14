@@ -24,7 +24,6 @@ export function toSaved(
   tableOriginX: number,
   handsDealt: boolean,
 ): SavedTable {
-
   const savedTiles = tiles.map((tile) => {
     return {
       id: tile.id,
@@ -33,8 +32,8 @@ export function toSaved(
       isFaceUp: tile.isFaceUp,
       zIndex: tile.zIndex,
       orientation: tile.orientation,
-    }
-  })
+    };
+  });
 
   return {
     version: 1,
@@ -178,5 +177,19 @@ export function parseSaved(raw: string | null): SavedTable | null {
 }
 
 export function applySaved(tiles: Tile[], saved: SavedTile[]): number {
+  for (const tile of tiles) {
+    const savedTile = saved.find((s) => s.id === tile.id);
+    if (savedTile === undefined) {
+      break;
+    }
+
+    tile.id = savedTile.id;
+    tile.x = savedTile.x;
+    tile.y = savedTile.y;
+    tile.zIndex = savedTile.zIndex;
+    tile.orientation = savedTile.orientation;
+    tile.isFaceUp = savedTile.isFaceUp;
+  }
+
   return 0;
 }
