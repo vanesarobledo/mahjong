@@ -204,6 +204,26 @@ describe("parseSaved", () => {
 
         expect(result).toBeNull();
       });
+
+      it.each<{
+        description: string;
+        tile: object;
+      }>([
+        { description: "id not an integer", tile: { ...baseTile, id: 1.5 } },
+        { description: "id is a string", tile: { ...baseTile, id: "1" } },
+      ])("$description", ({ tile }) => {
+        let { tiles, baseSavedTable } = savedTableFixture();
+        // Replace tile id 1
+        const modifiedTiles = tiles.map((t) => (t.id === 1 ? tile : t));
+        const savedTable = {
+          ...baseSavedTable,
+          tiles: modifiedTiles,
+        };
+
+        const result = parseSaved(JSON.stringify(savedTable));
+
+        expect(result).toBeNull();
+      });
     });
 
     describe("invalid tile data", () => {
