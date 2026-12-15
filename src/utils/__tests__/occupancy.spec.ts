@@ -5,6 +5,8 @@ import { type Break, deadWallStacks, liveWallStacks } from "@/utils/break.ts";
 import { type Layer, type Seat, type Slot, tileInSlot } from "@/utils/wall.ts";
 import { STACK_TOLERANCE, TABLE_SIZE, TILE_WIDTH } from "@/constants/layout.ts";
 import { builtWall } from "@/utils/__tests__/fixture.ts";
+import { dealPlan } from "@/utils/deal.ts";
+import { handSlotPosition } from "@/utils/hand.ts";
 
 const xOffset = 30;
 const defaultBreak: Break = { seat: "East", total: 5 };
@@ -21,6 +23,57 @@ function getTile(
   }
 
   return tile;
+}
+
+function dealtHandFixture() {
+  const { tiles } = builtWall(xOffset, defaultBreak);
+  const liveWallOccupancy = liveWallTiles(tiles, defaultBreak, xOffset);
+
+  const dealtTiles: Array<{ seat: Seat; tile: Tile }> = [];
+  let lastSeat: Seat | null = null;
+  let frontMostTile = 0;
+
+  for (const [i, deal] of dealPlan().entries()) {
+    const currentTile = liveWallOccupancy[i];
+
+    if (currentTile === undefined) {
+      throw new Error("Error in dealt hand fixture");
+    }
+
+    if (lastSeat !== deal.seat) {
+      lastSeat = deal.seat;
+    }
+
+    dealtTiles.push({
+      seat: deal.seat,
+      tile: currentTile,
+    });
+
+    const position = handSlotPosition(deal.seat, deal.handIndex);
+    currentTile.x = position.x + xOffset;
+    currentTile.y = position.y;
+    currentTile.orientation = position.orientation;
+    currentTile.zIndex = frontMostTile;
+    frontMostTile++;
+  }
+
+  for (const [_i, slot] of dealtTiles.entries()) {
+    slot.tile.isFaceUp = true;
+  }
+
+  const dealtIds = new Set(dealtTiles.map((s) => s.tile.id));
+  const liveWall = liveWallOccupancy.filter((s) => !dealtIds.has(s.id));
+  const liveIds = new Set(liveWallOccupancy.map((s) => s.id));
+  const deadWall = [...tiles].filter(
+    (t) => !dealtIds.has(t.id) && !liveIds.has(t.id),
+  );
+
+  return {
+    tiles,
+    dealtTiles,
+    liveWall,
+    deadWall,
+  };
 }
 
 describe("liveWallTiles", () => {
@@ -470,3 +523,5 @@ describe("tilesInStack", () => {
     });
   });
 });
+
+describe.todo("tilesInHand", () => {});
