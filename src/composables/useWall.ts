@@ -272,6 +272,7 @@ export const useWall = (
   return {
     diceResult,
     phase,
+    brk,
     tableOriginX,
     dealHands,
     buildWall,

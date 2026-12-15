@@ -60,7 +60,7 @@ const { marquee, rect, handleMouseDown } = useMarquee(
   tiles,
   selection,
 );
-const { diceResult, phase, buildWall, dealHands, tableOriginX } = useWall(
+const { diceResult, phase, buildWall, dealHands, tableOriginX, brk } = useWall(
   boardRef,
   tiles,
   frontMostTile,
@@ -224,6 +224,7 @@ function orderTiles() {
   frontMostTile.value = Tiles.length;
 
   wallBuilt.value = false;
+  brk.value = null;
 }
 
 function shuffleTiles() {
@@ -244,6 +245,7 @@ function shuffleTiles() {
   frontMostTile.value = Tiles.length;
 
   wallBuilt.value = false;
+  brk.value = null;
 }
 
 function updateCoords(tile: Tile, position: Point) {
