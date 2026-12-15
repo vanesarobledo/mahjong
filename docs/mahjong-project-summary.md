@@ -93,7 +93,7 @@ src/
     useMarquee.ts             drag-on-empty-board box select (gesture, rect, hit-test, commit)
     useWall.ts                Build the Wall + Deal Hands: phase, dice, break, tableOriginX,
                               the timed build and deal sequences, dora flip
-    useTilePersistence.ts     unused: the hand-written localStorage version (Pass A), kept for reference
+    useTilePersistence.ts     saved table: useLocalStorage ref, restoreTiles, saveTiles
   utils/
     geometry.ts               Point/Rect types, rectsIntersect, hasMoved, tileToRect (via orientedRect)
     tileActions.ts            flipTile, rotateTile, bringToFront (per-tile mutations)
@@ -119,7 +119,7 @@ src/
 
 - **Constants are grouped by why they change.** Rules never change, layout changes with tile size, timing is animation tuning. All values derived from tile size sit in one block in `layout.ts` so they can become a `layoutFor(size)` function when tile size settings arrive. A constant with a single user stays private in that module (`HAND_INSET` in `hand.ts`, `STORAGE_KEY`/`SAVE_VERSION` in `persistence.ts`).
 - **Composables hold stateful, Vue-reactive concerns; `utils/` holds pure functions.** `geometry.ts` and `tileActions.ts` take plain values/objects and know nothing about refs, so they can be reasoned about (and tested) without mounting anything.
-- **Composables are wired together explicitly in `App.vue`**, not by importing each other's state. `useMarquee(boardRef, tiles, selection)` receives the selection object returned by `useSelection()` as an argument (typed via `ReturnType<typeof useSelection>`), so there's exactly one selection instance and its owner is visible at the call site. `useWall(boardRef, tiles, frontMostTile, selection)` follows the same pattern.
+- **Composables are wired together explicitly in `App.vue`**, not by importing each other's state. `useMarquee(boardRef, tiles, selection)` receives the selection object returned by `useSelection()` as an argument (typed via `ReturnType<typeof useSelection>`), so there's exactly one selection instance and its owner is visible at the call site. `useWall(boardRef, tiles, frontMostTile, selection)` and `useTilePersistence(tiles, brk, tableOriginX, handsDealt, frontMostTile)` follow the same pattern.
 - **Group drag lives entirely in `App.vue`**: its refs (`dragStartPos`, `activeDragId`, `groupDragOrigin`) and the handlers that use them (`handlePick`, `handleTileMove`, `handleOnEnd`, `restackTiles`). A `useGroupDrag` composable that only declared the refs was removed: it split the state from the only code that touched it without hiding anything. Extracting group drag again only pays off if the handlers move with the state, with `tiles`, `selection`, and `bringToFront` passed in the way `useMarquee` receives its dependencies.
 
 ## Component architecture
@@ -156,7 +156,7 @@ src/
    - Related rule: **never index `tiles.value` by id.** Shuffle reorders the array, so `tiles.value[id]` silently points at the wrong tile. Look tiles up with `tiles.value.find(t => t.id === id)`.
 
 5. **Resetting/shuffling tile position uses `watch` inside the child component, not a forced remount.**
-   - The parent updates `tile.x`/`tile.y` (after a Fisher-Yates shuffle of the array + randomizing coordinates); the child watches `[() => props.initialX, () => props.initialY]` and imperatively sets the composable's internal `position.value` when they change. Chosen deliberately over the "bump a key to force remount" alternative, for learning purposes (understanding `watch`'s explicit source-tracking model, in contrast to React's `useEffect`).
+   - The parent updates `tile.x`/`tile.y` (after a Fisher-Yates shuffle of the array + randomizing coordinates); the child watches `[() => props.tileX, () => props.tileY]` and imperatively sets the composable's internal `position.value` when they change. Chosen deliberately over the "bump a key to force remount" alternative, for learning purposes (understanding `watch`'s explicit source-tracking model, in contrast to React's `useEffect`).
    - The watch early-returns when the incoming value already equals the composable's current `x`/`y`. Without that guard, every drag frame round-trips (child emits `move` → parent writes `tile.x` → prop changes → watch writes the same value back into `position`). It converges immediately, but it's a redundant write per frame.
 
 6. **Orientation and flip (`rotateY`) are composed in one `transform` string** on `.tile-3d`: `rotateZ(orientation) rotateY(flip)`. They coexist safely because `transform-style: preserve-3d` is set on the tile wrapper.
@@ -245,8 +245,8 @@ src/
     - **One input per pointer type:** `handleContextMenu` ignores `pointerType` `touch` and `pen`, and `handleLongPress` ignores `mouse`. Without this, a long-press could rotate twice, once from `onLongPress` and once from the `contextmenu` the browser fires for a long touch. That this stops the double rotate is observed in testing but not confirmed.
     - **Long-press doesn't also flip:** `onLongPress`'s `onMouseUp` records whether the press was long, and a capture-phase click handler (`@click.capture`) on the wrapper calls `stopImmediatePropagation()` in that case, so the release never reaches `handleClick`. Both listeners sit on the same element (`App.vue`'s `@click` falls through to the wrapper), so `stopPropagation()` wouldn't be enough: `stopImmediatePropagation()` also stops other listeners on that element, and the capture listener runs first ([MDN: Event.stopImmediatePropagation](https://developer.mozilla.org/en-US/docs/Web/API/Event/stopImmediatePropagation)). Verified on an iPad: a long-press rotates without flipping.
 
-25. **The table is saved to `localStorage` at the end of each user action** (`persistence.ts`, `App.vue`).
-    - A `useLocalStorage` ref with a `{ read: parseSaved, write: serialize }` serializer. Each save point (drag end, flip, rotate, Shuffle, Order, and after `buildWall`/`dealHands` resolve) assigns a fresh `toSaved(...)` snapshot. _Why not a deep watcher on `tiles`:_ it would write on every drag `mousemove`.
+25. **The table is saved to `localStorage` at the end of each user action** (`persistence.ts`, `useTilePersistence.ts`).
+    - `useTilePersistence` holds a `useLocalStorage` ref with a `{ read: parseSaved, write: serialize }` serializer, and returns `restoreTiles` and `saveTiles`. `App.vue` calls `restoreTiles()` once at setup and `saveTiles()` at each save point. The hand-written Pass A version is in the git history (#9) rather than kept as a second composable. Each save point (drag end, flip, rotate, Shuffle, Order, and after `buildWall`/`dealHands` resolve) assigns a fresh `toSaved(...)` snapshot. _Why not a deep watcher on `tiles`:_ it would write on every drag `mousemove`.
     - `parseSaved` checks every field (version, 136 unique ids, types, `brk`, `handsDealt: true` needs a `brk`) and rejects the whole table on any failure, which falls back to the Order layout. A half-restored table could stack tiles or point `brk` at a missing wall.
     - Restore applies tiles **by id** (shuffle reorders the array) and renormalises `zIndex` to 0–135, setting `frontMostTile` to 136.
     - Not handled: reloads mid-animation restore the pre-animation table, a narrower window can leave tiles past the right edge (the page scrolls), and other tabs' writes aren't applied live.
