@@ -162,6 +162,8 @@ function handleLongPress(event: PointerEvent, tile: Tile) {
   }
 
   rotateTile(tile);
+
+  saveTiles();
 }
 
 function handlePick(tile: Tile) {
