@@ -680,4 +680,20 @@ describe("tilesInHand", () => {
       });
     });
   });
+
+  it("ignores orientation and isFaceUp", () => {
+    const seat = "East";
+    const { tiles, dealtTiles } = dealtHandFixture(xOffset);
+    const expected = dealtTiles.filter((s) => s.seat === seat)[0];
+    if (expected === undefined) {
+      throw new Error("Error in hand dealt fixture");
+    }
+
+    expected.tile.orientation = 90;
+    expected.tile.isFaceUp = false;
+
+    const result = tilesInHand(tiles, seat, xOffset);
+
+    expect(result).toContain(expected.tile);
+  });
 });
