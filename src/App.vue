@@ -35,7 +35,7 @@ import {
   toSaved,
 } from "@/utils/persistence.ts";
 import { useLocalStorage } from "@vueuse/core";
-import { TOTAL_TILES } from "@/constants/rules.ts";
+import { SEATS, TOTAL_TILES } from "@/constants/rules.ts";
 
 const boardRef = useTemplateRef("board");
 
@@ -254,6 +254,13 @@ function handleOnEnd(e: MouseEvent, tile: Tile) {
   saveTiles();
 }
 
+function resetTiles() {
+  frontMostTile.value = TOTAL_TILES;
+  brk.value = null;
+  handsDealt.value = false;
+  saveTiles();
+}
+
 function orderTiles() {
   tiles.value.forEach((tile) => {
     const pos = getInitializedPosition(tile.id);
@@ -264,10 +271,7 @@ function orderTiles() {
     tile.zIndex = tile.id;
   });
 
-  frontMostTile.value = TOTAL_TILES;
-  brk.value = null;
-  handsDealt.value = false;
-  saveTiles();
+  resetTiles();
 }
 
 function shuffleTiles() {
@@ -285,10 +289,7 @@ function shuffleTiles() {
     tile.zIndex = tile.id;
   });
 
-  frontMostTile.value = TOTAL_TILES;
-  brk.value = null;
-  handsDealt.value = false;
-  saveTiles();
+  resetTiles();
 }
 
 function updateCoords(tile: Tile, position: Point) {
@@ -387,22 +388,8 @@ function updateCoords(tile: Tile, position: Point) {
       </div>
     </TileDraggable>
     <HandZone
-      seat="East"
-      :xOffset="tableOriginX"
-      v-show="wallBuilt || phase === 'building'"
-    />
-    <HandZone
-      seat="South"
-      :xOffset="tableOriginX"
-      v-show="wallBuilt || phase === 'building'"
-    />
-    <HandZone
-      seat="West"
-      :xOffset="tableOriginX"
-      v-show="wallBuilt || phase === 'building'"
-    />
-    <HandZone
-      seat="North"
+      v-for="seat of SEATS"
+      :seat="seat"
       :xOffset="tableOriginX"
       v-show="wallBuilt || phase === 'building'"
     />
