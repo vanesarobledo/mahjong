@@ -798,4 +798,18 @@ describe("tilesInHand", () => {
     expect(result).toContain(extraTile1);
     expect(result).toContain(extraTile2);
   });
+
+  it("returns no tiles when zone is empty", () => {
+    const seat = "East";
+    const { tiles, dealtTiles } = dealtHandFixture(xOffset);
+
+    // Move all dealt tiles out of the hand zone
+    for (const [_i, slot] of dealtTiles.entries()) {
+      slot.tile.y -= TABLE_SIZE;
+    }
+
+    const result = tilesInHand(tiles, seat, xOffset);
+
+    expect(result).toEqual([]);
+  })
 });
