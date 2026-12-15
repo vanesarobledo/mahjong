@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { liveWallTiles, tilesInHand, tilesInStack } from "@/utils/occupancy.ts";
 import type { Tile } from "@/types.ts";
 import { type Break, deadWallStacks, liveWallStacks } from "@/utils/break.ts";
-import { type Layer, type Seat, type Slot, tileInSlot } from "@/utils/wall.ts";
+import { type Layer, type Orientation, type Seat, type Slot, tileInSlot } from "@/utils/wall.ts";
 import {
   STACK_TOLERANCE,
   TABLE_SIZE,
@@ -681,19 +681,48 @@ describe("tilesInHand", () => {
     });
   });
 
-  it("ignores orientation and isFaceUp", () => {
-    const seat = "East";
+  function handTileFixture(seat: Seat) {
     const { tiles, dealtTiles } = dealtHandFixture(xOffset);
     const expected = dealtTiles.filter((s) => s.seat === seat)[0];
     if (expected === undefined) {
       throw new Error("Error in hand dealt fixture");
     }
+    return {
+      tiles,
+      expected
+    };
+  }
 
-    expected.tile.orientation = 90;
-    expected.tile.isFaceUp = false;
+  describe("ignores tile orientation and isFaceUp", () => {
+    it.each<{
+      seat: Seat,
+      orientation: Orientation,
+    }>([
+      {
+        seat: "East",
+        orientation: 90,
+      },
+      {
+        seat: "South",
+        orientation: 180,
+      },
+      {
+        seat: "North",
+        orientation: 270,
+      },
+      {
+        seat: "West",
+        orientation: 0,
+      },
+    ])("$seat", ({seat, orientation}) => {
+      const { tiles, expected } = handTileFixture(seat);
 
-    const result = tilesInHand(tiles, seat, xOffset);
+      expected.tile.orientation = orientation;
+      expected.tile.isFaceUp = false;
 
-    expect(result).toContain(expected.tile);
+      const result = tilesInHand(tiles, seat, xOffset);
+
+      expect(result).toContain(expected.tile);
+    });
   });
 });
