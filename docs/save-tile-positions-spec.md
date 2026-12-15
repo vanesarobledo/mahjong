@@ -8,7 +8,7 @@ Implementation is test-first and Socratic, like the other specs: this spec gives
 
 > **Status: approved.** Every design decision has been confirmed by the project owner.
 >
-> **Progress:** Phase 1 done. Phases 2–4 not started.
+> **Progress:** Phases 1–2 done. Phase 4's checklist passed after Phase 2, and runs again after Phase 3. Phase 3 not started.
 
 ---
 
@@ -52,7 +52,8 @@ Implementation is test-first and Socratic, like the other specs: this spec gives
    | ---------------------- | ----------------------------------------------- |
    | Drag (single or group) | `handleOnEnd`                                   |
    | Flip                   | `handleClick` → after `flipTile`                |
-   | Rotate                 | `handleContextMenu` → after `rotateTile`        |
+   | Rotate (mouse)         | `handleContextMenu` → after `rotateTile`        |
+   | Rotate (touch / pen)   | `handleLongPress` → after `rotateTile`          |
    | Shuffle                | end of `shuffleTiles`                           |
    | Order                  | end of `orderTiles`                             |
    | Build                  | after `buildWall()` **resolves** (it's `async`) |
@@ -64,7 +65,7 @@ Implementation is test-first and Socratic, like the other specs: this spec gives
 
 7. **(decided) Normalise `zIndex` on restore, and compute `frontMostTile` from it.** Saved `zIndex` values grow with every pick, so after a restore they're reassigned to **0–135** in their saved order (lowest saved → 0, highest → 135), and `frontMostTile` becomes `136`. This matches what Shuffle and Order do (`bug-fixes-spec.md` → item 2). Only the relative order matters: stacking on screen and the deal's "highest `zIndex` is the top tile" (`deal-hands-spec.md` → decision 4) both survive. A computed `frontMostTile` can't disagree with the tiles it comes from, which a saved one could.
 8. **(decided) Save `handsDealt`; compute `wallBuilt` from `brk`.** Without them, Deal Hands stays disabled after a reload even with `brk` restored, and the hand zones are hidden.
-   - **(decided) Shuffle and Order set `brk` back to `null`.** A shuffled table has no wall, so a leftover `brk` would describe stacks that aren't there.
+   - **(decided) Shuffle and Order set `brk` back to `null` and `handsDealt` back to `false`.** A shuffled table has no wall, so a leftover `brk` would describe stacks that aren't there. If `handsDealt` stayed `true`, the save would write `handsDealt: true` with `brk: null`, which `parseSaved` rejects, so the reload would fall back to the Order layout.
    - **(decided) `wallBuilt` becomes `computed(() => brk.value !== null)`** and is no longer saved or set by hand. Once Shuffle and Order clear `brk`, the two always mean the same thing, and a computed value can't get out of sync the way two separate refs could. `onBuild`, `shuffleTiles` and `orderTiles` stop setting `wallBuilt`.
    - _Timing change:_ `buildWall` sets `brk` at Beat 2 (rolling), so on a first build the hand zones appear when the dice roll, not when the build starts. On a rebuild, the previous `brk` keeps the zones visible throughout.
    - `handsDealt` can't be computed from saved data, so it's saved. `handsDealt: true` with `brk: null` can't happen (Shuffle and Order clear both), so `parseSaved` rejects it (decision 9).
@@ -104,7 +105,7 @@ export type SavedTable = {
 
 ### On load
 
-1. Read the key. If it's missing, use the Order Tiles layout (the current initial `tiles` value).
+1. Read the key. If it's missing, use the Order Tiles layout (the current initial `tiles` value). If reading throws (for example, a `SecurityError` when the browser blocks storage), log it and use the Order Tiles layout too. `restore` runs during setup, so an uncaught error there would stop the app from mounting. [MDN: `Window.localStorage`](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage#exceptions) (see "Exceptions").
 2. Parse and check it (`parseSaved`). If anything fails, use the Order Tiles layout (decision 9). The bad key stays in storage until the next save overwrites it.
 3. If it passes, apply each saved tile **by `id`** onto the matching tile. Array position isn't reliable, because `shuffle` reorders the `tiles` array in place.
 4. Normalise `zIndex` and set `frontMostTile` (decision 7).
@@ -164,7 +165,7 @@ Test cases (`src/utils/__tests__/persistence.spec.ts`):
 
 Also covered: a valid table parses; `x: 1e400` (Infinity); a non-integer or string `id`; a non-integer `brk.total`; an invalid `tableOriginX`.
 
-### Phase 2 — Pass A: hand-written `localStorage`
+### Phase 2 — Pass A: hand-written `localStorage` ✅
 
 ```ts
 loadTable(): SavedTable | null            // getItem → parseSaved
@@ -173,7 +174,7 @@ saveTable(table: SavedTable): void        // serialize → setItem, catches erro
 
 - Wire `loadTable` into startup and `saveTable` into each save point (decision 6).
 - Make `onBuild` / `onDealHands` `async` and save after the `await` (decision 6).
-- Return `brk` from `useWall`; Shuffle and Order set it to `null` (decisions 8, 11).
+- Return `brk` from `useWall`; Shuffle and Order set it to `null` and set `handsDealt` to `false` (decisions 8, 11).
 - Make `wallBuilt` a `computed` from `brk` (decision 8).
 - Restore `frontMostTile` and `handsDealt` (decisions 7, 8).
 - These functions touch `localStorage`, so they're checked by hand (Phase 4), not by Vitest.
@@ -191,10 +192,12 @@ Run these after Phase 2, then again after Phase 3.
 
 - [ ] Drag a tile, reload: it's where you left it.
 - [ ] Flip a tile and rotate another, reload: both kept.
+- [ ] Rotate a tile with a long press (touch, or touch emulation in DevTools), reload: the rotation is kept.
 - [ ] Group-drag a selection, reload: every tile in the group kept.
 - [ ] Build the wall, reload, then Deal: the deal works and finds the whole live wall.
 - [ ] Deal, reload: the hands are where they were, and Deal Hands is disabled.
 - [ ] Build, Shuffle, reload: Deal Hands is disabled and the hand zones are hidden.
+- [ ] Build, Deal, Shuffle, reload: the shuffled layout is kept (not the Order layout). Repeat with Order in place of Shuffle.
 - [ ] After a reload, pick up a tile in a stack: it comes to the front (decision 7).
 - [ ] Shuffle, reload; Order, reload: each layout is kept.
 - [ ] Reload during a build: you get the table from before the build, and nothing errors.

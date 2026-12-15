@@ -103,7 +103,7 @@ const slide_ms = computed(() => {
 });
 
 async function onBuild() {
-  await buildWall()
+  await buildWall();
   handsDealt.value = false;
   saveTiles();
 }
