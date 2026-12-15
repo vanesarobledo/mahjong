@@ -55,7 +55,7 @@ export function tilesInHand(
 
   tiles.forEach((tile) => {
     const centre = getTileCentre({
-      x: tile.x + xOffset,
+      x: tile.x,
       y: tile.y,
     });
 

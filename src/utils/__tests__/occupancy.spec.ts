@@ -37,12 +37,12 @@ function getTile(
   return tile;
 }
 
-function dealtHandFixture(xOffset: number) {
-  const { tiles } = builtWall(xOffset, defaultBreak);
+function dealtHandFixture(offset: number) {
+  const { tiles } = builtWall(offset, defaultBreak);
   // Shuffle IDs
   tiles.reverse();
 
-  const liveWallOccupancy = liveWallTiles(tiles, defaultBreak, xOffset);
+  const liveWallOccupancy = liveWallTiles(tiles, defaultBreak, offset);
 
   const dealtTiles: Array<{ seat: Seat; tile: Tile }> = [];
   let lastSeat: Seat | null = null;
@@ -65,7 +65,7 @@ function dealtHandFixture(xOffset: number) {
     });
 
     const position = handSlotPosition(deal.seat, deal.handIndex);
-    currentTile.x = position.x + xOffset;
+    currentTile.x = position.x + offset;
     currentTile.y = position.y;
     currentTile.orientation = position.orientation;
     currentTile.zIndex = frontMostTile;
@@ -636,7 +636,7 @@ describe("tilesInHand", () => {
       const movedTile = seatTiles[0].tile;
 
       // Move the tile centre
-      movedTile.x = zone.left - TILE_WIDTH / 2 + offset;
+      movedTile.x = zone.left - TILE_WIDTH / 2 + offset + xOffset;
       movedTile.y = zone.top - TILE_HEIGHT / 2 + offset;
 
       const result = tilesInHand(tiles, seat, xOffset);
@@ -811,5 +811,5 @@ describe("tilesInHand", () => {
     const result = tilesInHand(tiles, seat, xOffset);
 
     expect(result).toEqual([]);
-  })
+  });
 });
