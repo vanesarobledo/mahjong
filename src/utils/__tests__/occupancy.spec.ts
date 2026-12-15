@@ -768,4 +768,34 @@ describe("tilesInHand", () => {
       expect(result).toContain(expected.tile);
     });
   });
+
+  it("returns all tiles in a hand zone uncapped", () => {
+    const seat = "East";
+    const { tiles } = dealtHandFixture(xOffset);
+
+    // Tile IDs 133 and 117 are not in East's hand
+    const extraTile1 = tiles.find((t) => t.id === 133);
+    const extraTile2 = tiles.find((t) => t.id === 117);
+
+    if (extraTile1 === undefined || extraTile2 === undefined) {
+      throw new Error("Error in dealt hand fixture");
+    }
+
+    // Move tiles to East's hand
+    const handIndex1 = handSlotPosition(seat, 0);
+    extraTile1.x = handIndex1.x;
+    extraTile1.y = handIndex1.y;
+    extraTile1.orientation = handIndex1.orientation;
+
+    const handIndex2 = handSlotPosition(seat, 2);
+    extraTile2.x = handIndex2.x;
+    extraTile2.y = handIndex2.y;
+    extraTile2.orientation = handIndex2.orientation;
+
+    const result = tilesInHand(tiles, seat, xOffset);
+
+    expect(result.length).toBe(16);
+    expect(result).toContain(extraTile1);
+    expect(result).toContain(extraTile2);
+  });
 });
