@@ -70,25 +70,21 @@ function isTile(tile: unknown): tile is SavedTile {
     typeof tile === "object" &&
     tile !== null &&
     "id" in tile &&
-    typeof (tile as Tile).id === "number" &&
-    Number.isInteger((tile as Tile).id) &&
+    Number.isInteger(tile.id) &&
     "x" in tile &&
-    typeof (tile as Tile).x === "number" &&
     "y" in tile &&
-    typeof (tile as Tile).y === "number" &&
     "zIndex" in tile &&
-    typeof (tile as Tile).zIndex === "number" &&
     "isFaceUp" in tile &&
+    typeof tile.isFaceUp === "boolean" &&
     Number.isFinite(tile.x) &&
     Number.isFinite(tile.y) &&
     Number.isFinite(tile.zIndex) &&
-    typeof (tile as Tile).isFaceUp === "boolean" &&
     "orientation" in tile &&
-    typeof (tile as Tile).orientation === "number" &&
+    typeof tile.orientation === "number" &&
     (tile.orientation === 0 ||
-      (tile as Tile).orientation === 90 ||
-      (tile as Tile).orientation === 180 ||
-      (tile as Tile).orientation === 270)
+      tile.orientation === 90 ||
+      tile.orientation === 180 ||
+      tile.orientation === 270)
   );
 }
 
@@ -177,7 +173,7 @@ export function parseSaved(raw: string | null): SavedTable | null {
     }
 
     return parsed;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -198,11 +194,9 @@ export function applySaved(tiles: Tile[], saved: SavedTile[]): number {
 
   // Normalize zIndex to 0-135
   const sortedTiles = [...tiles].sort((a, b) => a.zIndex - b.zIndex);
-  let zIndex = 0;
-  for (const [_i, tile] of sortedTiles.entries()) {
-    tile.zIndex = zIndex;
-    zIndex++;
+  for (const [i, tile] of sortedTiles.entries()) {
+    tile.zIndex = i;
   }
 
-  return zIndex;
+  return sortedTiles.length;
 }

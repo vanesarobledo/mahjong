@@ -1,4 +1,4 @@
-import { type Seat, type Slot } from "@/utils/wall.ts";
+import type { Seat, Slot } from "@/utils/wall.ts";
 import { WALL_SIZE } from "@/constants/rules.ts";
 
 export type Break = { total: number; seat: Seat };

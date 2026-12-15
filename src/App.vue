@@ -106,7 +106,7 @@ function saveTiles() {
 restoreTiles();
 
 const isAnimating = computed(() => phase.value !== "idle");
-const slide_ms = computed(() => {
+const slideMS = computed(() => {
   if (phase.value === "building") {
     return BUILD_SLIDE_MS;
   }
@@ -333,7 +333,7 @@ function updateCoords(tile: Tile, position: Point) {
   <div
     ref="board"
     class="board"
-    :class="isAnimating ? 'building' : ''"
+    :class="{ building: isAnimating }"
     :style="{
       'min-height': `max(100vh, ${MIN_BOARD_HEIGHT}px)`,
       'min-width': `${MIN_BOARD_WIDTH}px`,
@@ -356,9 +356,8 @@ function updateCoords(tile: Tile, position: Point) {
       :key="tile.id"
       :container-ref="boardRef"
       class="tile"
-      :initial-x="tile.x"
-      :initial-y="tile.y"
-      :prevent-default="true"
+      :tile-x="tile.x"
+      :tile-y="tile.y"
       :class="{
         selected: selection.selectedIds.value.has(tile.id),
         lifted: isLifted(tile),
@@ -366,7 +365,7 @@ function updateCoords(tile: Tile, position: Point) {
       :style="{
         zIndex: tile.zIndex,
         transitionDelay:
-          phase === 'building' ? i * BUILD_STAGGER_MS + `ms` : 0 + `ms`,
+          phase === 'building' ? i * BUILD_STAGGER_MS + `ms` : '0ms',
       }"
       @click="handleClick($event, tile)"
       @contextmenu.prevent="handleContextMenu($event, tile)"
@@ -555,8 +554,8 @@ h1 {
 
 .board.building .tile {
   transition:
-    left v-bind("slide_ms + `ms`"),
-    top v-bind("slide_ms + `ms`");
+    left v-bind("slideMS + `ms`"),
+    top v-bind("slideMS + `ms`");
   pointer-events: none;
 }
 

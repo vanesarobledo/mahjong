@@ -3,8 +3,8 @@ import { onLongPress, type Position, useDraggable } from "@vueuse/core";
 import { ref, useTemplateRef, watch } from "vue";
 
 const props = defineProps<{
-  initialX: number;
-  initialY: number;
+  tileX: number;
+  tileY: number;
   containerRef: HTMLElement | null;
 }>();
 
@@ -19,7 +19,7 @@ const el = useTemplateRef("el");
 const isLongPressed = ref(false);
 
 const { x, y, position, style } = useDraggable(el, {
-  initialValue: { x: props.initialX, y: props.initialY },
+  initialValue: { x: props.tileX, y: props.tileY },
   containerElement: () => props.containerRef,
   preventDefault: true,
   onStart: () => emit("pick"),
@@ -39,7 +39,7 @@ function captureClick(event: MouseEvent) {
   }
 }
 
-watch([() => props.initialX, () => props.initialY], ([newX, newY]) => {
+watch([() => props.tileX, () => props.tileY], ([newX, newY]) => {
   if (x.value === newX && y.value === newY) {
     return;
   }

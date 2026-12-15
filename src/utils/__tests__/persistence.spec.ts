@@ -10,7 +10,6 @@ import {
 
 import { builtWall } from "@/utils/__tests__/fixture.ts";
 import type { Tile } from "@/types.ts";
-import { Tiles } from "@/data/tiles.ts";
 import { TOTAL_TILES } from "@/constants/rules.ts";
 
 const xOffset = 100;

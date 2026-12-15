@@ -13,7 +13,6 @@ import {
 } from "@/utils/wall.ts";
 import type { useSelection } from "@/composables/useSelection.ts";
 import { bringToFront } from "@/utils/tileActions.ts";
-import { Tiles } from "@/data/tiles.ts";
 import {
   BREAK_MS,
   BUILD_SLIDE_MS,
@@ -228,7 +227,7 @@ export const useWall = (
     }
 
     if (!brk.value) {
-      throw new Error("Break value must not be undefined; build wall first");
+      throw new Error("Break value must not be null; build wall first");
     }
 
     phase.value = "dealing";
@@ -240,7 +239,7 @@ export const useWall = (
     );
 
     // Beat 1: Deal
-    let dealtTiles = [];
+    const dealtTiles: Tile[] = [];
     let lastSeat: Seat | null = null;
     for (const [i, deal] of dealPlan().entries()) {
       const currentTile = liveWallOccupancy[i];
@@ -251,7 +250,7 @@ export const useWall = (
       }
 
       // Per-seat deal
-      if (lastSeat === null || lastSeat !== deal.seat) {
+      if (lastSeat !== deal.seat) {
         lastSeat = deal.seat;
         await wait(DEAL_STEP_MS);
       }
