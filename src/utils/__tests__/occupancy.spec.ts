@@ -70,17 +70,20 @@ function dealtHandFixture(xOffset: number) {
   }
 
   const dealtIds = new Set(dealtTiles.map((s) => s.tile.id));
-  const liveWall = liveWallOccupancy.filter((s) => !dealtIds.has(s.id));
-  const liveIds = new Set(liveWallOccupancy.map((s) => s.id));
-  const deadWall = [...tiles].filter(
-    (t) => !dealtIds.has(t.id) && !liveIds.has(t.id),
+  const liveWallIds = new Set(
+    liveWallOccupancy.filter((s) => !dealtIds.has(s.id)).map((s) => s.id),
+  );
+  const deadWallIds = new Set(
+    [...tiles]
+      .filter((t) => !dealtIds.has(t.id) && !liveWallIds.has(t.id))
+      .map((t) => t.id),
   );
 
   return {
     tiles,
     dealtTiles,
-    liveWall,
-    deadWall,
+    liveWallIds,
+    deadWallIds,
   };
 }
 
@@ -632,6 +635,40 @@ describe("tilesInHand", () => {
       const result = tilesInHand(tiles, seat, xOffset);
 
       expect(result.length).toBe(expected);
+    });
+  });
+
+  describe("excludes other tiles", () => {
+    it("live wall tiles", () => {
+      const seat = "East";
+      const { tiles, liveWallIds } = dealtHandFixture(xOffset);
+
+      const result = tilesInHand(tiles, seat, xOffset).map((t) => t.id);
+
+      expect(result.filter((t) => liveWallIds.has(t))).toEqual([]);
+    });
+
+    it("dead wall tiles", () => {
+      const seat = "East";
+      const { tiles, deadWallIds } = dealtHandFixture(xOffset);
+
+      const result = tilesInHand(tiles, seat, xOffset).map((t) => t.id);
+
+      expect(result.filter((t) => deadWallIds.has(t))).toEqual([]);
+    });
+
+    it("tiles in another hand", () => {
+      const seat = "East";
+      const { tiles } = dealtHandFixture(xOffset);
+
+      const result = tilesInHand(tiles, seat, xOffset).map((t) => t.id);
+      const otherHandTileIds = new Set([
+        ...tilesInHand(tiles, "South", xOffset).map((t) => t.id),
+        tilesInHand(tiles, "North", xOffset).map((t) => t.id),
+        tilesInHand(tiles, "West", xOffset).map((t) => t.id),
+      ]);
+
+      expect(result.filter((t) => otherHandTileIds.has(t))).toEqual([]);
     });
   });
 });
