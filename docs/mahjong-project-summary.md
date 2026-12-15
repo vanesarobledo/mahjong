@@ -19,6 +19,7 @@ Scope is split into two tiers below: **Near-term** (setup/bookkeeping helpers, b
 - **Hand zones & deal** _(implemented)_: four labelled per-seat zones, shown once a wall has been built. The "Deal Hands" button takes the starting hands from the broken wall in the real riichi order (three rounds of 4, one tile each, then East's first draw), so East ends with 14 tiles and the others 13, all face-up and facing their owner. The deal reads the wall **by tile position**, so whatever tile a player has put in a live stack is the tile dealt. Manual drag-to-fill remains fully supported — dealing is a convenience. See decisions 19–23 and `docs/deal-hands-spec.md`.
 - **Swap mode**: a dedicated cheat gesture — click "swap," then click two tiles — exchanges their positions/identities in one step, on top of the free drag-anywhere that already works today.
 - **Seat / round indicators**: labels players manually set/cycle themselves (e.g. click to advance E→S→W→N, or bump the round by hand). No app-driven turn logic drives them.
+- **Save tile positions** _(implemented)_: the table (each tile's position, face, `zIndex` and orientation, plus the wall break, `tableOriginX` and `handsDealt`) is saved to `localStorage` and restored on reload. See decision 25 and `docs/save-tile-positions-spec.md`.
 - **Riichi tracking**: a per-seat "in Riichi" flag plus a running count of riichi sticks in the pot. Players set it themselves, like placing a riichi stick at a physical table. It is never inferred from tile rotation: turning a discard sideways is only a visual marker, and sideways tiles also mark called tiles in melds.
 
 ### Stretch / future scope
@@ -29,7 +30,7 @@ Scope is split into two tiers below: **Near-term** (setup/bookkeeping helpers, b
 ## Tech stack
 
 - **Vue 3** (`<script setup>`, Composition API, TypeScript)
-- **@vueuse/core** — `useDraggable` (used directly as a composable, not the `<UseDraggable>` wrapper component — see below for why), `useEventListener` (window-level listeners for the marquee gesture, auto-cleaned on unmount) and `onLongPress` (touch rotate, decision 24)
+- **@vueuse/core** — `useDraggable` (used directly as a composable, not the `<UseDraggable>` wrapper component — see below for why), `useEventListener` (window-level listeners for the marquee gesture, auto-cleaned on unmount), `onLongPress` (touch rotate, decision 24) and `useLocalStorage` (saved table, decision 25)
 - **Vitest** — unit tests for pure `utils/` functions (wall, break, hand geometry, deal plan, occupancy). Specs live in `src/**/__tests__/*.spec.ts` (excluded from the app tsconfig, type-checked via `tsconfig.vitest.json`). Node environment for now; switch to `jsdom` + `@vue/test-utils` only when a test needs to mount components. Run with `npm test`.
 - Tile art: SVGs from the [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) repo, `Regular` tile set, served from `/img/tiles/`. Tile backs are a solid CSS colour (`Back.svg` is no longer used).
 - Fonts: `@fontsource-variable/playfair-display` (headings, buttons) and `@fontsource-variable/nunito-sans` (body), self-hosted via npm and imported in `src/main.ts`
@@ -62,6 +63,7 @@ src/
     useMarquee.ts             drag-on-empty-board box select (gesture, rect, hit-test, commit)
     useWall.ts                Build the Wall + Deal Hands: phase, dice, break, tableOriginX,
                               the timed build and deal sequences, dora flip
+    useTilePersistence.ts     unused: the hand-written localStorage version (Pass A), kept for reference
   utils/
     geometry.ts               Point/Rect types, rectsIntersect, hasMoved, tileToRect (via orientedRect)
     tileActions.ts            flipTile, rotateTile, bringToFront (per-tile mutations)
@@ -73,7 +75,8 @@ src/
     hand.ts                   handSlotPosition, handZoneRect
     deal.ts                   DealTarget type, dealPlan (draw index → seat + hand index)
     occupancy.ts              tilesInStack, liveWallTiles (position-based wall lookup)
-    __tests__/                Vitest specs: geometry, wall, break, hand, deal, occupancy
+    persistence.ts            SavedTable type, toSaved, serialize, parseSaved, applySaved
+    __tests__/                Vitest specs: geometry, wall, break, hand, deal, occupancy, persistence
   constants/
     rules.ts                  mahjong facts: SEATS, TOTAL_TILES, WALL_SIZE, HAND_SIZE, HAND_SLOTS
     layout.ts                 pixel geometry: tile size, padding, drag threshold, wall/hand spacing,
@@ -204,13 +207,19 @@ src/
 
 22. **Hand geometry and zones** (`hand.ts`, `HandZone.vue`). Each seat has 14 positions (index 13 is the drawn tile, `DRAWN_TILE_GAP` further along), index 0 at the owner's left, centred on the table side `TABLE_HAND_GAP` from its edge. Zones are visual only: `pointer-events: none`, behind the tiles, no stored tile list.
 
-23. **Deal availability lives in `App.vue`.** The `wallBuilt` and `handsDealt` refs gate the Deal button (idle, after a build, not yet dealt). Shuffle and Order clear `wallBuilt`. Hand zones show only while `wallBuilt` is true.
+23. **Deal availability lives in `App.vue`.** `wallBuilt` (computed: `brk !== null`) and the `handsDealt` ref gate the Deal button (idle, after a build, not yet dealt). `useWall` returns `brk` as a raw ref, and Shuffle and Order set it to `null` and `handsDealt` to `false`. Hand zones show while `wallBuilt` is true or a build is running.
 
 24. **Basic touch support: drag and rotate tiles** (`TileDraggable.vue`, `App.vue`). Added so the app can be tested on an iPad. It's a first pass: dragging works but still feels clunky on mobile.
     - **Dragging without panning:** `.tile-wrapper` sets `touch-action: none`, so the browser hands touch gestures to `useDraggable` instead of scrolling or zooming the page ([MDN: touch-action](https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action)). `user-select: none` and `-webkit-touch-callout: none` stop a held finger from selecting text or opening the iOS callout.
     - **Long-press rotates:** VueUse's `onLongPress` on the wrapper emits `longPress`, and `handleLongPress` calls the same rotate as right-click.
     - **One input per pointer type:** `handleContextMenu` ignores `pointerType` `touch` and `pen`, and `handleLongPress` ignores `mouse`. Without this, a long-press could rotate twice, once from `onLongPress` and once from the `contextmenu` the browser fires for a long touch. That this stops the double rotate is observed in testing but not confirmed.
     - **Long-press doesn't also flip:** `onLongPress`'s `onMouseUp` records whether the press was long, and a capture-phase click handler (`@click.capture`) on the wrapper calls `stopImmediatePropagation()` in that case, so the release never reaches `handleClick`. Both listeners sit on the same element (`App.vue`'s `@click` falls through to the wrapper), so `stopPropagation()` wouldn't be enough: `stopImmediatePropagation()` also stops other listeners on that element, and the capture listener runs first ([MDN: Event.stopImmediatePropagation](https://developer.mozilla.org/en-US/docs/Web/API/Event/stopImmediatePropagation)). Verified on an iPad: a long-press rotates without flipping.
+
+25. **The table is saved to `localStorage` at the end of each user action** (`persistence.ts`, `App.vue`).
+    - A `useLocalStorage` ref with a `{ read: parseSaved, write: serialize }` serializer. Each save point (drag end, flip, rotate, Shuffle, Order, and after `buildWall`/`dealHands` resolve) assigns a fresh `toSaved(...)` snapshot. _Why not a deep watcher on `tiles`:_ it would write on every drag `mousemove`.
+    - `parseSaved` checks every field (version, 136 unique ids, types, `brk`, `handsDealt: true` needs a `brk`) and rejects the whole table on any failure, which falls back to the Order layout. A half-restored table could stack tiles or point `brk` at a missing wall.
+    - Restore applies tiles **by id** (shuffle reorders the array) and renormalises `zIndex` to 0–135, setting `frontMostTile` to 136.
+    - Not handled: reloads mid-animation restore the pre-animation table, a narrower window can leave tiles past the right edge (the page scrolls), and other tabs' writes aren't applied live.
 
 ## Known open items / not yet implemented
 

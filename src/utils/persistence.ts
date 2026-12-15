@@ -44,7 +44,7 @@ export function toSaved(
   };
 }
 
-export function serialize(table: SavedTable): string {
+export function serialize(table: SavedTable | null): string {
   return JSON.stringify(table);
 }
 
