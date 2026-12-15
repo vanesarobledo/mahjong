@@ -1,5 +1,5 @@
 import type { Tile } from "@/types.ts";
-import { getTileCentre, type Seat, slotPosition } from "@/utils/wall.ts";
+import { getTileCentre, type Seat, slotPosition, vector } from "@/utils/wall.ts";
 import { type Break, liveWallStacks } from "@/utils/break.ts";
 import { STACK_TOLERANCE } from "@/constants/layout.ts";
 import { handZoneRect } from "@/utils/hand.ts";
@@ -67,6 +67,11 @@ export function tilesInHand(
     ) {
       hand.push(tile);
     }
+  });
+
+  const seatVector = vector(seat);
+  hand.sort((a, b) => {
+    return seatVector.x * (a.x - b.x) + seatVector.y * (a.y - b.y);
   });
 
   return hand;

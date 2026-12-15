@@ -51,7 +51,7 @@ export function seatOrientation(seat: Seat): Orientation {
   }
 }
 
-function vector(seat: Seat): Point {
+export function vector(seat: Seat): Point {
   let x = 0,
     y = 0;
   if (seat === "East") x = -1;
