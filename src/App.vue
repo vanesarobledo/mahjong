@@ -81,12 +81,11 @@ const slide_ms = computed(() => {
   return 0;
 });
 
-const wallBuilt = ref(false);
+const wallBuilt = computed(() => brk.value !== null);
 const handsDealt = ref(false);
 
 function onBuild(): void {
   buildWall();
-  wallBuilt.value = true;
   handsDealt.value = false;
 }
 function onDealHands(): void {
@@ -223,7 +222,6 @@ function orderTiles() {
 
   frontMostTile.value = Tiles.length;
 
-  wallBuilt.value = false;
   brk.value = null;
 }
 
@@ -244,7 +242,6 @@ function shuffleTiles() {
 
   frontMostTile.value = Tiles.length;
 
-  wallBuilt.value = false;
   brk.value = null;
 }
 
