@@ -12,6 +12,7 @@ import {
 import { builtWall } from "@/utils/__tests__/fixture.ts";
 import { dealPlan } from "@/utils/deal.ts";
 import { handSlotPosition, handZoneRect } from "@/utils/hand.ts";
+import { SEATS } from "@/constants/rules.ts";
 
 const xOffset = 30;
 const defaultBreak: Break = { seat: "East", total: 5 };
@@ -657,18 +658,26 @@ describe("tilesInHand", () => {
       expect(result.filter((t) => deadWallIds.has(t))).toEqual([]);
     });
 
-    it("tiles in another hand", () => {
-      const seat = "East";
-      const { tiles } = dealtHandFixture(xOffset);
+    describe("tiles in another hand", () => {
+      it.each<Seat>(SEATS)("%s", (seat) => {
+        const { tiles } = dealtHandFixture(xOffset);
 
-      const result = tilesInHand(tiles, seat, xOffset).map((t) => t.id);
-      const otherHandTileIds = new Set([
-        ...tilesInHand(tiles, "South", xOffset).map((t) => t.id),
-        tilesInHand(tiles, "North", xOffset).map((t) => t.id),
-        tilesInHand(tiles, "West", xOffset).map((t) => t.id),
-      ]);
+        const handTileIds = tilesInHand(tiles, seat, xOffset).map((t) => t.id);
 
-      expect(result.filter((t) => otherHandTileIds.has(t))).toEqual([]);
+        let otherHand: number[] = [];
+        for (const s of SEATS) {
+          if (s === seat) {
+            continue;
+          }
+          otherHand = [
+            ...otherHand,
+            ...tilesInHand(tiles, s, xOffset).map((t) => t.id),
+          ];
+        }
+        const otherHandTileIds = new Set(otherHand);
+
+        expect(handTileIds.filter((t) => otherHandTileIds.has(t))).toEqual([]);
+      });
     });
   });
 });
