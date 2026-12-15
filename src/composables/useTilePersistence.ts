@@ -3,12 +3,11 @@ import {
   parseSaved,
   type SavedTable,
   serialize,
+  STORAGE_KEY,
 } from "@/utils/persistence.ts";
 import type { Tile } from "@/types.ts";
 import type { Break } from "@/utils/break.ts";
 import type { Ref } from "vue";
-
-const LOCAL_STORAGE_KEY = "tilePositions";
 
 export function useTilePersistence(
   tiles: Ref<Tile[]>,
@@ -19,7 +18,7 @@ export function useTilePersistence(
 ) {
   function loadTable(): SavedTable | null {
     try {
-      const rawData = localStorage.getItem(LOCAL_STORAGE_KEY);
+      const rawData = localStorage.getItem(STORAGE_KEY);
       return rawData ? parseSaved(rawData) : null;
     } catch (e) {
       return null;
@@ -28,7 +27,7 @@ export function useTilePersistence(
 
   function saveTable(table: SavedTable): void {
     try {
-      localStorage.setItem(LOCAL_STORAGE_KEY, serialize(table));
+      localStorage.setItem(STORAGE_KEY, serialize(table));
     } catch (e) {
       throw new Error("Saving tile positions failed");
     }
