@@ -26,6 +26,8 @@ import { useMarquee } from "@/composables/useMarquee.ts";
 import { useSelection } from "@/composables/useSelection.ts";
 import { useWall } from "@/composables/useWall.ts";
 import HandZone from "@/components/HandZone.vue";
+import { useTilePersistence } from "@/composables/useTilePersistence.ts";
+import { toSaved } from "@/utils/persistence.ts";
 
 const boardRef = useTemplateRef("board");
 
@@ -67,6 +69,25 @@ const { diceResult, phase, buildWall, dealHands, tableOriginX, brk } = useWall(
   selection,
 );
 
+const wallBuilt = computed(() => brk.value !== null);
+const handsDealt = ref(false);
+
+const { restore, saveTable } = useTilePersistence(
+  tiles,
+  brk,
+  tableOriginX,
+  handsDealt,
+  frontMostTile,
+);
+
+function saveTiles() {
+  saveTable(
+    toSaved(tiles.value, brk.value, tableOriginX.value, handsDealt.value),
+  );
+}
+
+restore();
+
 const isAnimating = computed(() => phase.value !== "idle");
 const slide_ms = computed(() => {
   if (phase.value === "building") {
@@ -81,18 +102,18 @@ const slide_ms = computed(() => {
   return 0;
 });
 
-const wallBuilt = computed(() => brk.value !== null);
-const handsDealt = ref(false);
-
-function onBuild(): void {
-  buildWall();
-  handsDealt.value = false;
+async function onBuild() {
+  await buildWall().then(() => {
+    handsDealt.value = false;
+    saveTiles();
+  });
 }
-function onDealHands(): void {
-  dealHands();
-  handsDealt.value = true;
-
-  selection.reset();
+async function onDealHands() {
+  await dealHands().then(() => {
+    handsDealt.value = true;
+    selection.reset();
+    saveTiles();
+  });
 }
 
 function getInitializedPosition(index: number) {
@@ -121,6 +142,8 @@ function handleClick(e: MouseEvent, tile: Tile) {
   }
 
   flipTile(tile);
+
+  saveTiles();
 }
 
 function handleContextMenu(event: PointerEvent, tile: Tile) {
@@ -129,6 +152,8 @@ function handleContextMenu(event: PointerEvent, tile: Tile) {
   }
 
   rotateTile(tile);
+
+  saveTiles();
 }
 
 function handleLongPress(event: PointerEvent, tile: Tile) {
@@ -208,6 +233,8 @@ function handleOnEnd(e: MouseEvent, tile: Tile) {
   if (!e.shiftKey && !selection.isInGroup(tile.id)) {
     selection.reset();
   }
+
+  saveTiles();
 }
 
 function orderTiles() {
@@ -221,8 +248,8 @@ function orderTiles() {
   });
 
   frontMostTile.value = Tiles.length;
-
   brk.value = null;
+  saveTiles();
 }
 
 function shuffleTiles() {
@@ -241,8 +268,8 @@ function shuffleTiles() {
   });
 
   frontMostTile.value = Tiles.length;
-
   brk.value = null;
+  saveTiles();
 }
 
 function updateCoords(tile: Tile, position: Point) {
