@@ -109,7 +109,7 @@ An empty zone is a no-op for that seat.
 
 Each phase: write the listed tests first (red), then the code (green), then refactor.
 
-### Phase 1 — Tile order (`src/data/tiles.ts`)
+### Phase 1 — Tile order (`src/data/tiles.ts`) ✅ done (by AI, mechanical data edit)
 
 Reorder the dragon entries (decision 6). No tests here: Phase 3's "Honours and red fives" case covers the order through `sortPlan`.
 
