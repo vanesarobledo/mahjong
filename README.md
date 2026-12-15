@@ -39,7 +39,7 @@ Right now, the app is a little more than a sandbox to simulate playing Mahjong a
 - [x] Multi-select and group drag
 - [x] Build the wall and dead wall automatically
 - [x] Hand zones, with optional auto-deal
-- [x] Save file positions in local storage
+- [x] Save tile positions in local storage
 - [ ] Sound effects
 - [ ] Settings for motion, sound, and tile-size
 - [ ] Auto-sorting hands
