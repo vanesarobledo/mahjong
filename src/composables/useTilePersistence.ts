@@ -18,13 +18,20 @@ export function useTilePersistence(
   frontMostTile: Ref<number>,
 ) {
   function loadTable(): SavedTable | null {
-    const rawData = localStorage.getItem(LOCAL_STORAGE_KEY);
-
-    return rawData ? parseSaved(rawData) : null;
+    try {
+      const rawData = localStorage.getItem(LOCAL_STORAGE_KEY);
+      return rawData ? parseSaved(rawData) : null;
+    } catch (e) {
+      return null;
+    }
   }
 
   function saveTable(table: SavedTable): void {
-    localStorage.setItem(LOCAL_STORAGE_KEY, serialize(table));
+    try {
+      localStorage.setItem(LOCAL_STORAGE_KEY, serialize(table));
+    } catch (e) {
+      throw new Error("Saving tile positions failed");
+    }
   }
 
   function restore() {
