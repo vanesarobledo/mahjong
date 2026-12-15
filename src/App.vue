@@ -385,10 +385,26 @@ function updateCoords(tile: Tile, position: Point) {
         <div class="face back"></div>
       </div>
     </TileDraggable>
-    <HandZone seat="East" :xOffset="tableOriginX" v-show="wallBuilt || phase === 'building'" />
-    <HandZone seat="South" :xOffset="tableOriginX" v-show="wallBuilt || phase === 'building'" />
-    <HandZone seat="West" :xOffset="tableOriginX" v-show="wallBuilt || phase === 'building'" />
-    <HandZone seat="North" :xOffset="tableOriginX" v-show="wallBuilt || phase === 'building'" />
+    <HandZone
+      seat="East"
+      :xOffset="tableOriginX"
+      v-show="wallBuilt || phase === 'building'"
+    />
+    <HandZone
+      seat="South"
+      :xOffset="tableOriginX"
+      v-show="wallBuilt || phase === 'building'"
+    />
+    <HandZone
+      seat="West"
+      :xOffset="tableOriginX"
+      v-show="wallBuilt || phase === 'building'"
+    />
+    <HandZone
+      seat="North"
+      :xOffset="tableOriginX"
+      v-show="wallBuilt || phase === 'building'"
+    />
   </div>
 </template>
 
