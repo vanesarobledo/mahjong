@@ -17,15 +17,45 @@ Scope is split into two tiers below: **Near-term** (setup/bookkeeping helpers, b
 - **Multi-select & group drag** _(implemented; manual verification pending)_: shift+click toggles a tile in the selection, and dragging on empty board draws a marquee that selects every tile it touches. Dragging any tile in a multi-tile selection moves the whole group. This is a convenience for moving several tiles at once (e.g. hand-dealing). It never restricts where tiles can go. See decisions 8–12; the build log is `docs/multi-select-drag-plan.md`.
 - **Wall / dead-wall auto-build** _(implemented)_: the "Build the Wall" button shuffles all 136 tiles into a physically-accurate 4-wall square (17 stacked pairs per seat), rolls dice, and breaks the wall realistically: the dice total picks the wall and break point, the 7 stacks right of the break become the 14-tile dead wall (separated from the live wall at both ends), and the first dora indicator is flipped. It plays as three animated beats (build → roll → break) with a reduced-motion fallback, and the dice result stays in the toolbar. Wall positions use a **slot model**: fixed slot geometry, with tile positions as the only source of truth for which tile is where, so it stays correct when players cheat. See decisions 13–17 and `docs/build-the-wall-spec.md`.
 - **Hand zones & deal** _(implemented)_: four labelled per-seat zones, shown once a wall has been built. The "Deal Hands" button takes the starting hands from the broken wall in the real riichi order (three rounds of 4, one tile each, then East's first draw), so East ends with 14 tiles and the others 13, all face-up and facing their owner. The deal reads the wall **by tile position**, so whatever tile a player has put in a live stack is the tile dealt. Manual drag-to-fill remains fully supported — dealing is a convenience. See decisions 19–23 and `docs/deal-hands-spec.md`.
-- **Swap mode**: a dedicated cheat gesture — click "swap," then click two tiles — exchanges their positions/identities in one step, on top of the free drag-anywhere that already works today.
-- **Seat / round indicators**: labels players manually set/cycle themselves (e.g. click to advance E→S→W→N, or bump the round by hand). No app-driven turn logic drives them.
 - **Save tile positions** _(implemented)_: the table (each tile's position, face, `zIndex` and orientation, plus the wall break, `tableOriginX` and `handsDealt`) is saved to `localStorage` and restored on reload. See decision 25 and `docs/save-tile-positions-spec.md`.
-- **Riichi tracking**: a per-seat "in Riichi" flag plus a running count of riichi sticks in the pot. Players set it themselves, like placing a riichi stick at a physical table. It is never inferred from tile rotation: turning a discard sideways is only a visual marker, and sideways tiles also mark called tiles in melds.
+
+Planned, in rough order. Each item's details are settled in its own spec.
+
+1. **Sound effects**: short sounds for drag-drop (one sound per drop, even for a group), flip (the dora flip reuses it), rotate, and each tile dealt. A dice sound with the build's roll is a maybe. Sounds are recorded from real tiles, with several variations per sound, picked at random without repeating the last one, so repeated actions don't sound the same. Mute is part of this feature, not a later addition (see Settings).
+   - The build's sound is undecided. One continuous shuffling clip for the whole build was explored on a throwaway branch and discarded: it didn't sound right, and one clip ties the animation length to the clip. At `BUILD_STAGGER_MS` (3ms), a click per tile would be 136 clicks in about 400ms, so the build likely needs a click per few tiles, tuned by ear.
+2. **Settings**: a small set of player preferences, saved under their own `localStorage` key, separate from the table save, so a rejected table save never resets them.
+   - **Motion**: a checkbox that follows the OS `prefers-reduced-motion` setting until the player changes it, then keeps the player's choice.
+   - **Sound**: on/off.
+   - **Tile size**: added with configurable tile sizes (item 9).
+3. **Auto-sort hands**: sorts the tiles in a hand zone into tile order. Like the deal, it reads the hand by tile position (a `tilesInHand` lookup alongside `tilesInStack`), so it works on whatever tiles a player has put there. Players can still rearrange by hand afterwards. This is also the first step toward seat ownership from position. How it's triggered (selection, a button, where the button lives) is left to the spec.
+4. **Group rotate and group flip**: extends multi-select. Right-click (or long-press) on a tile in a multi-tile selection acts on the whole group, the same rule as group drag. Each tile rotates in place. A group with mixed faces all goes face-up if any tile is face-down, otherwise all goes face-down, so a group never stays mixed. Useful for revealing a hand in one gesture.
+5. **Reference panel**: quick-lookup tables for play. The yaku table image ships first: `Yakus-v1.6-en.jpg` from Wikimedia Commons, by axellegeyre.com / zessx, CC BY-SA 4.0, credited in the README. Later tables are built with the FluffyStuff tiles: kanji numbers ↔ digits, wind kanji ↔ direction, dora indicator order, and han/fu → points. The panel is reference only: it never reads the table or judges a hand. Judging hands is the scoring engine in Stretch.
+6. **Swap mode**: a dedicated cheat gesture — click "swap," then click two tiles — exchanges their positions/identities in one step, on top of the free drag-anywhere that already works today.
+7. **Seat / round indicators**: labels players manually set/cycle themselves (e.g. click to advance E→S→W→N, or bump the round by hand). No app-driven turn logic drives them.
+8. **Riichi tracking**: a per-seat "in Riichi" flag plus a running count of riichi sticks in the pot. Players set it themselves, like placing a riichi stick at a physical table. It is never inferred from tile rotation: turning a discard sideways is only a visual marker, and sideways tiles also mark called tiles in melds.
+9. **Configurable tile sizes**: a few preset sizes chosen in Settings. Layout constants already sit in one tile-size block in `constants/layout.ts`, ready to become `layoutFor(size)`. Property tests cover the sizes between presets, so a slider stays possible later without a redesign.
+10. **Tablet support**: multi-select and group drag on touch (long-press is already rotate and there's no shift key, so the gesture is left to the spec), and smoother dragging. Phones are in Stretch.
 
 ### Stretch / future scope
 
 - **Scoring via a "win" button**: a player declares a win and submits their hand; the app returns either a score or "not a valid winning hand." Tsumo vs. Ron stays player-tracked, not app-tracked. This is honestly a full rules engine (hand-shape/yaku detection) and a much bigger undertaking than everything else in this doc — it's optional and never required to finish a game.
 - **Command-pattern-style pluggable rule toggles**: a grander long-term idea where every rule (legal draws, riichi legality, yaku validation, etc.) is implemented as an independently toggleable unit, so enforcement can be turned on or off per rule. Documented here as aspirational direction only — not something current architecture decisions are being made around yet.
+- **Dice roll**: a "Roll dice" action anyone can use at any time (e.g. picking the dealer and seats), and the same dice Build the Wall rolls, so the app has one set of dice. The dice show as 2D faces with a short roll animation. A player can click a die to set its face, the dice version of "every tile is freely movable" (e.g. to build a wall toward a chosen break). Rolls get a recorded sound of real dice, with the same variation rule as tile sounds. Comes after seat/round indicators, since picking a dealer needs seats.
+- **Tutorial**: a hand-written, beginner-friendly walkthrough of setting up a hand (building the wall, breaking it, dealing), to teach more people to play. It teaches the conventions below.
+- **Phone support**: beyond tablet support, phones need configurable tile sizes and a rethought layout, since the board's minimum width (`MIN_BOARD_WIDTH`) is wider than a phone screen.
+
+## Conventions
+
+The table conventions the app follows, from Christopher Yee, _A Guide for Learning and Playing Japanese Mahjong — Setup & Gameplay Reference_ (CC BY-NC-SA 4.0). Details and page references are in `docs/build-the-wall-spec.md` ("Rules being modelled") and `docs/deal-hands-spec.md`.
+
+- **Dealer:** East is always the dealer, seated at the bottom, until seat tracking exists.
+- **Stack numbering:** stacks are numbered 1–17 from each wall's right end, as its owner sees it.
+- **Break wall:** the dice total counts seats counterclockwise from the dealer, starting at 1. The break is on the left side of stack _total_ on that wall.
+- **Dead wall:** the 7 stacks to the right of the break, wrapping into the next wall when the total is under 7. The dora indicator is the top tile of dead-wall stack 3.
+- **Live wall:** drawn clockwise from the break, top tile before bottom tile.
+- **Deal:** three rounds of 4 tiles each (E, S, W, N), then one tile each, then East's first draw. Many tables use a shortcut where East takes two tiles at once (the "jump"). It gives every seat the same tiles, so the app deliberately animates the long form.
+- **Dealt tiles are face-up** in all four hands, since everyone shares one screen.
+- **Red fives:** one red five per suit.
 
 ## Tech stack
 
@@ -225,6 +255,6 @@ src/
 
 - **Snap-to-grid**: not natively supported by `useDraggable` (confirmed via docs — no `grid`/`snap` option exists). Plan is to implement manually via the `onEnd` callback, snapping to wall slots (`slotPosition`) and hand slots (`handSlotPosition`) via a bounds check, leaving discards and calls freely draggable. The position-based occupancy lookup it would need now exists (decision 19).
 - **Wall follow-ups**: "draw next tile", rinshan draws, kan dora flips, seat rotation (the dealer is always East, at the bottom). `liveWallTiles` is built so "draw next tile" can reuse it. A `useWall` test (jsdom + fake timers) for "after a build, exactly one tile is face-up" or for the deal's final state is not written; both are verified manually.
-- **Hand follow-ups**: auto-sorting dealt hands, meld/called-tile areas, the discard area, and seat ownership derived from position ("which hand zone is this tile in").
+- **Hand follow-ups**: meld/called-tile areas, the discard area, and seat ownership derived from position ("which hand zone is this tile in").
 - **Seat/round indicators, riichi flag+pool, swap mode**: none implemented yet — see Near-term scope above for what each should do. Swap must exchange `zIndex` (decision 19).
-- **Touch support**: tile drag and long-press rotate work on touch (decision 24), though dragging is still clunky on mobile. Still missing: marquee and selection are mouse-event based (`mousedown`/`mousemove`/`mouseup`, `shiftKey`), so there's no multi-select or group drag on touch. Mobile isn't on the roadmap yet.
+- **Touch support**: tile drag and long-press rotate work on touch (decision 24), though dragging is still clunky on mobile. Still missing: marquee and selection are mouse-event based (`mousedown`/`mousemove`/`mouseup`, `shiftKey`), so there's no multi-select or group drag on touch. Tablet support is planned in Near-term (item 10), and phone support is in Stretch.
