@@ -57,11 +57,11 @@ Implementation is test-first and Socratic, like the other specs: this spec gives
    | Order                  | end of `orderTiles`                             |
    | Build                  | after `buildWall()` **resolves** (it's `async`) |
    | Deal                   | after `dealHands()` **resolves** (it's `async`) |
-
    - **(decided) `onBuild` and `onDealHands` become `async` and `await` their call**, then save. Without the `await`, the save would run before the animation starts.
    - `handsDealt` is set in `onDealHands`. Setting it before or after the `await` makes no visible difference, because Deal Hands is disabled while `phase !== "idle"` either way.
    - `handleClick` returns early for shift-click (selection toggle) and for the end of a drag. Neither changes a saved field, so only the `flipTile` branch saves. A drag is already saved by `handleOnEnd`.
    - _Alternative:_ a debounced deep watcher (e.g. VueUse `watchDebounced`) needs no list of save points, so a new action can't forget to save. It goes against decision 3, and the list above is short.
+
 7. **(decided) Normalise `zIndex` on restore, and compute `frontMostTile` from it.** Saved `zIndex` values grow with every pick, so after a restore they're reassigned to **0–135** in their saved order (lowest saved → 0, highest → 135), and `frontMostTile` becomes `136`. This matches what Shuffle and Order do (`bug-fixes-spec.md` → item 2). Only the relative order matters: stacking on screen and the deal's "highest `zIndex` is the top tile" (`deal-hands-spec.md` → decision 4) both survive. A computed `frontMostTile` can't disagree with the tiles it comes from, which a saved one could.
 8. **(decided) Save `handsDealt`; compute `wallBuilt` from `brk`.** Without them, Deal Hands stays disabled after a reload even with `brk` restored, and the hand zones are hidden.
    - **(decided) Shuffle and Order set `brk` back to `null`.** A shuffled table has no wall, so a leftover `brk` would describe stacks that aren't there.
@@ -84,7 +84,10 @@ Implementation is test-first and Socratic, like the other specs: this spec gives
 export const STORAGE_KEY = "mahjong:table";
 export const SAVE_VERSION = 1;
 
-export type SavedTile = Pick<Tile, "id" | "x" | "y" | "isFaceUp" | "zIndex" | "orientation">;
+export type SavedTile = Pick<
+  Tile,
+  "id" | "x" | "y" | "isFaceUp" | "zIndex" | "orientation"
+>;
 
 export type SavedTable = {
   version: typeof SAVE_VERSION;

@@ -4,8 +4,8 @@ A running list of the bugs the project owner has chosen to fix. It isn't a full 
 
 Same format as the feature specs: symptom, cause, fix direction, signatures, and test cases, but no implementations. Write the tests first.
 
-| #   | Bug                                          | Status | Must land before   |
-| --- | -------------------------------------------- | ------ | ------------------ |
+| #   | Bug                                          | Status     | Must land before   |
+| --- | -------------------------------------------- | ---------- | ------------------ |
 | 1   | Wall x-offset isn't kept after the build     | Fixed (#6) | Deal spec, Phase 5 |
 | 2   | Build leaves z-indices outside 0–135 (chore) | Fixed (#6) | —                  |
 
