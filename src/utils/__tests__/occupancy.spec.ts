@@ -555,4 +555,43 @@ describe("tilesInHand", () => {
 
     expect(result.length).toBe(expected);
   });
+
+  describe("result follows hand index 0 → 13 for every seat", () => {
+    it.each<{
+      seat: Seat;
+      axis: "x" | "y";
+      order: 1 | -1;
+    }>([
+      {
+        seat: "East",
+        axis: "x",
+        order: 1,
+      },
+      {
+        seat: "South",
+        axis: "y",
+        order: -1,
+      },
+      {
+        seat: "West",
+        axis: "x",
+        order: -1,
+      },
+      {
+        seat: "North",
+        axis: "y",
+        order: 1,
+      },
+    ])("$seat", ({ seat, axis, order }) => {
+      const { tiles, dealtTiles } = dealtHandFixture(xOffset);
+      const expected = dealtTiles
+        .filter((s) => s.seat === seat)
+        .sort((a, b) => order * (b.tile[axis] - a.tile[axis]) )
+        .map((s) => s.tile.id);
+
+      const result = tilesInHand(tiles, seat, xOffset).map((t) => t.id);
+
+      expect(expected).toEqual(result);
+    });
+  });
 });
