@@ -19,7 +19,7 @@ export function useTilePersistence(
   function loadTable(): SavedTable | null {
     try {
       const rawData = localStorage.getItem(STORAGE_KEY);
-      return rawData ? parseSaved(rawData) : null;
+      return parseSaved(rawData);
     } catch (e) {
       return null;
     }

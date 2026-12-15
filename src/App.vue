@@ -103,17 +103,15 @@ const slide_ms = computed(() => {
 });
 
 async function onBuild() {
-  await buildWall().then(() => {
-    handsDealt.value = false;
-    saveTiles();
-  });
+  await buildWall()
+  handsDealt.value = false;
+  saveTiles();
 }
 async function onDealHands() {
-  await dealHands().then(() => {
-    handsDealt.value = true;
-    selection.reset();
-    saveTiles();
-  });
+  await dealHands();
+  handsDealt.value = true;
+  selection.reset();
+  saveTiles();
 }
 
 function getInitializedPosition(index: number) {
