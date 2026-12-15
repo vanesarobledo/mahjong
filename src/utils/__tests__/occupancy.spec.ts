@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { liveWallTiles, tilesInHand, tilesInStack } from "@/utils/occupancy.ts";
 import type { Tile } from "@/types.ts";
 import { type Break, deadWallStacks, liveWallStacks } from "@/utils/break.ts";
-import { type Layer, type Orientation, type Seat, type Slot, tileInSlot } from "@/utils/wall.ts";
+import {
+  type Layer,
+  type Orientation,
+  type Seat,
+  type Slot,
+  tileInSlot,
+} from "@/utils/wall.ts";
 import {
   STACK_TOLERANCE,
   TABLE_SIZE,
@@ -689,14 +695,14 @@ describe("tilesInHand", () => {
     }
     return {
       tiles,
-      expected
+      expected,
     };
   }
 
   describe("ignores tile orientation and isFaceUp", () => {
     it.each<{
-      seat: Seat,
-      orientation: Orientation,
+      seat: Seat;
+      orientation: Orientation;
     }>([
       {
         seat: "East",
@@ -714,11 +720,48 @@ describe("tilesInHand", () => {
         seat: "West",
         orientation: 0,
       },
-    ])("$seat", ({seat, orientation}) => {
+    ])("$seat", ({ seat, orientation }) => {
       const { tiles, expected } = handTileFixture(seat);
 
       expected.tile.orientation = orientation;
       expected.tile.isFaceUp = false;
+
+      const result = tilesInHand(tiles, seat, xOffset);
+
+      expect(result).toContain(expected.tile);
+    });
+  });
+
+  describe("returns a tile between two hand slots", () => {
+    it.each<{
+      seat: Seat;
+      axis: "x" | "y";
+      offset: number;
+    }>([
+      {
+        seat: "East",
+        axis: "x",
+        offset: TILE_WIDTH,
+      },
+      {
+        seat: "South",
+        axis: "y",
+        offset: -TILE_HEIGHT,
+      },
+      {
+        seat: "West",
+        axis: "x",
+        offset: -TILE_WIDTH,
+      },
+      {
+        seat: "North",
+        axis: "y",
+        offset: TILE_HEIGHT,
+      },
+    ])("$seat", ({ seat, axis, offset }) => {
+      const { tiles, expected } = handTileFixture(seat);
+
+      expected.tile[axis] += offset;
 
       const result = tilesInHand(tiles, seat, xOffset);
 
