@@ -8,7 +8,7 @@ Implementation is test-first and Socratic, like the other specs: this spec gives
 
 > **Status: approved.** Every design decision has been confirmed by the project owner.
 >
-> **Progress:** Phases 1–2 done. Phase 4's checklist passed after Phase 2, and runs again after Phase 3. Phase 3 not started.
+> **Progress:** All phases done. Phase 4's checklist passed after Phase 2 and again after Phase 3.
 
 ---
 
@@ -67,10 +67,11 @@ Implementation is test-first and Socratic, like the other specs: this spec gives
 8. **(decided) Save `handsDealt`; compute `wallBuilt` from `brk`.** Without them, Deal Hands stays disabled after a reload even with `brk` restored, and the hand zones are hidden.
    - **(decided) Shuffle and Order set `brk` back to `null` and `handsDealt` back to `false`.** A shuffled table has no wall, so a leftover `brk` would describe stacks that aren't there. If `handsDealt` stayed `true`, the save would write `handsDealt: true` with `brk: null`, which `parseSaved` rejects, so the reload would fall back to the Order layout.
    - **(decided) `wallBuilt` becomes `computed(() => brk.value !== null)`** and is no longer saved or set by hand. Once Shuffle and Order clear `brk`, the two always mean the same thing, and a computed value can't get out of sync the way two separate refs could. `onBuild`, `shuffleTiles` and `orderTiles` stop setting `wallBuilt`.
-   - _Timing change:_ `buildWall` sets `brk` at Beat 2 (rolling), so on a first build the hand zones appear when the dice roll, not when the build starts. On a rebuild, the previous `brk` keeps the zones visible throughout.
+   - _Timing:_ `buildWall` sets `brk` at Beat 2 (rolling), so the zones' `v-show` is `wallBuilt || phase === 'building'`, which shows them from the start of a first build.
    - `handsDealt` can't be computed from saved data, so it's saved. `handsDealt: true` with `brk: null` can't happen (Shuffle and Order clear both), so `parseSaved` rejects it (decision 9).
 9. **(decided) Reject partly valid data entirely.** Any failed check sends the whole table to the Order Tiles fallback. A half-restored table could have tiles stacked on each other, or a `brk` pointing at a wall that isn't there, which is worse than starting fresh.
-10. **(decided) A `useTilePersistence` composable** handles storage and restore, like `useWall` and `useSelection`. Serialising, parsing and checking stay in pure functions in `src/utils/persistence.ts`, so both passes share them and Vitest can test them in Node. Pass B's `useLocalStorage` goes inside the same composable, so `App.vue` doesn't change between passes.
+10. **(decided) A `useTilePersistence` composable** handles storage and restore, like `useWall` and `useSelection`. Serialising, parsing and checking stay in pure functions in `src/utils/persistence.ts`, so both passes share them and Vitest can test them in Node.
+    - _As built:_ Pass B's `useLocalStorage` ref and `restoreTiles` live in `App.vue`. `useTilePersistence.ts` is no longer imported and is kept as the Pass A reference.
 11. **(decided, leaning) `useWall` returns `brk` and `tableOriginX` as raw refs.** It's the least code, and Shuffle/Order need to clear `brk` from `App.vue` anyway (decision 8).
     - _Risk:_ any caller can now set `brk` to anything, and `useWall` stops being the only thing that changes it. Inside `useWall`, functions like `dealHands` assume `brk` and the tile positions match. The restore path is the only new writer, and it only writes a `brk` that `parseSaved` has checked.
     - _Alternative:_ `snapshot()` / `restore(saved)` / `clearBreak()` functions on `useWall`'s return value. Switch if a third caller starts writing these refs.
@@ -179,12 +180,13 @@ saveTable(table: SavedTable): void        // serialize → setItem, catches erro
 - Restore `frontMostTile` and `handsDealt` (decisions 7, 8).
 - These functions touch `localStorage`, so they're checked by hand (Phase 4), not by Vitest.
 
-### Phase 3 — Pass B: switch to `useLocalStorage`
+### Phase 3 — Pass B: switch to `useLocalStorage` ✅
 
 - Replace `loadTable` / `saveTable` with a `useLocalStorage<SavedTable | null>(STORAGE_KEY, null, { serializer: { read: parseSaved, write: serialize } })` ref (check the exact `serializer` signature in the docs).
 - Save points assign a **fresh snapshot** to the ref (`saved.value = toSaved(...)`). Don't point the ref at `tiles` itself. That would bring back the deep watcher decision 3 rules out, because the storage ref would be written on every change to a tile.
 - Phase 1's functions and tests stay the same. If they had to change, the boundary between "what we store" and "how we store it" was in the wrong place.
 - `serialize` has to handle `null` if the ref can be `null`. Decide what writing `null` means: remove the key, or store `"null"`.
+- _As built:_ `useStorage` deletes the key when the value is `null` and never calls `write`.
 
 ### Phase 4 — Manual acceptance (browser)
 
