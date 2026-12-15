@@ -9,6 +9,8 @@ import type { Tile } from "@/types.ts";
 import type { Break } from "@/utils/break.ts";
 import type { Ref } from "vue";
 
+// Phase 2, Pass A of save-tile-positions-spec.md
+// Used for learning purposes & replaced with useLocalStorage from vueuse
 export function useTilePersistence(
   tiles: Ref<Tile[]>,
   brk: Ref<Break | null>,

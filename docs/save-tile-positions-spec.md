@@ -190,20 +190,20 @@ saveTable(table: SavedTable): void        // serialize → setItem, catches erro
 
 Run these after Phase 2, then again after Phase 3.
 
-- [ ] Drag a tile, reload: it's where you left it.
-- [ ] Flip a tile and rotate another, reload: both kept.
-- [ ] Rotate a tile with a long press (touch, or touch emulation in DevTools), reload: the rotation is kept.
-- [ ] Group-drag a selection, reload: every tile in the group kept.
-- [ ] Build the wall, reload, then Deal: the deal works and finds the whole live wall.
-- [ ] Deal, reload: the hands are where they were, and Deal Hands is disabled.
-- [ ] Build, Shuffle, reload: Deal Hands is disabled and the hand zones are hidden.
-- [ ] Build, Deal, Shuffle, reload: the shuffled layout is kept (not the Order layout). Repeat with Order in place of Shuffle.
-- [ ] After a reload, pick up a tile in a stack: it comes to the front (decision 7).
-- [ ] Shuffle, reload; Order, reload: each layout is kept.
-- [ ] Reload during a build: you get the table from before the build, and nothing errors.
-- [ ] In DevTools → Application → Local Storage, change the value to `garbage`, reload: Order layout, no error in the console.
-- [ ] Delete the key, reload: Order layout.
-- [ ] Narrow the window below where the wall was built, reload: tiles past the right edge can be reached by scrolling horizontally (decision 5).
+- [x] Drag a tile, reload: it's where you left it.
+- [x] Flip a tile and rotate another, reload: both kept.
+- [x] Rotate a tile with a long press (touch, or touch emulation in DevTools), reload: the rotation is kept.
+- [x] Group-drag a selection, reload: every tile in the group kept.
+- [x] Build the wall, reload, then Deal: the deal works and finds the whole live wall.
+- [x] Deal, reload: the hands are where they were, and Deal Hands is disabled.
+- [x] Build, Shuffle, reload: Deal Hands is disabled and the hand zones are hidden.
+- [x] Build, Deal, Shuffle, reload: the shuffled layout is kept (not the Order layout). Repeat with Order in place of Shuffle.
+- [x] After a reload, pick up a tile in a stack: it comes to the front (decision 7).
+- [x] Shuffle, reload; Order, reload: each layout is kept.
+- [x] Reload during a build: you get the table from before the build, and nothing errors.
+- [x] In DevTools → Application → Local Storage, change the value to `garbage`, reload: Order layout, no error in the console.
+- [x] Delete the key, reload: Order layout.
+- [x] Narrow the window below where the wall was built, reload: tiles past the right edge can be reached by scrolling horizontally (decision 5).
 
 ---
 
