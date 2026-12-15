@@ -17,12 +17,13 @@ export function useTilePersistence(
   frontMostTile: Ref<number>,
 ) {
   function loadTable(): SavedTable | null {
+    let rawData = null;
     try {
-      const rawData = localStorage.getItem(STORAGE_KEY);
-      return parseSaved(rawData);
+      rawData = localStorage.getItem(STORAGE_KEY);
     } catch (e) {
-      return null;
+      console.error("Loading table failed");
     }
+    return parseSaved(rawData);
   }
 
   function saveTable(table: SavedTable): void {
