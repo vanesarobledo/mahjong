@@ -1,6 +1,7 @@
 import type { Tile } from "@/types.ts";
 import type { Break } from "@/utils/break.ts";
-import { Tiles } from "@/data/tiles.ts";
+import type { Seat } from "@/utils/wall.ts";
+import { SEATS, TOTAL_TILES } from "@/constants/rules.ts";
 
 export const STORAGE_KEY = "mahjong:table";
 export const SAVE_VERSION = 1;
@@ -70,33 +71,35 @@ function isTile(tile: unknown): tile is SavedTile {
     typeof tile === "object" &&
     tile !== null &&
     "id" in tile &&
-    typeof (tile as Tile).id === "number" &&
-    Number.isInteger((tile as Tile).id) &&
+    Number.isInteger(tile.id) &&
     "x" in tile &&
-    typeof (tile as Tile).x === "number" &&
     "y" in tile &&
-    typeof (tile as Tile).y === "number" &&
     "zIndex" in tile &&
-    typeof (tile as Tile).zIndex === "number" &&
     "isFaceUp" in tile &&
+    typeof tile.isFaceUp === "boolean" &&
     Number.isFinite(tile.x) &&
     Number.isFinite(tile.y) &&
     Number.isFinite(tile.zIndex) &&
-    typeof (tile as Tile).isFaceUp === "boolean" &&
     "orientation" in tile &&
-    typeof (tile as Tile).orientation === "number" &&
+    typeof tile.orientation === "number" &&
     (tile.orientation === 0 ||
-      (tile as Tile).orientation === 90 ||
-      (tile as Tile).orientation === 180 ||
-      (tile as Tile).orientation === 270)
+      tile.orientation === 90 ||
+      tile.orientation === 180 ||
+      tile.orientation === 270)
+  );
+}
+
+function isSeat(value: unknown): value is Seat {
+  return (
+    typeof value === "string" && (SEATS as readonly string[]).includes(value)
   );
 }
 
 function isValidTileIds(tileIds: Array<number>) {
   return !(
-    new Set(tileIds).size !== Tiles.length ||
+    new Set(tileIds).size !== TOTAL_TILES ||
     Math.min(...tileIds) !== 0 ||
-    Math.max(...tileIds) !== 135
+    Math.max(...tileIds) !== TOTAL_TILES - 1
   );
 }
 
@@ -118,15 +121,12 @@ function isValidBreak(brk: object | null): boolean {
   return (
     typeof brk === "object" &&
     "total" in brk &&
-    typeof (brk as Break).total === "number" &&
-    Number.isInteger((brk as Break).total) &&
-    (brk as Break).total >= 2 &&
-    (brk as Break).total <= 12 &&
+    typeof brk.total === "number" &&
+    Number.isInteger(brk.total) &&
+    brk.total >= 2 &&
+    brk.total <= 12 &&
     "seat" in brk &&
-    ((brk as Break).seat === "East" ||
-      (brk as Break).seat === "South" ||
-      (brk as Break).seat === "North" ||
-      (brk as Break).seat === "West")
+    isSeat(brk.seat)
   );
 }
 
@@ -139,17 +139,17 @@ function isValidSavedTable(parsed: object): boolean {
     return false;
   }
 
-  if (parsed.tiles.length !== Tiles.length) {
+  if (parsed.tiles.length !== TOTAL_TILES) {
+    return false;
+  }
+
+  if (!isValidTileset(parsed.tiles)) {
     return false;
   }
 
   const tileIds = parsed.tiles.map((t) => t.id);
 
   if (!isValidTileIds(tileIds)) {
-    return false;
-  }
-
-  if (!isValidTileset(parsed.tiles)) {
     return false;
   }
 
@@ -177,7 +177,7 @@ export function parseSaved(raw: string | null): SavedTable | null {
     }
 
     return parsed;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -198,11 +198,9 @@ export function applySaved(tiles: Tile[], saved: SavedTile[]): number {
 
   // Normalize zIndex to 0-135
   const sortedTiles = [...tiles].sort((a, b) => a.zIndex - b.zIndex);
-  let zIndex = 0;
-  for (const [_i, tile] of sortedTiles.entries()) {
-    tile.zIndex = zIndex;
-    zIndex++;
+  for (const [i, tile] of sortedTiles.entries()) {
+    tile.zIndex = i;
   }
 
-  return zIndex;
+  return sortedTiles.length;
 }

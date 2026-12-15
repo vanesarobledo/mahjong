@@ -16,7 +16,7 @@ code was refactored: state and logic moved out of `App.vue` into composables
 `utils/tileActions.ts`, `utils/shuffle.ts`, `constants.ts`). The steps below keep
 their original reasoning, with **"As built"** notes wherever the shipped code
 differs from what the step originally described (names, file locations, or a
-changed decision). The manual verification checklist has **not** been run yet.
+changed decision). The manual verification checklist has been run and passes on desktop.
 
 The settled architecture is recorded in `mahjong-project-summary.md` (Source
 layout, and Key architectural decisions 7–12). That doc is the long-term
@@ -589,22 +589,22 @@ Use `outline` (with `outline-offset`), not `box-shadow` — it won't interact wi
 
 ## Verification checklist
 
-- [ ] After step 1 alone: dragging a single tile updates `tiles[i].x/y` in
+- [x] After step 1 alone: dragging a single tile updates `tiles[i].x/y` in
       devtools, with no visible behavior change yet.
-- [ ] Shift+click 3+ tiles — each shows a selection ring, selection accumulates.
-- [ ] Drag one selected tile — the whole group moves together, offsets preserved,
+- [x] Shift+click 3+ tiles — each shows a selection ring, selection accumulates.
+- [x] Drag one selected tile — the whole group moves together, offsets preserved,
       no stutter on the dragged tile.
-- [ ] Draw a marquee over a cluster, including tiles only partially inside the box
+- [x] Draw a marquee over a cluster, including tiles only partially inside the box
       — all get selected on release.
-- [ ] Shift+drag a marquee over more tiles — adds to the existing selection
+- [x] Shift+drag a marquee over more tiles — adds to the existing selection
       instead of replacing it.
-- [ ] Click empty background with no drag — selection clears.
-- [ ] Drag a tile that's _not_ in the current selection while others are selected
+- [x] Click empty background with no drag — selection clears.
+- [x] Drag a tile that's _not_ in the current selection while others are selected
       — selection clears, only that tile moves.
-- [ ] Plain-click (flip) a tile with nothing selected, then shift+click another
+- [x] Plain-click (flip) a tile with nothing selected, then shift+click another
       tile — selection is just the shift+clicked tile; the flipped one isn't
       included.
-- [ ] Existing gestures still work: plain click flips, right-click rotates 90°,
+- [x] Existing gestures still work: plain click flips, right-click rotates 90°,
       dragging a lone unselected tile behaves as before, and shuffle/order still
       work correctly after tiles have been manually dragged (this now depends on
       step 1 keeping `x`/`y` accurate).

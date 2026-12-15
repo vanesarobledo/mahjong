@@ -13,7 +13,6 @@ import {
 } from "@/utils/wall.ts";
 import type { useSelection } from "@/composables/useSelection.ts";
 import { bringToFront } from "@/utils/tileActions.ts";
-import { Tiles } from "@/data/tiles.ts";
 import {
   BREAK_MS,
   BUILD_SLIDE_MS,
@@ -26,8 +25,15 @@ import type { Point } from "@/utils/geometry.ts";
 import { liveWallTiles } from "@/utils/occupancy.ts";
 import { dealPlan, type DealTarget } from "@/utils/deal.ts";
 import { handSlotPosition } from "@/utils/hand.ts";
+import { TOTAL_TILES } from "@/constants/rules.ts";
 
 export type Phase = "idle" | "building" | "dealing" | "rolling" | "breaking";
+export type DiceResult = {
+  die1: number;
+  die2: number;
+  total: number;
+  wall: Seat | "";
+};
 
 export const useWall = (
   boardRef: Readonly<ShallowRef<HTMLDivElement | null, HTMLDivElement | null>>,
@@ -35,17 +41,7 @@ export const useWall = (
   frontMostTile: Ref<number>,
   selection: ReturnType<typeof useSelection>,
 ) => {
-  const diceResult: Ref<{
-    die1: number;
-    die2: number;
-    total: number;
-    wall: Seat | "";
-  }> = ref({
-    die1: 0,
-    die2: 0,
-    total: 0,
-    wall: "",
-  });
+  const diceResult: Ref<DiceResult> = ref(emptyDiceResult());
   const phase: Ref<Phase> = ref("idle");
   const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
   const brk: Ref<Break | null> = ref(null);
@@ -70,6 +66,15 @@ export const useWall = (
 
       pendingTimers.add(id);
     });
+  }
+
+  function emptyDiceResult(): DiceResult {
+    return {
+      die1: 0,
+      die2: 0,
+      total: 0,
+      wall: "",
+    };
   }
 
   function rollD6(): number {
@@ -169,18 +174,13 @@ export const useWall = (
 
     // Beat 1: Build
     phase.value = "building";
-    diceResult.value = {
-      die1: 0,
-      die2: 0,
-      total: 0,
-      wall: "",
-    };
+    diceResult.value = emptyDiceResult();
     const slots = shuffleTilesToSlots();
     tableOriginX.value = getTableOriginX(boardRef.value.clientWidth);
     resetTiles(slots);
     placeTiles(slots);
 
-    await wait(BUILD_SLIDE_MS + (Tiles.length - 1) * BUILD_STAGGER_MS);
+    await wait(BUILD_SLIDE_MS + (TOTAL_TILES - 1) * BUILD_STAGGER_MS);
 
     // Beat 2: Roll the dice
     phase.value = "rolling";
@@ -227,7 +227,7 @@ export const useWall = (
     }
 
     if (!brk.value) {
-      throw new Error("Break value must not be undefined; build wall first");
+      throw new Error("Break value must not be null; build wall first");
     }
 
     phase.value = "dealing";
@@ -239,7 +239,7 @@ export const useWall = (
     );
 
     // Beat 1: Deal
-    let dealtTiles = [];
+    const dealtTiles: Tile[] = [];
     let lastSeat: Seat | null = null;
     for (const [i, deal] of dealPlan().entries()) {
       const currentTile = liveWallOccupancy[i];
@@ -250,7 +250,7 @@ export const useWall = (
       }
 
       // Per-seat deal
-      if (lastSeat === null || lastSeat !== deal.seat) {
+      if (lastSeat !== deal.seat) {
         lastSeat = deal.seat;
         await wait(DEAL_STEP_MS);
       }

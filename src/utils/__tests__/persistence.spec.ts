@@ -10,7 +10,7 @@ import {
 
 import { builtWall } from "@/utils/__tests__/fixture.ts";
 import type { Tile } from "@/types.ts";
-import { Tiles } from "@/data/tiles.ts";
+import { TOTAL_TILES } from "@/constants/rules.ts";
 
 const xOffset = 100;
 function savedTilesFixture(): SavedTile[] {
@@ -436,7 +436,7 @@ describe("applySaved", () => {
 
     expect(result).toBe(136);
     expect(resultZIndices).toEqual(
-      Array.from({ length: Tiles.length }, (_, i) => i),
+      Array.from({ length: TOTAL_TILES }, (_, i) => i),
     );
     expect(expectedSortedIds).toEqual(resultSortedIds);
   });

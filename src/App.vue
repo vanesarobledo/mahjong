@@ -26,15 +26,8 @@ import { useMarquee } from "@/composables/useMarquee.ts";
 import { useSelection } from "@/composables/useSelection.ts";
 import { useWall } from "@/composables/useWall.ts";
 import HandZone from "@/components/HandZone.vue";
-import {
-  applySaved,
-  parseSaved,
-  type SavedTable,
-  serialize,
-  STORAGE_KEY,
-  toSaved,
-} from "@/utils/persistence.ts";
-import { useLocalStorage } from "@vueuse/core";
+import { SEATS, TOTAL_TILES } from "@/constants/rules.ts";
+import { useTilePersistence } from "@/composables/useTilePersistence.ts";
 
 const boardRef = useTemplateRef("board");
 
@@ -52,7 +45,7 @@ const tiles = ref(
   }),
 );
 
-const frontMostTile = ref(Tiles.length);
+const frontMostTile = ref(TOTAL_TILES);
 
 const dragStartPos: Ref<Point | null> = ref(null);
 const activeDragId: Ref<number | null> = ref(null);
@@ -79,33 +72,18 @@ const { diceResult, phase, buildWall, dealHands, tableOriginX, brk } = useWall(
 const wallBuilt = computed(() => brk.value !== null);
 const handsDealt = ref(false);
 
-const saved = useLocalStorage<SavedTable | null>(STORAGE_KEY, null, {
-  serializer: {
-    read: parseSaved,
-    write: serialize,
-  },
-});
-function restoreTiles() {
-  if (saved.value) {
-    frontMostTile.value = applySaved(tiles.value, saved.value.tiles);
-    brk.value = saved.value.brk;
-    tableOriginX.value = saved.value.tableOriginX;
-    handsDealt.value = saved.value.handsDealt;
-  }
-}
-function saveTiles() {
-  saved.value = toSaved(
-    tiles.value,
-    brk.value,
-    tableOriginX.value,
-    handsDealt.value,
-  );
-}
+const { restoreTiles, saveTiles } = useTilePersistence(
+  tiles,
+  brk,
+  tableOriginX,
+  handsDealt,
+  frontMostTile,
+);
 
 restoreTiles();
 
 const isAnimating = computed(() => phase.value !== "idle");
-const slide_ms = computed(() => {
+const slideMS = computed(() => {
   if (phase.value === "building") {
     return BUILD_SLIDE_MS;
   }
@@ -253,6 +231,13 @@ function handleOnEnd(e: MouseEvent, tile: Tile) {
   saveTiles();
 }
 
+function resetTiles() {
+  frontMostTile.value = TOTAL_TILES;
+  brk.value = null;
+  handsDealt.value = false;
+  saveTiles();
+}
+
 function orderTiles() {
   tiles.value.forEach((tile) => {
     const pos = getInitializedPosition(tile.id);
@@ -263,10 +248,7 @@ function orderTiles() {
     tile.zIndex = tile.id;
   });
 
-  frontMostTile.value = Tiles.length;
-  brk.value = null;
-  handsDealt.value = false;
-  saveTiles();
+  resetTiles();
 }
 
 function shuffleTiles() {
@@ -284,10 +266,7 @@ function shuffleTiles() {
     tile.zIndex = tile.id;
   });
 
-  frontMostTile.value = Tiles.length;
-  brk.value = null;
-  handsDealt.value = false;
-  saveTiles();
+  resetTiles();
 }
 
 function updateCoords(tile: Tile, position: Point) {
@@ -312,7 +291,7 @@ function updateCoords(tile: Tile, position: Point) {
     <div id="message">
       <span v-if="phase === 'building'">Building the wall... </span>
       <span v-else-if="phase === 'rolling'"> Rolling...</span>
-      <span v-else-if="diceResult.total > 0">
+      <span v-else-if="wallBuilt && diceResult.total > 0">
         {{ diceResult.die1 }} + {{ diceResult.die2 }} = {{ diceResult.total }} →
         {{ diceResult.wall }} Wall
       </span>
@@ -331,7 +310,7 @@ function updateCoords(tile: Tile, position: Point) {
   <div
     ref="board"
     class="board"
-    :class="isAnimating ? 'building' : ''"
+    :class="{ building: isAnimating }"
     :style="{
       'min-height': `max(100vh, ${MIN_BOARD_HEIGHT}px)`,
       'min-width': `${MIN_BOARD_WIDTH}px`,
@@ -354,9 +333,8 @@ function updateCoords(tile: Tile, position: Point) {
       :key="tile.id"
       :container-ref="boardRef"
       class="tile"
-      :initial-x="tile.x"
-      :initial-y="tile.y"
-      :prevent-default="true"
+      :tile-x="tile.x"
+      :tile-y="tile.y"
       :class="{
         selected: selection.selectedIds.value.has(tile.id),
         lifted: isLifted(tile),
@@ -364,7 +342,7 @@ function updateCoords(tile: Tile, position: Point) {
       :style="{
         zIndex: tile.zIndex,
         transitionDelay:
-          phase === 'building' ? i * BUILD_STAGGER_MS + `ms` : 0 + `ms`,
+          phase === 'building' ? i * BUILD_STAGGER_MS + `ms` : '0ms',
       }"
       @click="handleClick($event, tile)"
       @contextmenu.prevent="handleContextMenu($event, tile)"
@@ -386,22 +364,8 @@ function updateCoords(tile: Tile, position: Point) {
       </div>
     </TileDraggable>
     <HandZone
-      seat="East"
-      :xOffset="tableOriginX"
-      v-show="wallBuilt || phase === 'building'"
-    />
-    <HandZone
-      seat="South"
-      :xOffset="tableOriginX"
-      v-show="wallBuilt || phase === 'building'"
-    />
-    <HandZone
-      seat="West"
-      :xOffset="tableOriginX"
-      v-show="wallBuilt || phase === 'building'"
-    />
-    <HandZone
-      seat="North"
+      v-for="seat of SEATS"
+      :seat="seat"
       :xOffset="tableOriginX"
       v-show="wallBuilt || phase === 'building'"
     />
@@ -567,8 +531,8 @@ h1 {
 
 .board.building .tile {
   transition:
-    left v-bind("slide_ms + `ms`"),
-    top v-bind("slide_ms + `ms`");
+    left v-bind("slideMS + `ms`"),
+    top v-bind("slideMS + `ms`");
   pointer-events: none;
 }
 

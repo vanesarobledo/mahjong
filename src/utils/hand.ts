@@ -1,6 +1,6 @@
 import { type Orientation, type Seat, seatOrientation } from "@/utils/wall.ts";
 import type { Point, Rect } from "@/utils/geometry.ts";
-import { HAND_SLOTS } from "@/constants/rules.ts";
+import { HAND_SIZE, HAND_SLOTS } from "@/constants/rules.ts";
 import {
   DRAWN_TILE_GAP,
   HAND_LENGTH,
@@ -54,7 +54,7 @@ export function handSlotPosition(
   if (seat === "East" || seat === "West") handX += HAND_INSET;
   if (seat === "South" || seat === "North") handY += HAND_INSET;
 
-  if (index === 13) {
+  if (index === HAND_SIZE) {
     if (seat === "South") handY -= DRAWN_TILE_GAP;
     if (seat === "North") handY += DRAWN_TILE_GAP;
     if (seat === "West") handX -= DRAWN_TILE_GAP;
