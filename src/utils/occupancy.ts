@@ -2,6 +2,7 @@ import type { Tile } from "@/types.ts";
 import { getTileCentre, type Seat, slotPosition } from "@/utils/wall.ts";
 import { type Break, liveWallStacks } from "@/utils/break.ts";
 import { STACK_TOLERANCE } from "@/constants/layout.ts";
+import { handZoneRect } from "@/utils/hand.ts";
 
 export function tilesInStack(
   tiles: Tile[],
@@ -40,4 +41,33 @@ export function liveWallTiles(
   return stacks.flatMap((stack) => {
     return tilesInStack(tiles, stack, brk, xOffset);
   });
+}
+
+export function tilesInHand(
+  tiles: Tile[],
+  seat: Seat,
+  xOffset: number,
+): Tile[] {
+  const hand: Tile[] = [];
+  const zone = handZoneRect(seat);
+  zone.left += xOffset;
+  zone.right += xOffset;
+
+  tiles.forEach((tile) => {
+    const centre = getTileCentre({
+      x: tile.x + xOffset,
+      y: tile.y,
+    });
+
+    if (
+      centre.x <= zone.right &&
+      centre.x >= zone.left &&
+      centre.y <= zone.bottom &&
+      centre.y >= zone.top
+    ) {
+      hand.push(tile);
+    }
+  });
+
+  return hand;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { liveWallTiles, tilesInStack } from "@/utils/occupancy.ts";
+import { liveWallTiles, tilesInHand, tilesInStack } from "@/utils/occupancy.ts";
 import type { Tile } from "@/types.ts";
 import { type Break, deadWallStacks, liveWallStacks } from "@/utils/break.ts";
 import { type Layer, type Seat, type Slot, tileInSlot } from "@/utils/wall.ts";
@@ -25,8 +25,11 @@ function getTile(
   return tile;
 }
 
-function dealtHandFixture() {
+function dealtHandFixture(xOffset: number) {
   const { tiles } = builtWall(xOffset, defaultBreak);
+  // Shuffle IDs
+  tiles.reverse();
+
   const liveWallOccupancy = liveWallTiles(tiles, defaultBreak, xOffset);
 
   const dealtTiles: Array<{ seat: Seat; tile: Tile }> = [];
@@ -524,4 +527,32 @@ describe("tilesInStack", () => {
   });
 });
 
-describe.todo("tilesInHand", () => {});
+describe("tilesInHand", () => {
+  it.each<{
+    seat: Seat;
+    expected: number;
+  }>([
+    {
+      seat: "East",
+      expected: 14,
+    },
+    {
+      seat: "South",
+      expected: 13,
+    },
+    {
+      seat: "West",
+      expected: 13,
+    },
+    {
+      seat: "North",
+      expected: 13,
+    },
+  ])("returns $expected dealt tiles for $seat", ({ seat, expected }) => {
+    const { tiles } = dealtHandFixture(xOffset);
+
+    const result = tilesInHand(tiles, seat, xOffset);
+
+    expect(result.length).toBe(expected);
+  });
+});
