@@ -1,6 +1,7 @@
 import type { Tile } from "@/types.ts";
 import type { Break } from "@/utils/break.ts";
-import { TOTAL_TILES } from "@/constants/rules.ts";
+import type { Seat } from "@/utils/wall.ts";
+import { SEATS, TOTAL_TILES } from "@/constants/rules.ts";
 
 export const STORAGE_KEY = "mahjong:table";
 export const SAVE_VERSION = 1;
@@ -88,6 +89,12 @@ function isTile(tile: unknown): tile is SavedTile {
   );
 }
 
+function isSeat(value: unknown): value is Seat {
+  return (
+    typeof value === "string" && (SEATS as readonly string[]).includes(value)
+  );
+}
+
 function isValidTileIds(tileIds: Array<number>) {
   return !(
     new Set(tileIds).size !== TOTAL_TILES ||
@@ -114,15 +121,12 @@ function isValidBreak(brk: object | null): boolean {
   return (
     typeof brk === "object" &&
     "total" in brk &&
-    typeof (brk as Break).total === "number" &&
-    Number.isInteger((brk as Break).total) &&
-    (brk as Break).total >= 2 &&
-    (brk as Break).total <= 12 &&
+    typeof brk.total === "number" &&
+    Number.isInteger(brk.total) &&
+    brk.total >= 2 &&
+    brk.total <= 12 &&
     "seat" in brk &&
-    ((brk as Break).seat === "East" ||
-      (brk as Break).seat === "South" ||
-      (brk as Break).seat === "North" ||
-      (brk as Break).seat === "West")
+    isSeat(brk.seat)
   );
 }
 
