@@ -21,7 +21,7 @@ export function useTilePersistence(
     try {
       rawData = localStorage.getItem(STORAGE_KEY);
     } catch (e) {
-      console.error("Loading table failed");
+      console.error("Loading table failed", e);
     }
     return parseSaved(rawData);
   }
@@ -30,7 +30,7 @@ export function useTilePersistence(
     try {
       localStorage.setItem(STORAGE_KEY, serialize(table));
     } catch (e) {
-      console.error("Saving tile positions failed");
+      console.error("Saving tile positions failed", e);
     }
   }
 
