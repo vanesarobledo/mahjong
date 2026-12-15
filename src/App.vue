@@ -385,10 +385,10 @@ function updateCoords(tile: Tile, position: Point) {
         <div class="face back"></div>
       </div>
     </TileDraggable>
-    <HandZone seat="East" :xOffset="tableOriginX" v-show="wallBuilt" />
-    <HandZone seat="South" :xOffset="tableOriginX" v-show="wallBuilt" />
-    <HandZone seat="West" :xOffset="tableOriginX" v-show="wallBuilt" />
-    <HandZone seat="North" :xOffset="tableOriginX" v-show="wallBuilt" />
+    <HandZone seat="East" :xOffset="tableOriginX" v-show="wallBuilt || phase === 'building'" />
+    <HandZone seat="South" :xOffset="tableOriginX" v-show="wallBuilt || phase === 'building'" />
+    <HandZone seat="West" :xOffset="tableOriginX" v-show="wallBuilt || phase === 'building'" />
+    <HandZone seat="North" :xOffset="tableOriginX" v-show="wallBuilt || phase === 'building'" />
   </div>
 </template>
 
@@ -568,6 +568,16 @@ h1 {
 
   .tile-3d {
     transition: 0ms;
+  }
+}
+
+@media screen and (max-width: 50em) {
+  #toolbar {
+    display: block;
+  }
+
+  #toolbar div {
+    margin: 1em 0;
   }
 }
 </style>
