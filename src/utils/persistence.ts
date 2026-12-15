@@ -143,13 +143,13 @@ function isValidSavedTable(parsed: object): boolean {
     return false;
   }
 
-  const tileIds = parsed.tiles.map((t) => t.id);
-
-  if (!isValidTileIds(tileIds)) {
+  if (!isValidTileset(parsed.tiles)) {
     return false;
   }
 
-  if (!isValidTileset(parsed.tiles)) {
+  const tileIds = parsed.tiles.map((t) => t.id);
+
+  if (!isValidTileIds(tileIds)) {
     return false;
   }
 
