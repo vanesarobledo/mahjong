@@ -29,7 +29,7 @@ export function useTilePersistence(
     try {
       localStorage.setItem(STORAGE_KEY, serialize(table));
     } catch (e) {
-      throw new Error("Saving tile positions failed");
+      console.error("Saving tile positions failed");
     }
   }
 
