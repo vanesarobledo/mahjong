@@ -3,10 +3,15 @@ import { liveWallTiles, tilesInHand, tilesInStack } from "@/utils/occupancy.ts";
 import type { Tile } from "@/types.ts";
 import { type Break, deadWallStacks, liveWallStacks } from "@/utils/break.ts";
 import { type Layer, type Seat, type Slot, tileInSlot } from "@/utils/wall.ts";
-import { STACK_TOLERANCE, TABLE_SIZE, TILE_WIDTH } from "@/constants/layout.ts";
+import {
+  STACK_TOLERANCE,
+  TABLE_SIZE,
+  TILE_HEIGHT,
+  TILE_WIDTH,
+} from "@/constants/layout.ts";
 import { builtWall } from "@/utils/__tests__/fixture.ts";
 import { dealPlan } from "@/utils/deal.ts";
-import { handSlotPosition } from "@/utils/hand.ts";
+import { handSlotPosition, handZoneRect } from "@/utils/hand.ts";
 
 const xOffset = 30;
 const defaultBreak: Break = { seat: "East", total: 5 };
@@ -586,12 +591,47 @@ describe("tilesInHand", () => {
       const { tiles, dealtTiles } = dealtHandFixture(xOffset);
       const expected = dealtTiles
         .filter((s) => s.seat === seat)
-        .sort((a, b) => order * (b.tile[axis] - a.tile[axis]) )
+        .sort((a, b) => order * (b.tile[axis] - a.tile[axis]))
         .map((s) => s.tile.id);
 
       const result = tilesInHand(tiles, seat, xOffset).map((t) => t.id);
 
       expect(expected).toEqual(result);
+    });
+  });
+
+  describe("returns tiles with centres within zone edge", () => {
+    it.each<{
+      offset: number;
+      expected: number;
+    }>([
+      {
+        offset: 1,
+        expected: 14,
+      },
+      {
+        offset: -1,
+        expected: 13,
+      },
+    ])("$offset px", ({ offset, expected }) => {
+      const { tiles, dealtTiles } = dealtHandFixture(xOffset);
+
+      const seat = "East";
+      const seatTiles = dealtTiles.filter((s) => s.seat === seat);
+      const zone = handZoneRect(seat);
+
+      if (seatTiles[0] === undefined) {
+        throw new Error("Error in hand dealt fixture");
+      }
+      const movedTile = seatTiles[0].tile;
+
+      // Move the tile centre
+      movedTile.x = zone.left - TILE_WIDTH / 2 + offset;
+      movedTile.y = zone.top - TILE_HEIGHT / 2 + offset;
+
+      const result = tilesInHand(tiles, seat, xOffset);
+
+      expect(result.length).toBe(expected);
     });
   });
 });
