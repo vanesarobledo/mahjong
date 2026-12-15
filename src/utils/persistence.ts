@@ -1,6 +1,6 @@
 import type { Tile } from "@/types.ts";
 import type { Break } from "@/utils/break.ts";
-import { Tiles } from "@/data/tiles.ts";
+import { TOTAL_TILES } from "@/constants/rules.ts";
 
 export const STORAGE_KEY = "mahjong:table";
 export const SAVE_VERSION = 1;
@@ -94,9 +94,9 @@ function isTile(tile: unknown): tile is SavedTile {
 
 function isValidTileIds(tileIds: Array<number>) {
   return !(
-    new Set(tileIds).size !== Tiles.length ||
+    new Set(tileIds).size !== TOTAL_TILES ||
     Math.min(...tileIds) !== 0 ||
-    Math.max(...tileIds) !== 135
+    Math.max(...tileIds) !== TOTAL_TILES - 1
   );
 }
 
@@ -139,7 +139,7 @@ function isValidSavedTable(parsed: object): boolean {
     return false;
   }
 
-  if (parsed.tiles.length !== Tiles.length) {
+  if (parsed.tiles.length !== TOTAL_TILES) {
     return false;
   }
 

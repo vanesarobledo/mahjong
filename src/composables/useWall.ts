@@ -26,6 +26,7 @@ import type { Point } from "@/utils/geometry.ts";
 import { liveWallTiles } from "@/utils/occupancy.ts";
 import { dealPlan, type DealTarget } from "@/utils/deal.ts";
 import { handSlotPosition } from "@/utils/hand.ts";
+import { TOTAL_TILES } from "@/constants/rules.ts";
 
 export type Phase = "idle" | "building" | "dealing" | "rolling" | "breaking";
 
@@ -180,7 +181,7 @@ export const useWall = (
     resetTiles(slots);
     placeTiles(slots);
 
-    await wait(BUILD_SLIDE_MS + (Tiles.length - 1) * BUILD_STAGGER_MS);
+    await wait(BUILD_SLIDE_MS + (TOTAL_TILES - 1) * BUILD_STAGGER_MS);
 
     // Beat 2: Roll the dice
     phase.value = "rolling";

@@ -35,6 +35,7 @@ import {
   toSaved,
 } from "@/utils/persistence.ts";
 import { useLocalStorage } from "@vueuse/core";
+import { TOTAL_TILES } from "@/constants/rules.ts";
 
 const boardRef = useTemplateRef("board");
 
@@ -52,7 +53,7 @@ const tiles = ref(
   }),
 );
 
-const frontMostTile = ref(Tiles.length);
+const frontMostTile = ref(TOTAL_TILES);
 
 const dragStartPos: Ref<Point | null> = ref(null);
 const activeDragId: Ref<number | null> = ref(null);
@@ -263,7 +264,7 @@ function orderTiles() {
     tile.zIndex = tile.id;
   });
 
-  frontMostTile.value = Tiles.length;
+  frontMostTile.value = TOTAL_TILES;
   brk.value = null;
   handsDealt.value = false;
   saveTiles();
@@ -284,7 +285,7 @@ function shuffleTiles() {
     tile.zIndex = tile.id;
   });
 
-  frontMostTile.value = Tiles.length;
+  frontMostTile.value = TOTAL_TILES;
   brk.value = null;
   handsDealt.value = false;
   saveTiles();
