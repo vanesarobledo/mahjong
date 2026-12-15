@@ -1,0 +1,9 @@
+// Wall
+export const BUILD_SLIDE_MS = 600;
+export const DICE_REVEAL_MS = 400;
+export const BREAK_MS = 400;
+export const BUILD_STAGGER_MS = 3;
+
+// Dealing Hands
+export const DEAL_STEP_MS = 200;
+export const DEAL_STAGGER_MS = 30;

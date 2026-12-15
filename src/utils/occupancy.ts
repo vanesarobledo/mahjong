@@ -1,7 +1,7 @@
 import type { Tile } from "@/types.ts";
 import { getTileCentre, type Seat, slotPosition } from "@/utils/wall.ts";
 import { type Break, liveWallStacks } from "@/utils/break.ts";
-import { STACK_TOLERANCE } from "@/constants.ts";
+import { STACK_TOLERANCE } from "@/constants/layout.ts";
 
 export function tilesInStack(
   tiles: Tile[],

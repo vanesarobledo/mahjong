@@ -1,28 +1,21 @@
 import type { Point, Rect } from "@/utils/geometry.ts";
+import { SEATS, TOTAL_TILES, WALL_SIZE } from "@/constants/rules.ts";
 import {
   BREAK_GAP,
   CORNER_GAP,
   HAND_MARGIN,
+  SIDE_TILE_OFFSET,
   STACK_OFFSET,
+  TABLE_SIZE,
   TILE_HEIGHT,
   TILE_WIDTH,
-  WALL_SIZE,
-} from "@/constants.ts";
+} from "@/constants/layout.ts";
 import { type Break, deadWallStacks } from "@/utils/break.ts";
-
-const SEATS = ["East", "South", "West", "North"] as const;
 
 export type Seat = (typeof SEATS)[number];
 export type Orientation = 0 | 90 | 180 | 270;
 export type Layer = "top" | "bottom";
 export type Slot = { seat: Seat; stack: number; layer: Layer };
-
-const TOTAL_TILES = 136;
-const WALL_LENGTH = WALL_SIZE * TILE_WIDTH;
-export const SIDE_TILE_OFFSET = (TILE_HEIGHT - TILE_WIDTH) / 2;
-export const TABLE_SIZE = 2 * CORNER_GAP + WALL_LENGTH;
-export const MIN_BOARD_HEIGHT = 2 * HAND_MARGIN + TABLE_SIZE;
-export const MIN_BOARD_WIDTH = 2 * HAND_MARGIN + TABLE_SIZE;
 
 export function allSlots(): Slot[] {
   let wallSlots: Slot[] = [];

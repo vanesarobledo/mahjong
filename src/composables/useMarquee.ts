@@ -7,7 +7,7 @@ import {
 } from "@/utils/geometry.ts";
 import type { Tile } from "@/types.ts";
 import { useEventListener } from "@vueuse/core";
-import { DRAG_THRESHOLD } from "@/constants.ts";
+import { DRAG_THRESHOLD } from "@/constants/layout.ts";
 import type { useSelection } from "@/composables/useSelection.ts";
 
 export function useMarquee(

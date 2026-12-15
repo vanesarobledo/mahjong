@@ -4,7 +4,6 @@ export type Tile = {
   id: number;
   src: string;
   name: string;
-  rotationY: number;
   orientation: Orientation;
   isFaceUp: boolean;
   x: number;

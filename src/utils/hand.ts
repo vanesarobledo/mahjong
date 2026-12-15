@@ -1,23 +1,18 @@
-import {
-  type Orientation,
-  type Seat,
-  seatOrientation,
-  SIDE_TILE_OFFSET,
-  TABLE_SIZE,
-} from "@/utils/wall.ts";
+import { type Orientation, type Seat, seatOrientation } from "@/utils/wall.ts";
 import type { Point, Rect } from "@/utils/geometry.ts";
+import { HAND_SLOTS } from "@/constants/rules.ts";
 import {
   DRAWN_TILE_GAP,
+  HAND_LENGTH,
   HAND_MARGIN,
   HAND_ZONE_PADDING,
+  SIDE_TILE_OFFSET,
   TABLE_HAND_GAP,
+  TABLE_SIZE,
   TILE_HEIGHT,
   TILE_WIDTH,
-} from "@/constants.ts";
+} from "@/constants/layout.ts";
 
-export const HAND_SIZE = 13;
-export const HAND_SLOTS = HAND_SIZE + 1;
-export const HAND_LENGTH = HAND_SLOTS * TILE_WIDTH + DRAWN_TILE_GAP;
 const HAND_INSET = (TABLE_SIZE - HAND_LENGTH) / 2;
 
 export function handSlotPosition(

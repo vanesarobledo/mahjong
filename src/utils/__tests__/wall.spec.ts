@@ -9,18 +9,17 @@ import {
   seatOrientation,
   type Slot,
   slotPosition,
-  TABLE_SIZE,
   tileInSlot,
 } from "@/utils/wall.ts";
+import { TOTAL_TILES, WALL_SIZE } from "@/constants/rules.ts";
 import {
   BREAK_GAP,
   HAND_MARGIN,
   STACK_OFFSET,
+  TABLE_SIZE,
   TILE_HEIGHT,
   TILE_WIDTH,
-  TOTAL_TILES,
-  WALL_SIZE,
-} from "@/constants.ts";
+} from "@/constants/layout.ts";
 import { type Point, type Rect, rectsIntersect } from "@/utils/geometry.ts";
 import { type Break, deadWallStacks } from "@/utils/break.ts";
 
@@ -154,37 +153,46 @@ describe("seatOrientation", () => {
 });
 
 describe("orientedRect", () => {
-  it("at 0 / 180 returns rect the size of tile width and height", () => {
-    const pos = { x: 100, y: 200 };
-    const expected = {
-      left: pos.x,
-      right: pos.x + TILE_WIDTH,
-      top: pos.y,
-      bottom: pos.y + TILE_HEIGHT,
-    };
-    const orientedRect0 = orientedRect(pos, 0);
-    const orientedRect180 = orientedRect(pos, 180);
+  it.each<Orientation>([0, 180])(
+    "at %d returns rect the size of tile width and height",
+    (orientation) => {
+      const pos = { x: 100, y: 200 };
+      const expected = {
+        left: pos.x,
+        right: pos.x + TILE_WIDTH,
+        top: pos.y,
+        bottom: pos.y + TILE_HEIGHT,
+      };
 
-    expect(orientedRect0).toEqual(expected);
-    expect(orientedRect180).toEqual(expected);
-  });
+      const result = orientedRect(pos, orientation);
 
-  it("at 90 / 270 has width and height swap around the tile's centre", () => {
-    const pos = { x: 829, y: 817 };
+      expect(result).toEqual(expected);
+    },
+  );
 
-    expect(orientedRect(pos, 90)).toEqual({
-      left: 818,
-      right: 890,
-      top: 828,
-      bottom: 878,
-    });
-    expect(orientedRect(pos, 270)).toEqual({
-      left: 818,
-      right: 890,
-      top: 828,
-      bottom: 878,
-    });
-  });
+  it.each<Orientation>([90, 270])(
+    "at %d has width and height swap around the tile's centre",
+    (orientation) => {
+      const pos = { x: 829, y: 817 };
+
+      // Rotation does not move the centre
+      const nonOrientedRect = orientedRect(pos, 0);
+      const nonOrientedRectCentre = {
+        x: (nonOrientedRect.right + nonOrientedRect.left) / 2,
+        y: (nonOrientedRect.bottom + nonOrientedRect.top) / 2,
+      };
+
+      const result = orientedRect(pos, orientation);
+      const resultCentre = {
+        x: (result.right + result.left) / 2,
+        y: (result.bottom + result.top) / 2,
+      };
+
+      expect(result.right - result.left, "width").toBe(TILE_HEIGHT);
+      expect(result.bottom - result.top, "height").toBe(TILE_WIDTH);
+      expect(nonOrientedRectCentre).toEqual(resultCentre);
+    },
+  );
 });
 
 describe("slotPosition", () => {

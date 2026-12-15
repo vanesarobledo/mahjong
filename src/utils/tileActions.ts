@@ -4,7 +4,6 @@ import type { Orientation } from "@/utils/wall.ts";
 
 export function flipTile(tile: Tile) {
   tile.isFaceUp = !tile.isFaceUp;
-  tile.rotationY = tile.isFaceUp ? 0 : 180;
 }
 
 export function rotateTile(tile: Tile) {

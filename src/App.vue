@@ -9,19 +9,25 @@ import {
   BUILD_SLIDE_MS,
   BUILD_STAGGER_MS,
   DEAL_STEP_MS,
+} from "@/constants/timing.ts";
+import {
   DRAG_THRESHOLD,
+  MIN_BOARD_HEIGHT,
+  MIN_BOARD_WIDTH,
+  TABLE_SIZE,
   TILE_HEIGHT,
   TILE_PADDING,
   TILE_WIDTH,
   TILES_PER_ROW,
-} from "@/constants.ts";
+} from "@/constants/layout.ts";
 import { bringToFront, flipTile, rotateTile } from "@/utils/tileActions.ts";
 import { shuffle } from "@/utils/shuffle.ts";
 import { useMarquee } from "@/composables/useMarquee.ts";
 import { useSelection } from "@/composables/useSelection.ts";
 import { useWall } from "@/composables/useWall.ts";
-import { MIN_BOARD_HEIGHT, MIN_BOARD_WIDTH, TABLE_SIZE } from "./utils/wall";
 import HandZone from "@/components/HandZone.vue";
+import { useTilePersistence } from "@/composables/useTilePersistence.ts";
+import { toSaved } from "@/utils/persistence.ts";
 
 const boardRef = useTemplateRef("board");
 
@@ -30,7 +36,6 @@ const tiles = ref(
     const pos = getInitializedPosition(index);
     return {
       ...t,
-      rotationY: 0,
       isFaceUp: true,
       orientation: 0,
       x: pos.x,
@@ -57,12 +62,31 @@ const { marquee, rect, handleMouseDown } = useMarquee(
   tiles,
   selection,
 );
-const { diceResult, phase, buildWall, dealHands, tableOriginX } = useWall(
+const { diceResult, phase, buildWall, dealHands, tableOriginX, brk } = useWall(
   boardRef,
   tiles,
   frontMostTile,
   selection,
 );
+
+const wallBuilt = computed(() => brk.value !== null);
+const handsDealt = ref(false);
+
+const { restore, saveTable } = useTilePersistence(
+  tiles,
+  brk,
+  tableOriginX,
+  handsDealt,
+  frontMostTile,
+);
+
+function saveTiles() {
+  saveTable(
+    toSaved(tiles.value, brk.value, tableOriginX.value, handsDealt.value),
+  );
+}
+
+restore();
 
 const isAnimating = computed(() => phase.value !== "idle");
 const slide_ms = computed(() => {
@@ -78,19 +102,16 @@ const slide_ms = computed(() => {
   return 0;
 });
 
-const wallBuilt = ref(false);
-const handsDealt = ref(false);
-
-function onBuild(): void {
-  buildWall();
-  wallBuilt.value = true;
+async function onBuild() {
+  await buildWall();
   handsDealt.value = false;
+  saveTiles();
 }
-function onDealHands(): void {
-  dealHands();
+async function onDealHands() {
+  await dealHands();
   handsDealt.value = true;
-
   selection.reset();
+  saveTiles();
 }
 
 function getInitializedPosition(index: number) {
@@ -119,6 +140,8 @@ function handleClick(e: MouseEvent, tile: Tile) {
   }
 
   flipTile(tile);
+
+  saveTiles();
 }
 
 function handleContextMenu(event: PointerEvent, tile: Tile) {
@@ -127,6 +150,8 @@ function handleContextMenu(event: PointerEvent, tile: Tile) {
   }
 
   rotateTile(tile);
+
+  saveTiles();
 }
 
 function handleLongPress(event: PointerEvent, tile: Tile) {
@@ -135,6 +160,8 @@ function handleLongPress(event: PointerEvent, tile: Tile) {
   }
 
   rotateTile(tile);
+
+  saveTiles();
 }
 
 function handlePick(tile: Tile) {
@@ -206,12 +233,13 @@ function handleOnEnd(e: MouseEvent, tile: Tile) {
   if (!e.shiftKey && !selection.isInGroup(tile.id)) {
     selection.reset();
   }
+
+  saveTiles();
 }
 
 function orderTiles() {
   tiles.value.forEach((tile) => {
     const pos = getInitializedPosition(tile.id);
-    tile.rotationY = 0;
     tile.orientation = 0;
     tile.isFaceUp = true;
     tile.x = pos.x;
@@ -220,8 +248,9 @@ function orderTiles() {
   });
 
   frontMostTile.value = Tiles.length;
-
-  wallBuilt.value = false;
+  brk.value = null;
+  handsDealt.value = false;
+  saveTiles();
 }
 
 function shuffleTiles() {
@@ -233,7 +262,6 @@ function shuffleTiles() {
 
   tiles.value.forEach((tile) => {
     tile.isFaceUp = false;
-    tile.rotationY = 180;
     tile.orientation = 0;
     tile.x = Math.random() * (boardWidth - TILE_WIDTH);
     tile.y = Math.random() * (boardHeight - TILE_HEIGHT);
@@ -241,8 +269,9 @@ function shuffleTiles() {
   });
 
   frontMostTile.value = Tiles.length;
-
-  wallBuilt.value = false;
+  brk.value = null;
+  handsDealt.value = false;
+  saveTiles();
 }
 
 function updateCoords(tile: Tile, position: Point) {
@@ -331,7 +360,7 @@ function updateCoords(tile: Tile, position: Point) {
       <div
         class="tile-3d"
         :style="{
-          transform: `rotateZ(${tile.orientation}deg) rotateY(${tile.rotationY}deg)`,
+          transform: `rotateZ(${tile.orientation}deg) rotateY(${tile.isFaceUp ? 0 : 180}deg)`,
         }"
       >
         <div class="face front">
