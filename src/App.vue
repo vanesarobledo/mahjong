@@ -26,8 +26,15 @@ import { useMarquee } from "@/composables/useMarquee.ts";
 import { useSelection } from "@/composables/useSelection.ts";
 import { useWall } from "@/composables/useWall.ts";
 import HandZone from "@/components/HandZone.vue";
-import { useTilePersistence } from "@/composables/useTilePersistence.ts";
-import { toSaved } from "@/utils/persistence.ts";
+import {
+  applySaved,
+  parseSaved,
+  type SavedTable,
+  serialize,
+  STORAGE_KEY,
+  toSaved,
+} from "@/utils/persistence.ts";
+import { useLocalStorage } from "@vueuse/core";
 
 const boardRef = useTemplateRef("board");
 
@@ -72,21 +79,30 @@ const { diceResult, phase, buildWall, dealHands, tableOriginX, brk } = useWall(
 const wallBuilt = computed(() => brk.value !== null);
 const handsDealt = ref(false);
 
-const { restore, saveTable } = useTilePersistence(
-  tiles,
-  brk,
-  tableOriginX,
-  handsDealt,
-  frontMostTile,
-);
-
+const saved = useLocalStorage<SavedTable | null>(STORAGE_KEY, null, {
+  serializer: {
+    read: parseSaved,
+    write: serialize,
+  },
+});
+function restoreTiles() {
+  if (saved.value) {
+    frontMostTile.value = applySaved(tiles.value, saved.value.tiles);
+    brk.value = saved.value.brk;
+    tableOriginX.value = saved.value.tableOriginX;
+    handsDealt.value = saved.value.handsDealt;
+  }
+}
 function saveTiles() {
-  saveTable(
-    toSaved(tiles.value, brk.value, tableOriginX.value, handsDealt.value),
+  saved.value = toSaved(
+    tiles.value,
+    brk.value,
+    tableOriginX.value,
+    handsDealt.value,
   );
 }
 
-restore();
+restoreTiles();
 
 const isAnimating = computed(() => phase.value !== "idle");
 const slide_ms = computed(() => {
