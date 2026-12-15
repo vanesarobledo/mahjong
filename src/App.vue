@@ -249,6 +249,7 @@ function orderTiles() {
 
   frontMostTile.value = Tiles.length;
   brk.value = null;
+  handsDealt.value = false;
   saveTiles();
 }
 
@@ -269,6 +270,7 @@ function shuffleTiles() {
 
   frontMostTile.value = Tiles.length;
   brk.value = null;
+  handsDealt.value = false;
   saveTiles();
 }
 
