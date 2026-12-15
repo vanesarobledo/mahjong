@@ -40,14 +40,24 @@ Right now, the app is a little more than a sandbox to simulate playing Mahjong a
 - [x] Build the wall and dead wall automatically
 - [x] Hand zones, with optional auto-deal
 - [x] Save file positions in local storage
-- [ ] Seat and round indicators
+- [ ] Sound effects
+- [ ] Settings for motion, sound, and tile-size
+- [ ] Auto-sorting hands
+- [ ] Group rotate and group flip
+- [ ] Reference panel of lookup tables for play
 - [ ] Swap mode
+- [ ] Seat and round indicators
 - [ ] Riichi tracking: per-seat flag and riichi stick count
+- [ ] Configurable tile sizes
+- [ ] Tablet support
 
 ### ⏱️ Stretch / future
 
 - [ ] Scoring via a "win" button
 - [ ] Toggleable rule enforcement
+- [ ] Dice roll
+- [ ] Tutorial
+- [ ] Phone support
 
 ## 🧰 Tech stack
 
@@ -86,6 +96,8 @@ Specs and design decisions live in [`docs/`](docs):
 - [Project summary](docs/mahjong-project-summary.md)
 - [Build the wall spec](docs/build-the-wall-spec.md)
 - [Multi-select drag plan](docs/multi-select-drag-plan.md)
+- [Deal hands spec](docs/deal-hands-spec.md)
+- [Save tile positions spec](docs/save-tile-positions-spec.md)
 
 ## 🙏 Credits
 
