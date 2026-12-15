@@ -314,7 +314,7 @@ function updateCoords(tile: Tile, position: Point) {
     <div id="message">
       <span v-if="phase === 'building'">Building the wall... </span>
       <span v-else-if="phase === 'rolling'"> Rolling...</span>
-      <span v-else-if="diceResult.total > 0">
+      <span v-else-if="wallBuilt && diceResult.total > 0">
         {{ diceResult.die1 }} + {{ diceResult.die2 }} = {{ diceResult.total }} →
         {{ diceResult.wall }} Wall
       </span>
