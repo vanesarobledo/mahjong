@@ -131,7 +131,7 @@ Test cases. Build a fixture of dealt hands with `handSlotPosition` + `xOffset` (
 - **Empty zone:** returns `[]`.
 - **x-offset applied:** the same hands with `xOffset` 0 aren't found at offset 30. _Catches a lookup that skipped the offset._
 
-### Phase 3 — Sort plan (`src/utils/hand.ts`)
+### Phase 3 — Sort plan (`src/utils/hand.ts`) ✅ done
 
 ```ts
 sortPlan(handTiles: Tile[]): Array<{ id: number; handIndex: number }>   // id order, handIndex 0..n-1
@@ -170,5 +170,6 @@ Manual acceptance (browser):
 - **Phase 2:** each seat needs a different sort key (x ascending, y descending, …). Could a per-seat "axis" (a direction vector, like `vector(seat)` in `wall.ts`) turn four comparators into one projection? Is that worth it for four cases?
 - **Phase 2:** why is `tilesInHand` uncapped when the sort only uses 14? Think about who else will call it once seat ownership exists.
 - **Phase 3:** `sortPlan` is nearly a one-liner. Is it worth being its own tested function, or should it fold into `sortHands`? What would you lose in tests if it folded in? (Compare `dealPlan`, which earned its own tests by being non-trivial.)
+  - **Answer (decided):** keep the seam so the ordering stays testable on its own. `sortHands` also runs the animation and moves the tiles, so testing order through it would mean setting up `useWall` and its timers. Phase 4's tests can then focus on movement. If `sortPlan` ever has no caller but its tests, fold it in.
 - **Phase 4:** does it matter whether `sortHands` reads all four hands before moving any tile, or reads and moves seat by seat? Reason it out from two facts: every hand slot lies inside its own zone, and the zones never intersect. The deal reads the wall once up front (its Phase 6 checkpoint). Is the reason the same here?
 - **Phase 4:** `Array.prototype.sort` sorts in place and, without a comparator, compares as strings. What does `[2, 10, 1].sort()` return? ([MDN: Array.prototype.sort](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort)) `toSorted` returns a new array instead ([MDN: Array.prototype.toSorted](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/toSorted)). Check that your `tsconfig` `lib` target includes ES2023 before reaching for it.
