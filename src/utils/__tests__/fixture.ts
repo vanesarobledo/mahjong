@@ -105,7 +105,7 @@ export function handTileFixture(
   shuffledIds: Array<number>,
 ): Tile[] {
   const { tiles } = builtWall(offset, DEFAULT_BREAK);
-  const shuffledTiles = shuffledIds.map((id) => tiles[id]);
+  const shuffledTiles = shuffledIds.map((id) => tiles.find((t) => t.id === id));
 
   const handTiles: Tile[] = [];
   for (const [i, deal] of dealPlan()
