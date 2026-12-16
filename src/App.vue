@@ -63,12 +63,15 @@ const { marquee, rect, handleMouseDown } = useMarquee(
   tiles,
   selection,
 );
-const { diceResult, phase, buildWall, dealHands, sortHands, tableOriginX, brk } = useWall(
-  boardRef,
-  tiles,
-  frontMostTile,
-  selection,
-);
+const {
+  diceResult,
+  phase,
+  buildWall,
+  dealHands,
+  sortHands,
+  tableOriginX,
+  brk,
+} = useWall(boardRef, tiles, frontMostTile, selection);
 
 const wallBuilt = computed(() => brk.value !== null);
 const handsDealt = ref(false);
@@ -313,10 +316,7 @@ function updateCoords(tile: Tile, position: Point) {
       >
         Deal Hands
       </button>
-      <button
-        @click="onSortHands"
-        :disabled="isAnimating || !wallBuilt"
-        >
+      <button @click="onSortHands" :disabled="isAnimating || !wallBuilt">
         Sort Hands
       </button>
     </div>

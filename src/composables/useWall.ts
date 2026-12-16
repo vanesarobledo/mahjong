@@ -28,7 +28,8 @@ import { dealPlan, type DealTarget } from "@/utils/deal.ts";
 import { handSlotPosition, sortPlan } from "@/utils/hand.ts";
 import { SEATS, TOTAL_TILES } from "@/constants/rules.ts";
 
-export type Phase = "idle" | "building" | "dealing" | "sorting" | "rolling" | "breaking";
+export type Phase =
+  "idle" | "building" | "dealing" | "sorting" | "rolling" | "breaking";
 export type DiceResult = {
   die1: number;
   die2: number;
@@ -292,7 +293,7 @@ export const useWall = (
           break;
         }
 
-        moveTileToHand(tile, {seat, handIndex: slot.handIndex});
+        moveTileToHand(tile, { seat, handIndex: slot.handIndex });
         tile.isFaceUp = true;
       }
     }
