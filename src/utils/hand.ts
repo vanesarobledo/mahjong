@@ -125,5 +125,14 @@ export function handZoneRect(seat: Seat): Rect {
 export function sortPlan(
   handTiles: Tile[],
 ): Array<{ id: number; handIndex: number }> {
-  return [];
+  const sorted: Array<{ id: number; handIndex: number }> = [];
+
+  [...handTiles].sort((a, b) => a.id - b.id).forEach((tile, i) => {
+    sorted.push({
+      id: tile.id,
+      handIndex: i,
+    })
+  })
+
+  return sorted;
 }
