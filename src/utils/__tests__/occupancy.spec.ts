@@ -665,7 +665,7 @@ describe("tilesInHand", () => {
 
         // Move the tile centre
         movedTile[axis] = zone[edge] - centre + offset;
-        movedTile.x += +xOffset;
+        if (axis === "x") movedTile.x += xOffset;
 
         const result = tilesInHand(tiles, seat, xOffset);
 
@@ -799,7 +799,7 @@ describe("tilesInHand", () => {
     extraTile1.orientation = handIndex1.orientation;
 
     const handIndex2 = handSlotPosition(seat, 2);
-    extraTile2.x = handIndex2.x;
+    extraTile2.x = handIndex2.x + xOffset;
     extraTile2.y = handIndex2.y;
     extraTile2.orientation = handIndex2.orientation;
 
