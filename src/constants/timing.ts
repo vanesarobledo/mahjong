@@ -10,3 +10,4 @@ export const DEAL_STAGGER_MS = 30;
 
 // Sorting Hands
 export const SORT_MS = 200;
+export const SORT_STAGGER_MS = 30;

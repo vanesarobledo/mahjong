@@ -21,6 +21,7 @@ import {
   DEAL_STEP_MS,
   DICE_REVEAL_MS,
   SORT_MS,
+  SORT_STAGGER_MS,
 } from "@/constants/timing.ts";
 import type { Point } from "@/utils/geometry.ts";
 import { liveWallTiles, tilesInHand } from "@/utils/occupancy.ts";
@@ -271,24 +272,6 @@ export const useWall = (
     phase.value = "idle";
   }
 
-  function sortIndividualHand(seat: Seat) {
-    const handTiles = tilesInHand(tiles.value, seat, tableOriginX.value).slice(
-      0,
-      HAND_SLOTS,
-    );
-    const handSortPlan = sortPlan(handTiles);
-
-    for (const slot of handSortPlan) {
-      const tile = handTiles.find((t) => t.id === slot.id);
-      if (tile === undefined) {
-        throw new Error("Error in sortPlan while sorting hands");
-      }
-
-      moveTileToHand(tile, { seat, handIndex: slot.handIndex });
-      tile.isFaceUp = true;
-    }
-  }
-
   async function sortHands() {
     if (phase.value !== "idle") {
       return;
@@ -296,11 +279,48 @@ export const useWall = (
 
     phase.value = "sorting";
 
+    // Get every hand sort plan
+    let hands: Array<{
+      seat: Seat;
+      handTiles: Tile[];
+      plan: Array<{ id: number; handIndex: number }>;
+    }> = [];
     for (const seat of SEATS) {
-      sortIndividualHand(seat);
-      await wait(SORT_MS);
+      const handTiles = tilesInHand(
+        tiles.value,
+        seat,
+        tableOriginX.value,
+      ).slice(0, HAND_SLOTS);
+      hands.push({
+        seat,
+        handTiles,
+        plan: sortPlan(handTiles),
+      });
     }
 
+    // Move all hand tiles by hand index at once
+    for (let slotIndex = 0; slotIndex < HAND_SLOTS; slotIndex++) {
+      for (const [_i, sortPlan] of hands.entries()) {
+        const step = sortPlan.plan.find((s) => s.handIndex === slotIndex);
+        if (step === undefined) {
+          continue;
+        }
+
+        const tile = sortPlan.handTiles.find((t) => t.id === step.id);
+        if (tile === undefined) {
+          continue;
+        }
+
+        moveTileToHand(tile, {
+          seat: sortPlan.seat,
+          handIndex: step.handIndex,
+        });
+
+        await wait(SORT_STAGGER_MS);
+      }
+    }
+
+    await wait(SORT_MS);
     phase.value = "idle";
   }
 

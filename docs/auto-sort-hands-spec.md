@@ -16,7 +16,7 @@ Implementation is test-first and Socratic, like `deal-hands-spec.md`: this spec 
 
 - `tilesInHand`: a position-based "which tiles are in this seat's hand zone" lookup, alongside `tilesInStack`. This is the first step toward seat ownership from position.
 - Tile order: sort by `id`, with the dragon ids reordered to dora-indicator order.
-- A "Sort Hands" toolbar button that sorts all four hands as one animated beat, with a reduced-motion fallback.
+- A "Sort Hands" toolbar button that sorts all four hands at once, staggered by hand index, with a reduced-motion fallback.
 
 **Out of scope (future)**
 
@@ -59,8 +59,10 @@ There's no rule about where a red five goes among its plain fives. Here it sorts
 7. **(decided) The button sorts all four hands at once.** It's in the toolbar next to Deal Hands, labelled "Sort Hands", and enabled when `wallBuilt && !isAnimating`. It stays enabled after sorting, so a player can rearrange and sort again.
    - Sorting is available whenever the hand zones are visible, which is once the wall is built. It isn't tied to the standard deal: players who deal their hands by hand can sort them too, and can sort part-way through dealing. That lets players cheat while dealing, which is accepted: it's a convenience helper, and it doesn't validate play.
    - _Alternative:_ enable it only after Deal Hands (`handsDealt`). That would leave hands dealt by hand without the helper.
-8. **(decided) Sorting is a new `'sorting'` phase**, played as one beat: every sorted tile in all four hands slides at once over `SORT_MS`, with no per-tile or per-seat stagger. The phase reuses the `building` board class, which disables the buttons and pointer events through `isAnimating`. There's no toolbar message.
-   - _Alternative tried:_ waiting `SORT_MS` after each tile. Tiles slid one at a time, hand by hand, which took too long.
+8. **(decided) Sorting is a new `'sorting'` phase, staggered by hand index across all four hands.** At each hand index, the tile for that index in every seat starts sliding together, then the sort waits `SORT_STAGGER_MS` before the next index. Each slide lasts `SORT_MS`, and the sort waits `SORT_MS` once after the last index so the last tiles land before the phase ends. A full sort takes about `HAND_SLOTS × SORT_STAGGER_MS + SORT_MS`. The phase reuses the `building` board class, which disables the buttons and pointer events through `isAnimating`. There's no toolbar message.
+   - _Alternative tried:_ waiting `SORT_MS` after each tile, seat by seat. Tiles slid one at a time, hand by hand (about 53 × `SORT_MS`), which took too long.
+   - _Alternative:_ every tile slides at once, with no stagger. It's simpler, but it loses the per-tile stagger the owner wants.
+   - _Alternative:_ a CSS `transition-delay` per tile, the way the build staggers. The template doesn't know each tile's target hand index, so that would need extra per-tile state.
    - _Alternative tried:_ no wait at all. `phase` goes to `'sorting'` and back to `'idle'` before Vue renders, so the `building` class (and its transition) never applies and the tiles pop into place.
 9. **(decided) The pure/effectful split mirrors the deal.** `tilesInHand` and `sortPlan` are pure and table-tested. `sortHands()` in `useWall` applies them. It can reuse `moveTileToHand(tile, { seat, handIndex })` and `wait`.
    - _Alternative:_ a single `sortHand(tiles, seat)` that returns new positions. That's one function to test, but it mixes slot geometry into the ordering tests.
@@ -70,9 +72,10 @@ There's no rule about where a red five goes among its plain fives. Here it sorts
 
 ## Constants (all tunable)
 
-| Name      | File        | Starting value | Meaning                                   |
-| --------- | ----------- | -------------- | ----------------------------------------- |
-| `SORT_MS` | `timing.ts` | 200            | Slide duration of the single sorting beat |
+| Name              | File        | Starting value | Meaning                            |
+| ----------------- | ----------- | -------------- | ---------------------------------- |
+| `SORT_MS`         | `timing.ts` | 200            | Slide duration of each sorted tile |
+| `SORT_STAGGER_MS` | `timing.ts` | 30             | Delay between hand indices         |
 
 ---
 
@@ -84,12 +87,16 @@ There's no rule about where a red five goes among its plain fives. Here it sorts
 
 ### The sort
 
-For each seat, East → South → West → North:
+**Read** every seat first, East → South → West → North, before any tile moves:
 
 1. `tilesInHand(tiles, seat, tableOriginX)` gives the tiles in the zone, in order from the owner's left.
 2. Keep the first `HAND_SLOTS` (decision 2).
 3. `sortPlan(kept)` gives each kept tile its hand index, in `id` order.
-4. Move each tile to `handSlotPosition(seat, handIndex)` (plus the x-offset), set its orientation, and `bringToFront` it, in plan order.
+
+**Move** with hand index on the outside and seat on the inside. For each hand index 0 → `HAND_SLOTS − 1`:
+
+4. For each seat with a plan step at this index, move that tile to `handSlotPosition(seat, handIndex)` (plus the x-offset), set its orientation, turn it face-up, and `bringToFront` it. A seat whose hand is shorter is skipped.
+5. Wait `SORT_STAGGER_MS`.
 
 Then wait `SORT_MS` once and return to `idle`.
 
@@ -97,9 +104,9 @@ An empty zone is a no-op for that seat.
 
 ### Transition mechanics
 
-- `slideMS` returns `SORT_MS` while `phase === 'sorting'`.
+- `slideMS` returns `SORT_MS` while `phase === 'sorting'`. The stagger only changes when each slide starts, so it needs no CSS.
 - **`prefers-reduced-motion: reduce`:** `wait` already resolves immediately, so tiles jump to their sorted slots.
-- The `wait` timer goes into `pendingTimers`, the same as the deal's.
+- The `wait` timers go into `pendingTimers`, the same as the deal's.
 
 ### Final state after a sort
 
@@ -149,10 +156,10 @@ Test cases:
 - **Empty:** returns `[]`.
 - **Pure:** the input array's order is unchanged afterwards.
 
-### Phase 4 — `sortHands()` in `useWall`, button, beat 🔧 cap and beat fixes in progress
+### Phase 4 — `sortHands()` in `useWall`, button, staggered sort 🔧 cap and stagger in progress
 
-- Add `'sorting'` to `Phase` and `SORT_MS` to `timing.ts`; add the `slideMS` branch.
-- Add `sortHands()` (with decision 2's cap), and `onSortHands` in `App.vue` (calls `saveTiles()`).
+- Add `'sorting'` to `Phase`, and `SORT_MS` and `SORT_STAGGER_MS` to `timing.ts`; add the `slideMS` branch.
+- Add `sortHands()` (with decision 2's cap, reading every seat before moving any tile), and `onSortHands` in `App.vue` (calls `saveTiles()`).
 - Wire the button.
 
 Manual acceptance (browser):
@@ -165,7 +172,7 @@ Manual acceptance (browser):
 - [ ] Put 16 tiles in West's zone and Sort: the first 14 from West's left are sorted, and the other 2 don't move. _Fails: the cap is applied after sorting, so the 14 lowest ids are sorted instead. Make the 2 rightmost tiles the highest ids to see it._
 - [ ] Turn a hand tile face-down and another sideways, then Sort: the face-down tile turns face-up, and the sideways tile ends upright for its seat.
 - [x] A tile drawn loosely in a zone (not on a slot) is picked up and sorted.
-- [ ] Sort: all four hands slide into order together, in one beat.
+- [ ] Sort: all four hands sort at the same time, each tile starting a little after the one before it in its hand. The whole sort takes well under a second.
 - [ ] With reduced motion on, the sorted hands appear at once.
 - [x] Reload after sorting: the sorted hands come back.
 
