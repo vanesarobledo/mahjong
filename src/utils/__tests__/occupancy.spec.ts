@@ -15,13 +15,15 @@ import {
   TILE_HEIGHT,
   TILE_WIDTH,
 } from "@/constants/layout.ts";
-import { builtWall } from "@/utils/__tests__/fixture.ts";
-import { dealPlan } from "@/utils/deal.ts";
+import {
+  builtWall,
+  dealtHandFixture,
+  DEFAULT_BREAK,
+} from "@/utils/__tests__/fixture.ts";
 import { handSlotPosition, handZoneRect } from "@/utils/hand.ts";
 import { SEATS } from "@/constants/rules.ts";
 
 const xOffset = 30;
-const defaultBreak: Break = { seat: "East", total: 5 };
 
 function getTile(
   tiles: Tile[],
@@ -35,60 +37,6 @@ function getTile(
   }
 
   return tile;
-}
-
-function dealtHandFixture(offset: number) {
-  const { tiles } = builtWall(offset, defaultBreak);
-  // Shuffle IDs
-  tiles.reverse();
-
-  const liveWallOccupancy = liveWallTiles(tiles, defaultBreak, offset);
-
-  const dealtTiles: Array<{ seat: Seat; handIndex: number; tile: Tile }> = [];
-  let frontMostTile = 0;
-
-  for (const [i, deal] of dealPlan().entries()) {
-    const currentTile = liveWallOccupancy[i];
-
-    if (currentTile === undefined) {
-      throw new Error("Error in dealt hand fixture");
-    }
-
-    dealtTiles.push({
-      seat: deal.seat,
-      handIndex: deal.handIndex,
-      tile: currentTile,
-    });
-
-
-    const position = handSlotPosition(deal.seat, deal.handIndex);
-    currentTile.x = position.x + offset;
-    currentTile.y = position.y;
-    currentTile.orientation = position.orientation;
-    currentTile.zIndex = frontMostTile;
-    frontMostTile++;
-  }
-
-  for (const slot of dealtTiles) {
-    slot.tile.isFaceUp = true;
-  }
-
-  const dealtIds = new Set(dealtTiles.map((s) => s.tile.id));
-  const liveWallIds = new Set(
-    liveWallOccupancy.filter((s) => !dealtIds.has(s.id)).map((s) => s.id),
-  );
-  const deadWallIds = new Set(
-    [...tiles]
-      .filter((t) => !dealtIds.has(t.id) && !liveWallIds.has(t.id))
-      .map((t) => t.id),
-  );
-
-  return {
-    tiles,
-    dealtTiles,
-    liveWallIds,
-    deadWallIds,
-  };
 }
 
 describe("liveWallTiles", () => {
@@ -244,15 +192,15 @@ describe("liveWallTiles", () => {
         expectedNext: { stackOffset: 1, layer: "top" },
       },
     ])("$description", ({ removedLayers, expectedNext }) => {
-      const { tiles, assignment } = builtWall(xOffset, defaultBreak);
+      const { tiles, assignment } = builtWall(xOffset, DEFAULT_BREAK);
 
-      const liveStack = liveWallStacks(defaultBreak)[stackIndexToRemove];
+      const liveStack = liveWallStacks(DEFAULT_BREAK)[stackIndexToRemove];
       if (liveStack === undefined) {
         throw new Error("Live stack undefined");
       }
 
       const expectedNextStack =
-        liveWallStacks(defaultBreak)[
+        liveWallStacks(DEFAULT_BREAK)[
           stackIndexToRemove + expectedNext.stackOffset
         ];
       if (expectedNextStack === undefined) {
@@ -274,7 +222,7 @@ describe("liveWallTiles", () => {
         tile.y += TABLE_SIZE / 2;
       });
 
-      const liveWall = liveWallTiles(tiles, defaultBreak, xOffset);
+      const liveWall = liveWallTiles(tiles, DEFAULT_BREAK, xOffset);
 
       expect(liveWall.length).toBe(122 - removedTiles.length);
       for (const tile of removedTiles) {
@@ -307,7 +255,7 @@ describe("tilesInStack", () => {
       },
     ])("$place", ({ differentStack }) => {
       // Arrange
-      const { tiles, assignment } = builtWall(xOffset, defaultBreak);
+      const { tiles, assignment } = builtWall(xOffset, DEFAULT_BREAK);
       const stack: { seat: Seat; stack: number } = { seat: "East", stack: 6 };
 
       // Get two different tiles to swap
@@ -324,7 +272,7 @@ describe("tilesInStack", () => {
       const baseTilesInStack = tilesInStack(
         tiles,
         stack,
-        defaultBreak,
+        DEFAULT_BREAK,
         xOffset,
       );
 
@@ -344,7 +292,7 @@ describe("tilesInStack", () => {
       swappedTile.y = assignedTileY;
       swappedTile.zIndex = assignedTileZIndex;
 
-      const result = tilesInStack(tiles, stack, defaultBreak, xOffset);
+      const result = tilesInStack(tiles, stack, DEFAULT_BREAK, xOffset);
 
       // Assert tile was swapped
       expect(result).toContain(swappedTile);
@@ -356,11 +304,11 @@ describe("tilesInStack", () => {
     const stack: { seat: Seat; stack: number } = { seat: "East", stack: 6 };
 
     it("returns 1 less tile when it is moved off the stack", () => {
-      const { tiles, assignment } = builtWall(xOffset, defaultBreak);
+      const { tiles, assignment } = builtWall(xOffset, DEFAULT_BREAK);
       const baseTilesInStack = tilesInStack(
         tiles,
         stack,
-        defaultBreak,
+        DEFAULT_BREAK,
         xOffset,
       );
 
@@ -371,7 +319,7 @@ describe("tilesInStack", () => {
       // Move tile off the stack
       tile.x += TILE_WIDTH * 3;
 
-      const result = tilesInStack(tiles, stack, defaultBreak, xOffset);
+      const result = tilesInStack(tiles, stack, DEFAULT_BREAK, xOffset);
 
       expect(result.length).toBe(1);
       expect(result).not.toContain(tile);
@@ -379,11 +327,11 @@ describe("tilesInStack", () => {
 
     // A stack is assigned 2 tiles, but there is no restriction on amount of tiles in stack
     it("returns all 3 tiles in a stack, highest zIndex first", () => {
-      const { tiles, assignment } = builtWall(xOffset, defaultBreak);
+      const { tiles, assignment } = builtWall(xOffset, DEFAULT_BREAK);
       const baseTilesInStack = tilesInStack(
         tiles,
         stack,
-        defaultBreak,
+        DEFAULT_BREAK,
         xOffset,
       );
 
@@ -404,7 +352,7 @@ describe("tilesInStack", () => {
       addedTile.x = tile.x;
       addedTile.y = tile.y;
 
-      const result = tilesInStack(tiles, stack, defaultBreak, xOffset);
+      const result = tilesInStack(tiles, stack, DEFAULT_BREAK, xOffset);
 
       expect(result.length).toBe(3);
       expect(result).toContain(addedTile);
@@ -432,13 +380,13 @@ describe("tilesInStack", () => {
         found: false,
       },
     ])("$description", ({ nudge, found }) => {
-      const { tiles, assignment } = builtWall(xOffset, defaultBreak);
+      const { tiles, assignment } = builtWall(xOffset, DEFAULT_BREAK);
       const tile = getTile(tiles, assignment, { ...stack, layer: "bottom" });
 
       // Nudge tile
       tile.x = tile.x + nudge;
 
-      const result = tilesInStack(tiles, stack, defaultBreak, xOffset);
+      const result = tilesInStack(tiles, stack, DEFAULT_BREAK, xOffset);
 
       if (found) {
         expect(result).toContain(tile);
@@ -449,33 +397,33 @@ describe("tilesInStack", () => {
   });
 
   it("returns a tile with a different orientation in a live slot", () => {
-    const { tiles, assignment } = builtWall(xOffset, defaultBreak);
+    const { tiles, assignment } = builtWall(xOffset, DEFAULT_BREAK);
     const stack: { seat: Seat; stack: number } = { seat: "West", stack: 1 };
     const tile = getTile(tiles, assignment, { ...stack, layer: "top" });
 
     // Rotate tile
     tile.orientation += 90;
 
-    const result = tilesInStack(tiles, stack, defaultBreak, xOffset);
+    const result = tilesInStack(tiles, stack, DEFAULT_BREAK, xOffset);
 
     expect(result).toContain(tile);
   });
 
   it("returns a tile that is face up in a live slot", () => {
-    const { tiles, assignment } = builtWall(xOffset, defaultBreak);
+    const { tiles, assignment } = builtWall(xOffset, DEFAULT_BREAK);
     const stack: { seat: Seat; stack: number } = { seat: "West", stack: 1 };
     const tile = getTile(tiles, assignment, { ...stack, layer: "top" });
 
     // Flip tile
     tile.isFaceUp = true;
 
-    const result = tilesInStack(tiles, stack, defaultBreak, xOffset);
+    const result = tilesInStack(tiles, stack, DEFAULT_BREAK, xOffset);
 
     expect(result).toContain(tile);
   });
 
   it("returns a tile dropped onto a stack's bottom position with the highest zIndex", () => {
-    const { tiles, assignment } = builtWall(xOffset, defaultBreak);
+    const { tiles, assignment } = builtWall(xOffset, DEFAULT_BREAK);
 
     const stack: { seat: Seat; stack: number } = { seat: "West", stack: 1 };
     const differentStack: { seat: Seat; stack: number } = {
@@ -498,7 +446,7 @@ describe("tilesInStack", () => {
     droppedTile.y = bottomTile.y;
     droppedTile.zIndex = topTile.zIndex + 1;
 
-    const result = tilesInStack(tiles, stack, defaultBreak, xOffset);
+    const result = tilesInStack(tiles, stack, DEFAULT_BREAK, xOffset);
 
     expect(result.map((t) => t.id)).toEqual([
       droppedTile.id,
@@ -521,7 +469,7 @@ describe("tilesInStack", () => {
         stack: 1,
       },
     ])("$seat", ({ seat, stack }) => {
-      const { tiles, assignment } = builtWall(xOffset, defaultBreak);
+      const { tiles, assignment } = builtWall(xOffset, DEFAULT_BREAK);
       const expected = [
         tileInSlot(assignment, { seat, stack, layer: "top" }),
         tileInSlot(assignment, { seat, stack, layer: "bottom" }),
@@ -530,7 +478,7 @@ describe("tilesInStack", () => {
       const result = tilesInStack(
         tiles,
         { seat, stack },
-        defaultBreak,
+        DEFAULT_BREAK,
         xOffset,
       ).map((tile) => tile.id);
 
