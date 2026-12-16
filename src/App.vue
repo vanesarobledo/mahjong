@@ -291,10 +291,10 @@ function updateCoords(tile: Tile, position: Point) {
 
   <div id="toolbar">
     <div id="tileButtons">
+      <button @click="orderTiles" :disabled="isAnimating">Order Tiles</button>
       <button @click="shuffleTiles" :disabled="isAnimating">
         Shuffle Tiles
       </button>
-      <button @click="orderTiles" :disabled="isAnimating">Order Tiles</button>
       <button @click="selection.reset">Reset Selection</button>
     </div>
     <div id="message">
@@ -315,7 +315,7 @@ function updateCoords(tile: Tile, position: Point) {
       </button>
       <button
         @click="onSortHands"
-        :disabled="isAnimating || !wallBuilt || !handsDealt"
+        :disabled="isAnimating || !wallBuilt"
         >
         Sort Hands
       </button>

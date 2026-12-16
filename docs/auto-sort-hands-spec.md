@@ -23,7 +23,6 @@ Implementation is test-first and Socratic, like `deal-hands-spec.md`: this spec 
 - Sorting while dealing (a toggle, or the deal placing tiles pre-sorted).
 - Choosing where sorted tiles go: snap-to-grid, keeping gaps, packing a 14-tile hand without the drawn-tile gap.
 - Per-seat sort buttons, or sorting only the selection's hands.
-- Enabling the button for hands filled by hand without a deal.
 - Bumping `SAVE_VERSION` for the dragon reorder (decision 6).
 
 ---
@@ -56,7 +55,9 @@ There's no rule about where a red five goes among its plain fives. Here it sorts
 6. **(decided) Order comes from `id`, and the dragons are reordered in `tiles.ts`.** Swap the dragon entries so ids 124–127 are Haku, 128–131 Hatsu, and 132–135 Chun. Every honour then sorts in dora-indicator order, with no rank lookup.
    - **Known consequence:** saves key tiles on `id`, and `src`/`name` come from `tiles.ts` on load. A table saved before this change reloads with its dragons' identities swapped. This is accepted. `SAVE_VERSION` stays at 1.
    - _Alternative:_ leave `tiles.ts` alone and sort through a `tileRank(name)` lookup table. That avoids the save issue, but adds a table to keep in sync with the tile data.
-7. **(decided) The button sorts all four hands at once.** It's in the toolbar next to Deal Hands, labelled "Sort Hands", and enabled when `handsDealt && !isAnimating`. It stays enabled after sorting, so a player can rearrange and sort again.
+7. **(decided) The button sorts all four hands at once.** It's in the toolbar next to Deal Hands, labelled "Sort Hands", and enabled when `wallBuilt && !isAnimating`. It stays enabled after sorting, so a player can rearrange and sort again.
+   - Sorting is available whenever the hand zones are visible, which is once the wall is built. It isn't tied to the standard deal: players who deal their hands by hand can sort them too, and can sort part-way through dealing. That lets players cheat while dealing, which is accepted: it's a convenience helper, and it doesn't validate play.
+   - _Alternative:_ enable it only after Deal Hands (`handsDealt`). That would leave hands dealt by hand without the helper.
 8. **(decided) Sorting is a new `'sorting'` phase**, played as one beat: every sorted tile slides at once over `SORT_MS`, with no stagger. The phase reuses the `building` board class, which disables the buttons and pointer events through `isAnimating`. There's no toolbar message.
 9. **(decided) The pure/effectful split mirrors the deal.** `tilesInHand` and `sortPlan` are pure and table-tested. `sortHands()` in `useWall` applies them. It can reuse `moveTileToHand(tile, { seat, handIndex })` and `wait`.
    - _Alternative:_ a single `sortHand(tiles, seat)` that returns new positions. That's one function to test, but it mixes slot geometry into the ordering tests.
@@ -101,7 +102,7 @@ An empty zone is a no-op for that seat.
 
 - Each hand's first (up to) 14 tiles sit in slots 0..n-1 in `id` order, with the seat's orientation and their faces unchanged.
 - Extra tiles, wall tiles, and tiles outside every zone haven't moved.
-- `handsDealt` is still true. Selection is unchanged.
+- `handsDealt` is unchanged. Selection is unchanged.
 
 ---
 
@@ -154,7 +155,8 @@ Test cases:
 Manual acceptance (browser):
 
 - [x] Deal, then Sort: all four hands are in id order, honours in E S W N, Haku Hatsu Chun order, with East's 14th tile in the drawn slot.
-- [x] Sort is disabled before a deal, during build/deal/sort, and after Shuffle, Order or a new build.
+- [x] Sort is disabled before the wall is built, during build/deal/sort, and after Shuffle or Order. It's enabled once the wall is built, before any deal.
+- [x] Build the wall, deal some tiles into a zone by hand, then Sort: that zone is sorted.
 - [x] Sort, rearrange East by hand, Sort again: East is back in order.
 - [x] Drag a tile from the wall into South's zone (South now has 14), then Sort: it's sorted in, and South fills slots 0–13.
 - [x] Put 16 tiles in West's zone and Sort: the first 14 from West's left are sorted, and the other 2 don't move.
