@@ -44,7 +44,7 @@ function dealtHandFixture(offset: number) {
 
   const liveWallOccupancy = liveWallTiles(tiles, defaultBreak, offset);
 
-  const dealtTiles: Array<{ seat: Seat; tile: Tile }> = [];
+  const dealtTiles: Array<{ seat: Seat; handIndex: number; tile: Tile }> = [];
   let lastSeat: Seat | null = null;
   let frontMostTile = 0;
 
@@ -61,8 +61,10 @@ function dealtHandFixture(offset: number) {
 
     dealtTiles.push({
       seat: deal.seat,
+      handIndex: deal.handIndex,
       tile: currentTile,
     });
+
 
     const position = handSlotPosition(deal.seat, deal.handIndex);
     currentTile.x = position.x + offset;
@@ -572,41 +574,16 @@ describe("tilesInHand", () => {
   });
 
   describe("result follows hand index 0 → 13 for every seat", () => {
-    it.each<{
-      seat: Seat;
-      axis: "x" | "y";
-      order: 1 | -1;
-    }>([
-      {
-        seat: "East",
-        axis: "x",
-        order: 1,
-      },
-      {
-        seat: "South",
-        axis: "y",
-        order: -1,
-      },
-      {
-        seat: "West",
-        axis: "x",
-        order: -1,
-      },
-      {
-        seat: "North",
-        axis: "y",
-        order: 1,
-      },
-    ])("$seat", ({ seat, axis, order }) => {
+    it.each<Seat>(SEATS)("%s", (seat) => {
       const { tiles, dealtTiles } = dealtHandFixture(xOffset);
       const expected = dealtTiles
         .filter((s) => s.seat === seat)
-        .sort((a, b) => order * (b.tile[axis] - a.tile[axis]))
+        .sort((a, b) => a.handIndex - b.handIndex)
         .map((s) => s.tile.id);
 
       const result = tilesInHand(tiles, seat, xOffset).map((t) => t.id);
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
   });
 
