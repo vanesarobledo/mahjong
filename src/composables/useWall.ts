@@ -26,7 +26,7 @@ import type { Point } from "@/utils/geometry.ts";
 import { liveWallTiles, tilesInHand } from "@/utils/occupancy.ts";
 import { dealPlan, type DealTarget } from "@/utils/deal.ts";
 import { handSlotPosition, sortPlan } from "@/utils/hand.ts";
-import { SEATS, TOTAL_TILES } from "@/constants/rules.ts";
+import { HAND_SLOTS, SEATS, TOTAL_TILES } from "@/constants/rules.ts";
 
 export type Phase =
   "idle" | "building" | "dealing" | "sorting" | "rolling" | "breaking";
@@ -271,6 +271,24 @@ export const useWall = (
     phase.value = "idle";
   }
 
+  function sortIndividualHand(seat: Seat) {
+    const handTiles = tilesInHand(tiles.value, seat, tableOriginX.value).slice(
+      0,
+      HAND_SLOTS,
+    );
+    const handSortPlan = sortPlan(handTiles);
+
+    for (const slot of handSortPlan) {
+      const tile = handTiles.find((t) => t.id === slot.id);
+      if (tile === undefined) {
+        throw new Error("Error in sortPlan while sorting hands");
+      }
+
+      moveTileToHand(tile, { seat, handIndex: slot.handIndex });
+      tile.isFaceUp = true;
+    }
+  }
+
   async function sortHands() {
     if (phase.value !== "idle") {
       return;
@@ -279,23 +297,8 @@ export const useWall = (
     phase.value = "sorting";
 
     for (const seat of SEATS) {
-      const handTiles = tilesInHand(tiles.value, seat, tableOriginX.value);
-      const handSortPlan = sortPlan(handTiles);
-
-      for (const slot of handSortPlan) {
-        const tile = handTiles.find((t) => t.id === slot.id);
-        if (tile === undefined) {
-          throw new Error("Error in sortPlan while sorting hands");
-        }
-
-        // Only sort the first 14 tiles
-        if (slot.handIndex === 14) {
-          break;
-        }
-
-        moveTileToHand(tile, { seat, handIndex: slot.handIndex });
-        tile.isFaceUp = true;
-      }
+      sortIndividualHand(seat);
+      await wait(SORT_MS);
     }
 
     phase.value = "idle";

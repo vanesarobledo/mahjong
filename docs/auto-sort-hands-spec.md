@@ -50,7 +50,8 @@ There's no rule about where a red five goes among its plain fives. Here it sorts
    - _Alternative:_ skip a seat with more than 14 tiles. That amounts to refusing to act on the table as it is, which is validation.
 3. **(decided) Sorted tiles re-slot into `handSlotPosition(seat, 0..n-1)`.** A 13-tile hand fills slots 0–12. A 14-tile hand fills 0–13, so its highest tile lands in the drawn-tile slot after `DRAWN_TILE_GAP`. East's draw is sorted in along with the rest.
    - _Alternative:_ permute the positions the tiles already occupy. That keeps a player's gaps, but leaves a hand that was dropped in loosely still loose.
-4. **(decided) Each sorted tile takes the seat's orientation and keeps its face.** A slot implies an orientation, and a sideways tile in a slot would overlap its neighbours. A tile a player turned face-down stays face-down.
+4. **(decided, revised) Each sorted tile takes the seat's orientation and is turned face-up.** A slot implies an orientation, and a sideways tile in a slot would overlap its neighbours. Face-up matches the deal, which deals every hand face-up.
+   - _Alternative (original decision):_ keep each tile's face, so a tile a player turned face-down stays face-down.
 5. **(decided) Sorted tiles go through `bringToFront` in sort order. Selection is left alone.** This matches the deal and `restackTiles`.
 6. **(decided) Order comes from `id`, and the dragons are reordered in `tiles.ts`.** Swap the dragon entries so ids 124–127 are Haku, 128–131 Hatsu, and 132–135 Chun. Every honour then sorts in dora-indicator order, with no rank lookup.
    - **Known consequence:** saves key tiles on `id`, and `src`/`name` come from `tiles.ts` on load. A table saved before this change reloads with its dragons' identities swapped. This is accepted. `SAVE_VERSION` stays at 1.
@@ -58,7 +59,9 @@ There's no rule about where a red five goes among its plain fives. Here it sorts
 7. **(decided) The button sorts all four hands at once.** It's in the toolbar next to Deal Hands, labelled "Sort Hands", and enabled when `wallBuilt && !isAnimating`. It stays enabled after sorting, so a player can rearrange and sort again.
    - Sorting is available whenever the hand zones are visible, which is once the wall is built. It isn't tied to the standard deal: players who deal their hands by hand can sort them too, and can sort part-way through dealing. That lets players cheat while dealing, which is accepted: it's a convenience helper, and it doesn't validate play.
    - _Alternative:_ enable it only after Deal Hands (`handsDealt`). That would leave hands dealt by hand without the helper.
-8. **(decided) Sorting is a new `'sorting'` phase**, played as one beat: every sorted tile slides at once over `SORT_MS`, with no stagger. The phase reuses the `building` board class, which disables the buttons and pointer events through `isAnimating`. There's no toolbar message.
+8. **(decided) Sorting is a new `'sorting'` phase**, played as one beat: every sorted tile in all four hands slides at once over `SORT_MS`, with no per-tile or per-seat stagger. The phase reuses the `building` board class, which disables the buttons and pointer events through `isAnimating`. There's no toolbar message.
+   - _Alternative tried:_ waiting `SORT_MS` after each tile. Tiles slid one at a time, hand by hand, which took too long.
+   - _Alternative tried:_ no wait at all. `phase` goes to `'sorting'` and back to `'idle'` before Vue renders, so the `building` class (and its transition) never applies and the tiles pop into place.
 9. **(decided) The pure/effectful split mirrors the deal.** `tilesInHand` and `sortPlan` are pure and table-tested. `sortHands()` in `useWall` applies them. It can reuse `moveTileToHand(tile, { seat, handIndex })` and `wait`.
    - _Alternative:_ a single `sortHand(tiles, seat)` that returns new positions. That's one function to test, but it mixes slot geometry into the ordering tests.
 10. **The table is saved after a sort.** Saving is an explicit `saveTiles()` call, so `onSortHands` in `App.vue` calls it after `await sortHands()`, the same way `onDealHands` does.
@@ -69,7 +72,7 @@ There's no rule about where a red five goes among its plain fives. Here it sorts
 
 | Name      | File        | Starting value | Meaning                                   |
 | --------- | ----------- | -------------- | ----------------------------------------- |
-| `SORT_MS` | `timing.ts` | 300            | Slide duration of the single sorting beat |
+| `SORT_MS` | `timing.ts` | 200            | Slide duration of the single sorting beat |
 
 ---
 
@@ -100,7 +103,7 @@ An empty zone is a no-op for that seat.
 
 ### Final state after a sort
 
-- Each hand's first (up to) 14 tiles sit in slots 0..n-1 in `id` order, with the seat's orientation and their faces unchanged.
+- Each hand's first (up to) 14 tiles sit in slots 0..n-1 in `id` order, with the seat's orientation, face-up.
 - Extra tiles, wall tiles, and tiles outside every zone haven't moved.
 - `handsDealt` is unchanged. Selection is unchanged.
 
@@ -146,7 +149,7 @@ Test cases:
 - **Empty:** returns `[]`.
 - **Pure:** the input array's order is unchanged afterwards.
 
-### Phase 4 — `sortHands()` in `useWall`, button, beat ✅ done
+### Phase 4 — `sortHands()` in `useWall`, button, beat 🔧 cap and beat fixes in progress
 
 - Add `'sorting'` to `Phase` and `SORT_MS` to `timing.ts`; add the `slideMS` branch.
 - Add `sortHands()` (with decision 2's cap), and `onSortHands` in `App.vue` (calls `saveTiles()`).
@@ -159,10 +162,11 @@ Manual acceptance (browser):
 - [x] Build the wall, deal some tiles into a zone by hand, then Sort: that zone is sorted.
 - [x] Sort, rearrange East by hand, Sort again: East is back in order.
 - [x] Drag a tile from the wall into South's zone (South now has 14), then Sort: it's sorted in, and South fills slots 0–13.
-- [x] Put 16 tiles in West's zone and Sort: the first 14 from West's left are sorted, and the other 2 don't move.
-- [x] Turn a hand tile face-down and another sideways, then Sort: the face-down tile stays face-down, and the sideways tile ends upright for its seat.
+- [ ] Put 16 tiles in West's zone and Sort: the first 14 from West's left are sorted, and the other 2 don't move. _Fails: the cap is applied after sorting, so the 14 lowest ids are sorted instead. Make the 2 rightmost tiles the highest ids to see it._
+- [ ] Turn a hand tile face-down and another sideways, then Sort: the face-down tile turns face-up, and the sideways tile ends upright for its seat.
 - [x] A tile drawn loosely in a zone (not on a slot) is picked up and sorted.
-- [x] With reduced motion on, the sorted hands appear at once.
+- [ ] Sort: all four hands slide into order together, in one beat.
+- [ ] With reduced motion on, the sorted hands appear at once.
 - [x] Reload after sorting: the sorted hands come back.
 
 ---

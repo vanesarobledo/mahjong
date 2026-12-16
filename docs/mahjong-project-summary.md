@@ -18,6 +18,7 @@ Scope is split into two tiers below: **Near-term** (setup/bookkeeping helpers, b
 - **Wall / dead-wall auto-build** _(implemented)_: the "Build the Wall" button shuffles all 136 tiles into a physically-accurate 4-wall square (17 stacked pairs per seat), rolls dice, and breaks the wall realistically: the dice total picks the wall and break point, the 7 stacks right of the break become the 14-tile dead wall (separated from the live wall at both ends), and the first dora indicator is flipped. It plays as three animated beats (build → roll → break) with a reduced-motion fallback, and the dice result stays in the toolbar. Wall positions use a **slot model**: fixed slot geometry, with tile positions as the only source of truth for which tile is where, so it stays correct when players cheat. See decisions 13–17 and `docs/build-the-wall-spec.md`.
 - **Hand zones & deal** _(implemented)_: four labelled per-seat zones, shown once a wall has been built. The "Deal Hands" button takes the starting hands from the broken wall in the real riichi order (three rounds of 4, one tile each, then East's first draw), so East ends with 14 tiles and the others 13, all face-up and facing their owner. The deal reads the wall **by tile position**, so whatever tile a player has put in a live stack is the tile dealt. Manual drag-to-fill remains fully supported — dealing is a convenience. See decisions 19–23 and `docs/deal-hands-spec.md`.
 - **Save tile positions** _(implemented)_: the table (each tile's position, face, `zIndex` and orientation, plus the wall break, `tableOriginX` and `handsDealt`) is saved to `localStorage` and restored on reload. See decision 25 and `docs/save-tile-positions-spec.md`.
+- **Auto-sort hands** _(implemented)_: the "Sort Hands" toolbar button sorts all four hand zones into tile order (manzu, pinzu, souzu, then winds E S W N and dragons Haku Hatsu Chun, i.e. dora-indicator order) and re-slots them face-up into hand slots 0..n-1, East's 14th tile landing in the drawn-tile slot, all four hands sliding together in one beat. Like the deal, it reads each hand **by tile position** (`tilesInHand`), so it sorts whatever is in a zone, including tiles dealt by hand. It's enabled whenever the wall is built, not only after Deal Hands, and can be pressed again after rearranging. This is also the first step toward seat ownership from position. See decision 26 and `docs/auto-sort-hands-spec.md`.
 
 Planned, in rough order. Each item's details are settled in its own spec.
 
@@ -26,15 +27,14 @@ Planned, in rough order. Each item's details are settled in its own spec.
 2. **Settings**: a small set of player preferences, saved under their own `localStorage` key, separate from the table save, so a rejected table save never resets them.
    - **Motion**: a checkbox that follows the OS `prefers-reduced-motion` setting until the player changes it, then keeps the player's choice.
    - **Sound**: on/off.
-   - **Tile size**: added with configurable tile sizes (item 9).
-3. **Auto-sort hands**: sorts the tiles in a hand zone into tile order. Like the deal, it reads the hand by tile position (a `tilesInHand` lookup alongside `tilesInStack`), so it works on whatever tiles a player has put there. Players can still rearrange by hand afterwards. This is also the first step toward seat ownership from position. How it's triggered (selection, a button, where the button lives) is left to the spec.
-4. **Group rotate and group flip**: extends multi-select. Right-click (or long-press) on a tile in a multi-tile selection acts on the whole group, the same rule as group drag. Each tile rotates in place. A group with mixed faces all goes face-up if any tile is face-down, otherwise all goes face-down, so a group never stays mixed. Useful for revealing a hand in one gesture.
-5. **Reference panel**: quick-lookup tables for play. The yaku table image ships first: `Yakus-v1.6-en.jpg` from Wikimedia Commons, by axellegeyre.com / zessx, CC BY-SA 4.0, credited in the README. Later tables are built with the FluffyStuff tiles: kanji numbers ↔ digits, wind kanji ↔ direction, dora indicator order, and han/fu → points. The panel is reference only: it never reads the table or judges a hand. Judging hands is the scoring engine in Stretch.
-6. **Swap mode**: a dedicated cheat gesture — click "swap," then click two tiles — exchanges their positions/identities in one step, on top of the free drag-anywhere that already works today.
-7. **Seat / round indicators**: labels players manually set/cycle themselves (e.g. click to advance E→S→W→N, or bump the round by hand). No app-driven turn logic drives them.
-8. **Riichi tracking**: a per-seat "in Riichi" flag plus a running count of riichi sticks in the pot. Players set it themselves, like placing a riichi stick at a physical table. It is never inferred from tile rotation: turning a discard sideways is only a visual marker, and sideways tiles also mark called tiles in melds.
-9. **Configurable tile sizes**: a few preset sizes chosen in Settings. Layout constants already sit in one tile-size block in `constants/layout.ts`, ready to become `layoutFor(size)`. Property tests cover the sizes between presets, so a slider stays possible later without a redesign.
-10. **Tablet support**: multi-select and group drag on touch (long-press is already rotate and there's no shift key, so the gesture is left to the spec), and smoother dragging. Phones are in Stretch.
+   - **Tile size**: added with configurable tile sizes (item 8).
+3. **Group rotate and group flip**: extends multi-select. Right-click (or long-press) on a tile in a multi-tile selection acts on the whole group, the same rule as group drag. Each tile rotates in place. A group with mixed faces all goes face-up if any tile is face-down, otherwise all goes face-down, so a group never stays mixed. Useful for revealing a hand in one gesture.
+4. **Reference panel**: quick-lookup tables for play. The yaku table image ships first: `Yakus-v1.6-en.jpg` from Wikimedia Commons, by axellegeyre.com / zessx, CC BY-SA 4.0, credited in the README. Later tables are built with the FluffyStuff tiles: kanji numbers ↔ digits, wind kanji ↔ direction, dora indicator order, and han/fu → points. The panel is reference only: it never reads the table or judges a hand. Judging hands is the scoring engine in Stretch.
+5. **Swap mode**: a dedicated cheat gesture — click "swap," then click two tiles — exchanges their positions/identities in one step, on top of the free drag-anywhere that already works today.
+6. **Seat / round indicators**: labels players manually set/cycle themselves (e.g. click to advance E→S→W→N, or bump the round by hand). No app-driven turn logic drives them.
+7. **Riichi tracking**: a per-seat "in Riichi" flag plus a running count of riichi sticks in the pot. Players set it themselves, like placing a riichi stick at a physical table. It is never inferred from tile rotation: turning a discard sideways is only a visual marker, and sideways tiles also mark called tiles in melds.
+8. **Configurable tile sizes**: a few preset sizes chosen in Settings. Layout constants already sit in one tile-size block in `constants/layout.ts`, ready to become `layoutFor(size)`. Property tests cover the sizes between presets, so a slider stays possible later without a redesign.
+9. **Tablet support**: multi-select and group drag on touch (long-press is already rotate and there's no shift key, so the gesture is left to the spec), and smoother dragging. Phones are in Stretch.
 
 ### Stretch / future scope
 
@@ -61,7 +61,7 @@ The table conventions the app follows, from Christopher Yee, _A Guide for Learni
 
 - **Vue 3** (`<script setup>`, Composition API, TypeScript)
 - **@vueuse/core** — `useDraggable` (used directly as a composable, not the `<UseDraggable>` wrapper component — see below for why), `useEventListener` (window-level listeners for the marquee gesture, auto-cleaned on unmount), `onLongPress` (touch rotate, decision 24) and `useLocalStorage` (saved table, decision 25)
-- **Vitest** — unit tests for pure `utils/` functions (wall, break, hand geometry, deal plan, occupancy). Specs live in `src/**/__tests__/*.spec.ts` (excluded from the app tsconfig, type-checked via `tsconfig.vitest.json`). Node environment for now; switch to `jsdom` + `@vue/test-utils` only when a test needs to mount components. Run with `npm test`.
+- **Vitest** — unit tests for pure `utils/` functions (wall, break, hand geometry and sort plan, deal plan, occupancy). Specs live in `src/**/__tests__/*.spec.ts` (excluded from the app tsconfig, type-checked via `tsconfig.vitest.json`). Node environment for now; switch to `jsdom` + `@vue/test-utils` only when a test needs to mount components. Run with `npm test`.
 - Tile art: SVGs from the [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) repo, `Regular` tile set, served from `/img/tiles/`. Tile backs are a solid CSS colour (`Back.svg` is no longer used).
 - Fonts: `@fontsource-variable/playfair-display` (headings, buttons) and `@fontsource-variable/nunito-sans` (body), self-hosted via npm and imported in `src/main.ts`
 
@@ -75,7 +75,7 @@ type TileData = { id: number; src: string; name: string };
 
 - 4 copies of each suit tile (Man/Pin/Sou 1–9), except 5s: 3 regular + 1 `-Dora` variant (red five) per suit — 3 + 1 = 4, matching standard tile counts
 - 4 copies of each honour tile (Ton, Nan, Shaa, Pei, Hatsu, Chun, Haku)
-- Ordered: Man → Pin → Sou → Ton → Nan → Shaa → Pei → Hatsu → Chun → Haku
+- Ordered: Man → Pin → Sou → Ton → Nan → Shaa → Pei → Haku → Hatsu → Chun. This is the hand-sorting order, so auto-sort sorts by `id` alone (decision 26). The dragons were reordered for it: before that change they were Hatsu → Chun → Haku, so a table saved earlier reloads with its dragons' identities swapped (accepted; `SAVE_VERSION` stays 1).
 - `name` is the filename without extension (e.g. `Man5-Dora`)
 - This is purely descriptive data — **no position, rotation, or game state lives here**. Runtime state is added to each tile object at mount time in the parent's `ref()`, producing the `Tile` type (`src/types.ts`): `TileData` + `x`, `y`, `zIndex`, `isFaceUp`, `orientation`.
 - `orientation` (`0 | 90 | 180 | 270`) is which way the tile faces on the table. The wall build sets it so each wall's tiles have their bottom edge toward the wall's owner, and right-click (or long-press on touch) turns it a further 90° clockwise (`(orientation + 90) % 360`). Shuffle and Order reset it to `0`. It is the only in-plane rotation a tile has; see decision 6.
@@ -91,8 +91,8 @@ src/
   composables/
     useSelection.ts           Set<id> of selected tiles + toggle/addId/reset/isInGroup
     useMarquee.ts             drag-on-empty-board box select (gesture, rect, hit-test, commit)
-    useWall.ts                Build the Wall + Deal Hands: phase, dice, break, tableOriginX,
-                              the timed build and deal sequences, dora flip
+    useWall.ts                Build the Wall + Deal Hands + Sort Hands: phase, dice, break,
+                              tableOriginX, the timed build, deal and sort sequences, dora flip
     useTilePersistence.ts     saved table: useLocalStorage ref, restoreTiles, saveTiles
   utils/
     geometry.ts               Point/Rect types, rectsIntersect, hasMoved, tileToRect (via orientedRect)
@@ -102,9 +102,9 @@ src/
                               orientedRect, getTileCentre, assignTiles, tileInSlot, sameSlot,
                               getTableOriginX
     break.ts                  Break type, computeBreak, deadWallStacks, liveWallStacks, doraIndicatorSlot
-    hand.ts                   handSlotPosition, handZoneRect
+    hand.ts                   handSlotPosition, handZoneRect, sortPlan (hand tiles → id order + hand index)
     deal.ts                   DealTarget type, dealPlan (draw index → seat + hand index)
-    occupancy.ts              tilesInStack, liveWallTiles (position-based wall lookup)
+    occupancy.ts              tilesInStack, liveWallTiles, tilesInHand (position-based wall and hand lookup)
     persistence.ts            SavedTable type, toSaved, serialize, parseSaved, applySaved
     __tests__/                Vitest specs: geometry, wall, break, hand, deal, occupancy, persistence
   constants/
@@ -112,7 +112,7 @@ src/
     layout.ts                 pixel geometry: tile size, padding, drag threshold, wall/hand spacing,
                               and everything derived from tile size (TABLE_SIZE, MIN_BOARD_*,
                               HAND_MARGIN, HAND_LENGTH, SIDE_TILE_OFFSET, STACK_TOLERANCE, ...)
-    timing.ts                 build and deal animation durations (*_MS)
+    timing.ts                 build, deal and sort animation durations (*_MS)
   types.ts                    Tile, TileData
   data/tiles.ts               static 136-tile set
 ```
@@ -217,7 +217,7 @@ src/
 
 16. **The build sequence is timed with `setTimeout`, and its transitions are scoped to the build.**
     - `buildWall()` awaits a `wait(ms)` helper between beats (build → roll → break → dora flip). Timer ids go into a `pendingTimers` set that `onScopeDispose` clears, so unmounting mid-build cancels the sequence. Timers were chosen over `transitionend`, which fires once per element _per property_ (136 tiles × `left`/`top`), making "all done" awkward to detect.
-    - `phase` (`'idle' | 'building' | 'rolling' | 'breaking' | 'dealing'`) is written only by `buildWall()` and `dealHands()`. In `App.vue`, `isAnimating` (`phase !== 'idle'`) drives the buttons' `disabled` (Build, Deal, Shuffle and Order) and a `building` class on `.board`; `phase` itself drives the toolbar message.
+    - `phase` (`'idle' | 'building' | 'rolling' | 'breaking' | 'dealing' | 'sorting'`) is written only by `buildWall()`, `dealHands()` and `sortHands()`. In `App.vue`, `isAnimating` (`phase !== 'idle'`) drives the buttons' `disabled` (Build, Deal, Sort, Shuffle and Order) and a `building` class on `.board`; `phase` itself drives the toolbar message.
     - The `left`/`top` transition lives only on `.board.building .tile`, with its duration bound via `v-bind` in CSS. _Why:_ `useDraggable` and group drag both write inline `left`/`top`, so a permanent transition would make drags lag the cursor and group drags rubber-band. A per-tile `transitionDelay` of `i × BUILD_STAGGER_MS` makes the wall fill in, and beat 1 waits for the last tile.
     - `.board.building` also sets `pointer-events: none`, so a drag can't fight the CSS transition for a tile's position. This is a brief UI lock during an automated action, not a rules check.
     - Under `prefers-reduced-motion: reduce`, `wait` resolves immediately and CSS sets the slide and flip transitions to `0ms` ([MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion)).
@@ -237,7 +237,7 @@ src/
 
 22. **Hand geometry and zones** (`hand.ts`, `HandZone.vue`). Each seat has 14 positions (index 13 is the drawn tile, `DRAWN_TILE_GAP` further along), index 0 at the owner's left, centred on the table side `TABLE_HAND_GAP` from its edge. Zones are visual only: `pointer-events: none`, behind the tiles, no stored tile list.
 
-23. **Deal availability lives in `App.vue`.** `wallBuilt` (computed: `brk !== null`) and the `handsDealt` ref gate the Deal button (idle, after a build, not yet dealt). `useWall` returns `brk` as a raw ref, and Shuffle and Order set it to `null` and `handsDealt` to `false`. Hand zones show while `wallBuilt` is true or a build is running.
+23. **Deal availability lives in `App.vue`.** `wallBuilt` (computed: `brk !== null`) and the `handsDealt` ref gate the Deal button (idle, after a build, not yet dealt). `useWall` returns `brk` as a raw ref, and Shuffle and Order set it to `null` and `handsDealt` to `false`. Hand zones show while `wallBuilt` is true or a build is running. Sort Hands is gated by `wallBuilt` alone (plus idle), so it works on hands dealt by hand and part-way through a deal (decision 26).
 
 24. **Basic touch support: drag and rotate tiles** (`TileDraggable.vue`, `App.vue`). Added so the app can be tested on an iPad. It's a first pass: dragging works but still feels clunky on mobile.
     - **Dragging without panning:** `.tile-wrapper` sets `touch-action: none`, so the browser hands touch gestures to `useDraggable` instead of scrolling or zooming the page ([MDN: touch-action](https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action)). `user-select: none` and `-webkit-touch-callout: none` stop a held finger from selecting text or opening the iOS callout.
@@ -251,10 +251,18 @@ src/
     - Restore applies tiles **by id** (shuffle reorders the array) and renormalises `zIndex` to 0–135, setting `frontMostTile` to 136.
     - Not handled: reloads mid-animation restore the pre-animation table, a narrower window can leave tiles past the right edge (the page scrolls), and other tabs' writes aren't applied live.
 
+26. **Auto-sort reads hands by position and sorts by `id`** (`occupancy.ts`, `hand.ts`, `useWall.ts`).
+    - `tilesInHand(tiles, seat, xOffset)` returns every tile whose **centre** is inside `handZoneRect(seat)` (plus the x-offset), the same rect `HandZone.vue` draws, so "in the hand" is what the player sees. Orientation and face are ignored. Results are ordered from the owner's left with one projection onto a per-seat direction vector (`handVector`) instead of four comparators. _Alternative considered:_ match within `STACK_TOLERANCE` of a hand slot, like `tilesInStack`; too strict, since tiles dragged in by hand rarely sit on a slot.
+    - `tilesInHand` is **uncapped**: it returns every tile in the zone, because seat ownership will want "every tile in the zone". The 14-tile cap (`HAND_SLOTS`) lives in `sortHands`; extra tiles stay where they are, and sorted tiles may land on top of them. Skipping an over-full seat was rejected as validation.
+    - `sortPlan(handTiles)` is pure (copies before sorting) and maps tiles to `{ id, handIndex }` in `id` order. It stays its own function so ordering is tested without setting up `useWall` and its timers.
+    - **Order comes from `id`**, so the dragon entries in `tiles.ts` were reordered to dora-indicator order (see Data layer). _Alternative considered:_ a `tileRank(name)` lookup, which avoids the save issue but adds a table to keep in sync with the tile data. A red five sorts after its plain fives, because its `id` is last.
+    - `sortHands()` re-slots tiles through the deal's `moveTileToHand` (hand slot position, seat orientation, `bringToFront`) and turns them face-up, like the deal, walking East → South → West → North. Reading and moving seat by seat is safe because every hand slot lies inside its own zone and the zones never intersect. Selection and `handsDealt` are unchanged, and `onSortHands` in `App.vue` calls `saveTiles()` after it.
+    - The sort is one `'sorting'` beat: every tile in all four hands moves, then `sortHands` waits `SORT_MS` once. Waiting per tile was too slow, and not waiting at all skips the slide, because `phase` returns to `'idle'` before Vue renders the `building` class. `slideMS` returns `SORT_MS` in that phase.
+
 ## Known open items / not yet implemented
 
 - **Snap-to-grid**: not natively supported by `useDraggable` (confirmed via docs — no `grid`/`snap` option exists). Plan is to implement manually via the `onEnd` callback, snapping to wall slots (`slotPosition`) and hand slots (`handSlotPosition`) via a bounds check, leaving discards and calls freely draggable. The position-based occupancy lookup it would need now exists (decision 19).
 - **Wall follow-ups**: "draw next tile", rinshan draws, kan dora flips, seat rotation (the dealer is always East, at the bottom). `liveWallTiles` is built so "draw next tile" can reuse it. A `useWall` test (jsdom + fake timers) for "after a build, exactly one tile is face-up" or for the deal's final state is not written; both are verified manually.
-- **Hand follow-ups**: meld/called-tile areas, the discard area, and seat ownership derived from position ("which hand zone is this tile in").
+- **Hand follow-ups**: meld/called-tile areas, the discard area, and seat ownership derived from position (`tilesInHand` answers "which tiles are in this hand zone" and is the building block). Auto-sort follow-ups: sorting while dealing, per-seat sort, and where sorted tiles go (snap-to-grid, keeping gaps).
 - **Seat/round indicators, riichi flag+pool, swap mode**: none implemented yet — see Near-term scope above for what each should do. Swap must exchange `zIndex` (decision 19).
-- **Touch support**: tile drag and long-press rotate work on touch (decision 24), though dragging is still clunky on mobile. Still missing: marquee and selection are mouse-event based (`mousedown`/`mousemove`/`mouseup`, `shiftKey`), so there's no multi-select or group drag on touch. Tablet support is planned in Near-term (item 10), and phone support is in Stretch.
+- **Touch support**: tile drag and long-press rotate work on touch (decision 24), though dragging is still clunky on mobile. Still missing: marquee and selection are mouse-event based (`mousedown`/`mousemove`/`mouseup`, `shiftKey`), so there's no multi-select or group drag on touch. Tablet support is planned in Near-term (item 9), and phone support is in Stretch.

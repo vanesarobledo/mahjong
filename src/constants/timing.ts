@@ -9,4 +9,4 @@ export const DEAL_STEP_MS = 200;
 export const DEAL_STAGGER_MS = 30;
 
 // Sorting Hands
-export const SORT_MS = 300;
+export const SORT_MS = 200;
