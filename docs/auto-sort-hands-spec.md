@@ -113,7 +113,7 @@ Each phase: write the listed tests first (red), then the code (green), then refa
 
 Reorder the dragon entries (decision 6). No tests here: Phase 3's "Honours and red fives" case covers the order through `sortPlan`.
 
-### Phase 2 — Hand lookup (`src/utils/occupancy.ts`)
+### Phase 2 — Hand lookup (`src/utils/occupancy.ts`) ✅ done
 
 ```ts
 tilesInHand(tiles: Tile[], seat: Seat, xOffset: number): Tile[]   // every tile whose centre is in the zone, owner's left first
