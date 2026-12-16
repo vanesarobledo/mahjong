@@ -316,11 +316,13 @@ export const useWall = (
           handIndex: step.handIndex,
         });
 
-        await wait(SORT_STAGGER_MS);
+        tile.isFaceUp = true;
       }
+      await wait(SORT_STAGGER_MS);
     }
 
     await wait(SORT_MS);
+
     phase.value = "idle";
   }
 
