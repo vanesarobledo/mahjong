@@ -741,22 +741,22 @@ describe("tilesInHand", () => {
       {
         seat: "East",
         axis: "x",
-        offset: TILE_WIDTH,
+        offset: TILE_WIDTH / 2,
       },
       {
         seat: "South",
         axis: "y",
-        offset: -TILE_HEIGHT,
+        offset: -TILE_HEIGHT / 2,
       },
       {
         seat: "West",
         axis: "x",
-        offset: -TILE_WIDTH,
+        offset: -TILE_WIDTH / 2,
       },
       {
         seat: "North",
         axis: "y",
-        offset: TILE_HEIGHT,
+        offset: TILE_HEIGHT / 2,
       },
     ])("$seat", ({ seat, axis, offset }) => {
       const { tiles, expected } = handTileFixture(seat);
