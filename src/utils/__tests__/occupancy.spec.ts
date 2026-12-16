@@ -593,24 +593,25 @@ describe("tilesInHand", () => {
       offset: number;
       axis: "x" | "y";
       edge: "top" | "left" | "bottom" | "right";
-      expectedLength: number;
+      found: boolean;
     }>([
       {
         tileIndex: 0,
         offset: 1,
         axis: "x",
         edge: "left",
-        expectedLength: 14,
+        found: true,
       },
       {
         tileIndex: 0,
         offset: -1,
         axis: "x",
         edge: "left",
-        expectedLength: 13,
+        found: false,
       },
-    ])("tile centre $offset px off zone $edge", ({ tileIndex, offset, axis, edge, expectedLength }) => {
+    ])("$edge: tile centre $offset px → found: $found", ({ tileIndex, offset, axis, edge, found }) => {
       const { tiles, dealtTiles } = dealtHandFixture(xOffset);
+      const expectedLength = found ? 14 : 13;
 
       const seat = "East";
       const seatTiles = dealtTiles.filter((s) => s.seat === seat);
@@ -621,14 +622,16 @@ describe("tilesInHand", () => {
         throw new Error("Error in hand dealt fixture");
       }
       const movedTile = movedTileSlot.tile;
+      const centre = axis === "x" ? TILE_WIDTH / 2 : TILE_HEIGHT / 2
 
       // Move the tile centre
-      movedTile[axis] = zone[edge] - TILE_WIDTH / 2 + offset + xOffset;
+      movedTile[axis] = zone[edge] - centre + offset;
+      if (axis === "x") movedTile.x +=  + xOffset;
 
       const result = tilesInHand(tiles, seat, xOffset);
 
       expect(result.length).toBe(expectedLength);
-      if (expectedLength === 14) {
+      if (found) {
         expect(result).toContain(movedTile);
       } else {
         expect(result).not.toContain(movedTile);
