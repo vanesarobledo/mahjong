@@ -32,7 +32,7 @@ Right now, the app is a little more than a sandbox to simulate playing Mahjong a
 
 ## ✨ Features
 
-**Current Status**: Tiles can be dragged around the screen, flipped, and rotated. Multiple tiles can be selected and then dragged by holding shift and clicking on the tile or by drawing a box around them. A "build wall" button builds the wall, simulates a random 2d6 throw, and slides the dead wall. A "deal hands" button can deal hands after the wall is built. Tile positions are saved in local storage.
+**Current Status**: Tiles can be dragged around the screen, flipped, and rotated. Multiple tiles can be selected and then dragged by holding shift and clicking on the tile or by drawing a box around them. A "build wall" button builds the wall, simulates a random 2d6 throw, and slides the dead wall. A "deal hands" button can deal hands after the wall is built, and a "sort hands" button sorts the first 14 tiles in the hand zone from the owner's left. Tile positions are saved in local storage.
 
 ### 🚧 Near-term
 
@@ -40,9 +40,9 @@ Right now, the app is a little more than a sandbox to simulate playing Mahjong a
 - [x] Build the wall and dead wall automatically
 - [x] Hand zones, with optional auto-deal
 - [x] Save tile positions in local storage
+- [x] Auto-sorting hands
 - [ ] Sound effects
 - [ ] Settings for motion, sound, and tile-size
-- [ ] Auto-sorting hands
 - [ ] Group rotate and group flip
 - [ ] Reference panel of lookup tables for play
 - [ ] Swap mode

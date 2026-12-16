@@ -12,6 +12,7 @@ import {
   TILE_HEIGHT,
   TILE_WIDTH,
 } from "@/constants/layout.ts";
+import type { Tile } from "@/types.ts";
 
 const HAND_INSET = (TABLE_SIZE - HAND_LENGTH) / 2;
 
@@ -119,4 +120,21 @@ export function handZoneRect(seat: Seat): Rect {
     right,
     bottom,
   };
+}
+
+export function sortPlan(
+  handTiles: Tile[],
+): Array<{ id: number; handIndex: number }> {
+  const sorted: Array<{ id: number; handIndex: number }> = [];
+
+  [...handTiles]
+    .sort((a, b) => a.id - b.id)
+    .forEach((tile, i) => {
+      sorted.push({
+        id: tile.id,
+        handIndex: i,
+      });
+    });
+
+  return sorted;
 }

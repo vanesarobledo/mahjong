@@ -7,3 +7,7 @@ export const BUILD_STAGGER_MS = 3;
 // Dealing Hands
 export const DEAL_STEP_MS = 200;
 export const DEAL_STAGGER_MS = 30;
+
+// Sorting Hands
+export const SORT_MS = 200;
+export const SORT_STAGGER_MS = 30;

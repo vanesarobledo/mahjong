@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handSlotPosition, handZoneRect } from "@/utils/hand.ts";
+import { handSlotPosition, handZoneRect, sortPlan } from "@/utils/hand.ts";
 import {
   allSlots,
   type Orientation,
@@ -22,6 +22,8 @@ import {
   TILE_WIDTH,
 } from "@/constants/layout.ts";
 import type { Break } from "@/utils/break.ts";
+import { builtWall, handTileFixture } from "@/utils/__tests__/fixture.ts";
+import type { Tile } from "@/types.ts";
 
 const handSlots = Array.from({ length: HAND_SLOTS }, (_, i) => i);
 const seats: Seat[] = ["East", "West", "North", "South"];
@@ -600,5 +602,84 @@ describe("handZoneRect", () => {
     }
 
     expect(collisions).toEqual([]);
+  });
+});
+
+describe("sortPlan", () => {
+  const seat = "East";
+  const xOffset = 30;
+
+  const shuffledIds = [
+    129, 43, 126, 92, 64, 121, 131, 81, 89, 1, 132, 108, 3, 50,
+  ];
+  const sortedIds = [
+    1, 3, 43, 50, 64, 81, 89, 92, 108, 121, 126, 129, 131, 132,
+  ];
+
+  it("returns shuffled hand with ids ascending, with hand indices 0...n-1", () => {
+    const handTiles = handTileFixture(seat, xOffset, shuffledIds);
+    const expectedHandIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+
+    const result = sortPlan(handTiles);
+    const resultHandIndices = result.map((t) => t.handIndex);
+    const sortedResult = result.map((t) => t.id);
+
+    expect(resultHandIndices).toEqual(expectedHandIndices);
+    expect(sortedResult).toEqual(sortedIds);
+  });
+
+  it("returns highest id with hand index 13", () => {
+    const handTiles = handTileFixture(seat, xOffset, shuffledIds);
+    const expected = {
+      id: 132,
+      handIndex: 13,
+    };
+
+    const result = sortPlan(handTiles).find((s) => s.handIndex === 13);
+
+    expect(result).toEqual(expected);
+  });
+
+  it("orders fives plain-then-red and honours Ton → Haku → Hatsu → Chun", () => {
+    // Pins order in tiles.ts
+    const { tiles } = builtWall(xOffset);
+
+    const expected = [
+      "Man5",
+      "Man5",
+      "Man5",
+      "Man5-Dora",
+      "Ton",
+      "Haku",
+      "Hatsu",
+      "Chun",
+    ];
+
+    const plainFives = tiles.filter((t) => t.name === "Man5");
+    const singles = ["Chun", "Man5-Dora", "Hatsu", "Ton", "Haku"].map((name) =>
+      tiles.find((t) => t.name === name)!,
+    );
+    const handTiles = [...singles, ...plainFives];
+
+    const sortPlanIds = sortPlan(handTiles).map((t) => t.id);
+    const result = sortPlanIds
+      .map((id) => handTiles.find((t) => t.id === id))
+      .map((t) => t?.name);
+
+    expect(result).toEqual(expected);
+  });
+
+  it("returns empty array with no tiles", () => {
+    const result = sortPlan([]);
+
+    expect(result).toEqual([]);
+  });
+
+  it("does not alter input array order", () => {
+    const handTiles = handTileFixture(seat, xOffset, shuffledIds);
+
+    sortPlan(handTiles);
+
+    expect(handTiles.map((t) => t.id)).toEqual(shuffledIds);
   });
 });

@@ -20,14 +20,17 @@ import {
   DEAL_STAGGER_MS,
   DEAL_STEP_MS,
   DICE_REVEAL_MS,
+  SORT_MS,
+  SORT_STAGGER_MS,
 } from "@/constants/timing.ts";
 import type { Point } from "@/utils/geometry.ts";
-import { liveWallTiles } from "@/utils/occupancy.ts";
+import { liveWallTiles, tilesInHand } from "@/utils/occupancy.ts";
 import { dealPlan, type DealTarget } from "@/utils/deal.ts";
-import { handSlotPosition } from "@/utils/hand.ts";
-import { TOTAL_TILES } from "@/constants/rules.ts";
+import { handSlotPosition, sortPlan } from "@/utils/hand.ts";
+import { HAND_SLOTS, SEATS, TOTAL_TILES } from "@/constants/rules.ts";
 
-export type Phase = "idle" | "building" | "dealing" | "rolling" | "breaking";
+export type Phase =
+  "idle" | "building" | "dealing" | "sorting" | "rolling" | "breaking";
 export type DiceResult = {
   die1: number;
   die2: number;
@@ -269,6 +272,58 @@ export const useWall = (
     phase.value = "idle";
   }
 
+  async function sortHands() {
+    if (phase.value !== "idle") {
+      return;
+    }
+
+    phase.value = "sorting";
+
+    // Get every hand sort plan
+    let hands: Array<{
+      seat: Seat;
+      handTiles: Tile[];
+      plan: Array<{ id: number; handIndex: number }>;
+    }> = [];
+    for (const seat of SEATS) {
+      const handTiles = tilesInHand(
+        tiles.value,
+        seat,
+        tableOriginX.value,
+      ).slice(0, HAND_SLOTS);
+      hands.push({
+        seat,
+        handTiles,
+        plan: sortPlan(handTiles),
+      });
+    }
+
+    // Move all hand tiles by hand index at once
+    for (let slotIndex = 0; slotIndex < HAND_SLOTS; slotIndex++) {
+      for (const [_i, sortPlan] of hands.entries()) {
+        const step = sortPlan.plan.find((s) => s.handIndex === slotIndex);
+        if (step === undefined) {
+          continue;
+        }
+
+        const tile = sortPlan.handTiles.find((t) => t.id === step.id);
+        if (tile === undefined) {
+          continue;
+        }
+
+        moveTileToHand(tile, {
+          seat: sortPlan.seat,
+          handIndex: step.handIndex,
+        });
+
+        await wait(SORT_STAGGER_MS);
+      }
+    }
+
+    await wait(SORT_MS);
+    phase.value = "idle";
+  }
+
   return {
     diceResult,
     phase,
@@ -276,5 +331,6 @@ export const useWall = (
     tableOriginX,
     dealHands,
     buildWall,
+    sortHands,
   };
 };
