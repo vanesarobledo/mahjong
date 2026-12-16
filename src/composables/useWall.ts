@@ -20,14 +20,15 @@ import {
   DEAL_STAGGER_MS,
   DEAL_STEP_MS,
   DICE_REVEAL_MS,
+  SORT_MS,
 } from "@/constants/timing.ts";
 import type { Point } from "@/utils/geometry.ts";
-import { liveWallTiles } from "@/utils/occupancy.ts";
+import { liveWallTiles, tilesInHand } from "@/utils/occupancy.ts";
 import { dealPlan, type DealTarget } from "@/utils/deal.ts";
-import { handSlotPosition } from "@/utils/hand.ts";
-import { TOTAL_TILES } from "@/constants/rules.ts";
+import { handSlotPosition, sortPlan } from "@/utils/hand.ts";
+import { SEATS, TOTAL_TILES } from "@/constants/rules.ts";
 
-export type Phase = "idle" | "building" | "dealing" | "rolling" | "breaking";
+export type Phase = "idle" | "building" | "dealing" | "sorting" | "rolling" | "breaking";
 export type DiceResult = {
   die1: number;
   die2: number;
@@ -269,6 +270,33 @@ export const useWall = (
     phase.value = "idle";
   }
 
+  async function sortHands() {
+    if (phase.value !== "idle") {
+      return;
+    }
+
+    phase.value = "sorting";
+
+    for (const seat of SEATS) {
+      const handTiles = tilesInHand(tiles.value, seat, tableOriginX.value);
+      const handSortPlan = sortPlan(handTiles);
+
+      for (const slot of handSortPlan) {
+        const tile = handTiles.find((t) => t.id === slot.id);
+        if (tile === undefined) {
+          throw new Error("Error in sortPlan while sorting hands");
+        }
+
+        moveTileToHand(tile, {seat, handIndex: slot.handIndex});
+        tile.isFaceUp = true;
+
+        await wait(SORT_MS);
+      }
+    }
+
+    phase.value = "idle";
+  }
+
   return {
     diceResult,
     phase,
@@ -276,5 +304,6 @@ export const useWall = (
     tableOriginX,
     dealHands,
     buildWall,
+    sortHands,
   };
 };
