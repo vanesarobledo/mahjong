@@ -810,11 +810,9 @@ describe("tilesInHand", () => {
 
   it("returns all tiles in a hand zone uncapped", () => {
     const seat = "East";
-    const { tiles } = dealtHandFixture(xOffset);
+    const { tiles, liveWallIds } = dealtHandFixture(xOffset);
 
-    // Tile IDs 133 and 117 are not in East's hand
-    const extraTile1 = tiles.find((t) => t.id === 133);
-    const extraTile2 = tiles.find((t) => t.id === 117);
+    const [extraTile1, extraTile2] = tiles.filter((t) => liveWallIds.has(t.id));
 
     if (extraTile1 === undefined || extraTile2 === undefined) {
       throw new Error("Error in dealt hand fixture");
@@ -822,7 +820,7 @@ describe("tilesInHand", () => {
 
     // Move tiles to East's hand
     const handIndex1 = handSlotPosition(seat, 0);
-    extraTile1.x = handIndex1.x;
+    extraTile1.x = handIndex1.x + xOffset;
     extraTile1.y = handIndex1.y;
     extraTile1.orientation = handIndex1.orientation;
 
