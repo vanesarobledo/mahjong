@@ -812,4 +812,17 @@ describe("tilesInHand", () => {
 
     expect(result).toEqual([]);
   });
+
+  describe("checks occupancy by xOffset", () => {
+    it("returns no tiles when offset is different", () => {
+      const seat = "East";
+      const offsetA = 0;
+      const offsetB = TABLE_SIZE;
+      const { tiles } = dealtHandFixture(offsetA);
+
+      const result = tilesInHand(tiles, seat, offsetB);
+
+      expect(result).toEqual([]);
+    });
+  });
 });
