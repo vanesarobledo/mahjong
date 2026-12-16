@@ -22,7 +22,7 @@ import {
   TILE_WIDTH,
 } from "@/constants/layout.ts";
 import type { Break } from "@/utils/break.ts";
-import { handTileFixture } from "@/utils/__tests__/fixture.ts";
+import { builtWall, handTileFixture } from "@/utils/__tests__/fixture.ts";
 import type { Tile } from "@/types.ts";
 
 const handSlots = Array.from({ length: HAND_SLOTS }, (_, i) => i);
@@ -616,9 +616,8 @@ describe("sortPlan", () => {
     1, 3, 43, 50, 64, 81, 89, 92, 108, 121, 126, 129, 131, 132,
   ];
 
-  const handTiles = handTileFixture(seat, xOffset, shuffledIds);
-
   it("returns shuffled hand with ids ascending, with hand indices 0...n-1", () => {
+    const handTiles = handTileFixture(seat, xOffset, shuffledIds);
     const expectedHandIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
     const result = sortPlan(handTiles);
@@ -630,6 +629,7 @@ describe("sortPlan", () => {
   });
 
   it("returns highest id with hand index 13", () => {
+    const handTiles = handTileFixture(seat, xOffset, shuffledIds);
     const expected = {
       id: 132,
       handIndex: 13,
@@ -640,93 +640,31 @@ describe("sortPlan", () => {
     expect(result).toEqual(expected);
   });
 
-  it("returns red fives last and tiles in order of Chun → Hatsu → Haku → Ton", () => {
-    // Build tiles from scratch since fixture relies on tiles.ts; pins order
-    const tiles: Tile[] = [
-      {
-        id: 18,
-        src: "/img/tiles/Man5.svg",
-        name: "Man5",
-        isFaceUp: false,
-        orientation: 0,
-        x: 274.5,
-        y: 1132,
-        zIndex: 1,
-      },
-      {
-        id: 108,
-        src: "/img/tiles/Ton.svg",
-        name: "Ton",
-        isFaceUp: false,
-        orientation: 0,
-        x: 324.5,
-        y: 1132,
-        zIndex: 1,
-      },
-      {
-        id: 19,
-        src: "/img/tiles/Man5-Dora.svg",
-        name: "Man5-Dora",
-        isFaceUp: false,
-        orientation: 0,
-        x: 374.5,
-        y: 1132,
-        zIndex: 1,
-      },
-      {
-        id: 132,
-        src: "/img/tiles/Chun.svg",
-        name: "Chun",
-        isFaceUp: false,
-        orientation: 0,
-        x: 424.5,
-        y: 1132,
-        zIndex: 1,
-      },
-      {
-        id: 17,
-        src: "/img/tiles/Man5.svg",
-        name: "Man5",
-        isFaceUp: false,
-        orientation: 0,
-        x: 474.5,
-        y: 1132,
-        zIndex: 1,
-      },
-      {
-        id: 124,
-        src: "/img/tiles/Haku.svg",
-        name: "Haku",
-        isFaceUp: false,
-        orientation: 0,
-        x: 524.5,
-        y: 1132,
-        zIndex: 1,
-      },
-      {
-        id: 128,
-        src: "/img/tiles/Hatsu.svg",
-        name: "Hatsu",
-        isFaceUp: false,
-        orientation: 0,
-        x: 574.5,
-        y: 1132,
-        zIndex: 1,
-      },
-      {
-        id: 16,
-        src: "/img/tiles/Man5.svg",
-        name: "Man5",
-        isFaceUp: false,
-        orientation: 0,
-        x: 624.5,
-        y: 1132,
-        zIndex: 1,
-      },
-    ];
-    const expected = [16, 17, 18, 19, 108, 124, 128, 132];
+  it("orders fives plain-then-red and honours Ton → Haku → Hatsu → Chun", () => {
+    // Pins order in tiles.ts
+    const { tiles } = builtWall(xOffset);
 
-    const result = sortPlan(tiles).map((t) => t.id);
+    const expected = [
+      "Man5",
+      "Man5",
+      "Man5",
+      "Man5-Dora",
+      "Ton",
+      "Haku",
+      "Hatsu",
+      "Chun",
+    ];
+
+    const plainFives = tiles.filter((t) => t.name === "Man5");
+    const singles = ["Chun", "Man5-Dora", "Hatsu", "Ton", "Haku"].map((name) =>
+      tiles.find((t) => t.name === name)!,
+    );
+    const handTiles = [...singles, ...plainFives];
+
+    const sortPlanIds = sortPlan(handTiles).map((t) => t.id);
+    const result = sortPlanIds
+      .map((id) => handTiles.find((t) => t.id === id))
+      .map((t) => t?.name);
 
     expect(result).toEqual(expected);
   });
@@ -738,8 +676,10 @@ describe("sortPlan", () => {
   });
 
   it("does not alter input array order", () => {
-    const result = sortPlan(handTiles);
+    const handTiles = handTileFixture(seat, xOffset, shuffledIds);
 
-    expect(handTiles.map((t) => t.id)).toEqual(shuffledIds)
+    sortPlan(handTiles);
+
+    expect(handTiles.map((t) => t.id)).toEqual(shuffledIds);
   });
 });
