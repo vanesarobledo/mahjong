@@ -694,13 +694,14 @@ describe("tilesInHand", () => {
       expect(result.filter((t) => liveWallIds.has(t))).toEqual([]);
     });
 
-    it("dead wall tiles", () => {
-      const seat = "East";
-      const { tiles, deadWallIds } = dealtHandFixture(xOffset);
+    describe("dead wall tiles", () => {
+      it.each<Seat>(SEATS)("%s hand", (seat) => {
+        const { tiles, deadWallIds } = dealtHandFixture(xOffset);
 
-      const result = tilesInHand(tiles, seat, xOffset).map((t) => t.id);
+        const result = tilesInHand(tiles, seat, xOffset).map((t) => t.id);
 
-      expect(result.filter((t) => deadWallIds.has(t))).toEqual([]);
+        expect(result.filter((t) => deadWallIds.has(t))).toEqual([]);
+      });
     });
   });
 
