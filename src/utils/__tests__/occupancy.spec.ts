@@ -45,7 +45,6 @@ function dealtHandFixture(offset: number) {
   const liveWallOccupancy = liveWallTiles(tiles, defaultBreak, offset);
 
   const dealtTiles: Array<{ seat: Seat; handIndex: number; tile: Tile }> = [];
-  let lastSeat: Seat | null = null;
   let frontMostTile = 0;
 
   for (const [i, deal] of dealPlan().entries()) {
@@ -53,10 +52,6 @@ function dealtHandFixture(offset: number) {
 
     if (currentTile === undefined) {
       throw new Error("Error in dealt hand fixture");
-    }
-
-    if (lastSeat !== deal.seat) {
-      lastSeat = deal.seat;
     }
 
     dealtTiles.push({
@@ -74,7 +69,7 @@ function dealtHandFixture(offset: number) {
     frontMostTile++;
   }
 
-  for (const [_i, slot] of dealtTiles.entries()) {
+  for (const slot of dealtTiles) {
     slot.tile.isFaceUp = true;
   }
 
@@ -820,7 +815,7 @@ describe("tilesInHand", () => {
     const { tiles, dealtTiles } = dealtHandFixture(xOffset);
 
     // Move all dealt tiles out of the hand zone
-    for (const [_i, slot] of dealtTiles.entries()) {
+    for (const slot of dealtTiles) {
       slot.tile.y -= TABLE_SIZE;
     }
 
