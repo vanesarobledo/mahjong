@@ -66,8 +66,8 @@ There's no rule about where a red five goes among its plain fives. Here it sorts
 
 ## Constants (all tunable)
 
-| Name      | File        | Starting value | Meaning                                    |
-| --------- | ----------- | -------------- | ------------------------------------------ |
+| Name      | File        | Starting value | Meaning                                   |
+| --------- | ----------- | -------------- | ----------------------------------------- |
 | `SORT_MS` | `timing.ts` | 300            | Slide duration of the single sorting beat |
 
 ---
