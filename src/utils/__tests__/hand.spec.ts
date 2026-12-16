@@ -725,4 +725,10 @@ describe("sortPlan", () => {
 
     expect(result).toEqual(expected);
   });
+
+  it("returns empty array with no tiles", () => {
+    const result = sortPlan([]);
+
+    expect(result).toEqual([]);
+  })
 });
