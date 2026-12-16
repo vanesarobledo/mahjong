@@ -145,7 +145,7 @@ Test cases:
 - **Empty:** returns `[]`.
 - **Pure:** the input array's order is unchanged afterwards.
 
-### Phase 4 — `sortHands()` in `useWall`, button, beat
+### Phase 4 — `sortHands()` in `useWall`, button, beat ✅ done
 
 - Add `'sorting'` to `Phase` and `SORT_MS` to `timing.ts`; add the `slideMS` branch.
 - Add `sortHands()` (with decision 2's cap), and `onSortHands` in `App.vue` (calls `saveTiles()`).
@@ -153,15 +153,15 @@ Test cases:
 
 Manual acceptance (browser):
 
-- [ ] Deal, then Sort: all four hands are in id order, honours in E S W N, Haku Hatsu Chun order, with East's 14th tile in the drawn slot.
-- [ ] Sort is disabled before a deal, during build/deal/sort, and after Shuffle, Order or a new build.
-- [ ] Sort, rearrange East by hand, Sort again: East is back in order.
-- [ ] Drag a tile from the wall into South's zone (South now has 14), then Sort: it's sorted in, and South fills slots 0–13.
-- [ ] Put 16 tiles in West's zone and Sort: the first 14 from West's left are sorted, and the other 2 don't move.
-- [ ] Turn a hand tile face-down and another sideways, then Sort: the face-down tile stays face-down, and the sideways tile ends upright for its seat.
-- [ ] A tile drawn loosely in a zone (not on a slot) is picked up and sorted.
-- [ ] With reduced motion on, the sorted hands appear at once.
-- [ ] Reload after sorting: the sorted hands come back.
+- [x] Deal, then Sort: all four hands are in id order, honours in E S W N, Haku Hatsu Chun order, with East's 14th tile in the drawn slot.
+- [x] Sort is disabled before a deal, during build/deal/sort, and after Shuffle, Order or a new build.
+- [x] Sort, rearrange East by hand, Sort again: East is back in order.
+- [x] Drag a tile from the wall into South's zone (South now has 14), then Sort: it's sorted in, and South fills slots 0–13.
+- [x] Put 16 tiles in West's zone and Sort: the first 14 from West's left are sorted, and the other 2 don't move.
+- [x] Turn a hand tile face-down and another sideways, then Sort: the face-down tile stays face-down, and the sideways tile ends upright for its seat.
+- [x] A tile drawn loosely in a zone (not on a slot) is picked up and sorted.
+- [x] With reduced motion on, the sorted hands appear at once.
+- [x] Reload after sorting: the sorted hands come back.
 
 ---
 
