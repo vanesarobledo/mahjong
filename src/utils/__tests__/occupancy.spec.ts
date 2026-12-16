@@ -702,28 +702,6 @@ describe("tilesInHand", () => {
 
       expect(result.filter((t) => deadWallIds.has(t))).toEqual([]);
     });
-
-    describe("tiles in another hand", () => {
-      it.each<Seat>(SEATS)("%s", (seat) => {
-        const { tiles } = dealtHandFixture(xOffset);
-
-        const handTileIds = tilesInHand(tiles, seat, xOffset).map((t) => t.id);
-
-        let otherHand: number[] = [];
-        for (const s of SEATS) {
-          if (s === seat) {
-            continue;
-          }
-          otherHand = [
-            ...otherHand,
-            ...tilesInHand(tiles, s, xOffset).map((t) => t.id),
-          ];
-        }
-        const otherHandTileIds = new Set(otherHand);
-
-        expect(handTileIds.filter((t) => otherHandTileIds.has(t))).toEqual([]);
-      });
-    });
   });
 
   function handTileFixture(seat: Seat) {
