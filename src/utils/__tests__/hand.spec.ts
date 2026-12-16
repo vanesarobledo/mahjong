@@ -22,10 +22,8 @@ import {
   TILE_WIDTH,
 } from "@/constants/layout.ts";
 import type { Break } from "@/utils/break.ts";
-import {
-  dealtHandFixture,
-  handTileFixture,
-} from "@/utils/__tests__/fixture.ts";
+import { handTileFixture } from "@/utils/__tests__/fixture.ts";
+import type { Tile } from "@/types.ts";
 
 const handSlots = Array.from({ length: HAND_SLOTS }, (_, i) => i);
 const seats: Seat[] = ["East", "West", "North", "South"];
@@ -614,24 +612,117 @@ describe("sortPlan", () => {
   const shuffledIds = [
     129, 43, 126, 92, 64, 121, 131, 81, 89, 1, 132, 108, 3, 50,
   ];
-  const sortedIds = [1, 3, 43, 50, 64, 81, 89, 92, 108, 121, 126, 129, 131, 132];
+  const sortedIds = [
+    1, 3, 43, 50, 64, 81, 89, 92, 108, 121, 126, 129, 131, 132,
+  ];
+
+  const handTiles = handTileFixture(seat, xOffset, shuffledIds);
 
   it("returns shuffled hand with ids ascending", () => {
-    const handTiles = handTileFixture(seat, xOffset, shuffledIds);
     const result = sortPlan(handTiles).map((t) => t.id);
 
     expect(result).toEqual(sortedIds);
   });
 
   it("returns highest id with hand index 13", () => {
-    const handTiles = handTileFixture(seat, xOffset, shuffledIds);
     const expected = {
       id: 132,
-      handIndex: 13
+      handIndex: 13,
     };
 
     const result = sortPlan(handTiles).find((s) => s.handIndex === 13);
 
     expect(result).toEqual(expected);
-  })
+  });
+
+  it("returns red fives last and tiles in order of Chun → Hatsu → Haku → Ton", () => {
+    // Build tiles from scratch since fixture relies on tiles.ts; pins order
+    const tiles: Tile[] = [
+      {
+        id: 18,
+        src: "/img/tiles/Man5.svg",
+        name: "Man5",
+        isFaceUp: false,
+        orientation: 0,
+        x: 274.5,
+        y: 1132,
+        zIndex: 1,
+      },
+      {
+        id: 108,
+        src: "/img/tiles/Ton.svg",
+        name: "Ton",
+        isFaceUp: false,
+        orientation: 0,
+        x: 324.5,
+        y: 1132,
+        zIndex: 1,
+      },
+      {
+        id: 19,
+        src: "/img/tiles/Man5-Dora.svg",
+        name: "Man5-Dora",
+        isFaceUp: false,
+        orientation: 0,
+        x: 374.5,
+        y: 1132,
+        zIndex: 1,
+      },
+      {
+        id: 132,
+        src: "/img/tiles/Chun.svg",
+        name: "Chun",
+        isFaceUp: false,
+        orientation: 0,
+        x: 424.5,
+        y: 1132,
+        zIndex: 1,
+      },
+      {
+        id: 17,
+        src: "/img/tiles/Man5.svg",
+        name: "Man5",
+        isFaceUp: false,
+        orientation: 0,
+        x: 474.5,
+        y: 1132,
+        zIndex: 1,
+      },
+      {
+        id: 124,
+        src: "/img/tiles/Haku.svg",
+        name: "Haku",
+        isFaceUp: false,
+        orientation: 0,
+        x: 524.5,
+        y: 1132,
+        zIndex: 1,
+      },
+      {
+        id: 128,
+        src: "/img/tiles/Hatsu.svg",
+        name: "Hatsu",
+        isFaceUp: false,
+        orientation: 0,
+        x: 574.5,
+        y: 1132,
+        zIndex: 1,
+      },
+      {
+        id: 16,
+        src: "/img/tiles/Man5.svg",
+        name: "Man5",
+        isFaceUp: false,
+        orientation: 0,
+        x: 624.5,
+        y: 1132,
+        zIndex: 1,
+      },
+    ];
+    const expected = [16, 17, 18, 19, 108, 124, 128, 132];
+
+    const result = sortPlan(tiles).map((t) => t.id);
+
+    expect(result).toEqual(expected);
+  });
 });

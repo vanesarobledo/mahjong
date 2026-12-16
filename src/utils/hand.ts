@@ -127,12 +127,14 @@ export function sortPlan(
 ): Array<{ id: number; handIndex: number }> {
   const sorted: Array<{ id: number; handIndex: number }> = [];
 
-  [...handTiles].sort((a, b) => a.id - b.id).forEach((tile, i) => {
-    sorted.push({
-      id: tile.id,
-      handIndex: i,
-    })
-  })
+  [...handTiles]
+    .sort((a, b) => a.id - b.id)
+    .forEach((tile, i) => {
+      sorted.push({
+        id: tile.id,
+        handIndex: i,
+      });
+    });
 
   return sorted;
 }
