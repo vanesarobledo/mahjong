@@ -287,10 +287,13 @@ export const useWall = (
           throw new Error("Error in sortPlan while sorting hands");
         }
 
+        // Only sort the first 14 tiles
+        if (slot.handIndex === 14) {
+          break;
+        }
+
         moveTileToHand(tile, {seat, handIndex: slot.handIndex});
         tile.isFaceUp = true;
-
-        await wait(SORT_MS);
       }
     }
 
