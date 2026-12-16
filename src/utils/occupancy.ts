@@ -1,13 +1,9 @@
 import type { Tile } from "@/types.ts";
-import {
-  getTileCentre,
-  type Seat,
-  slotPosition,
-  vector,
-} from "@/utils/wall.ts";
+import { getTileCentre, type Seat, slotPosition } from "@/utils/wall.ts";
 import { type Break, liveWallStacks } from "@/utils/break.ts";
 import { STACK_TOLERANCE } from "@/constants/layout.ts";
 import { handZoneRect } from "@/utils/hand.ts";
+import type { Point } from "@/utils/geometry.ts";
 
 export function tilesInStack(
   tiles: Tile[],
@@ -34,6 +30,19 @@ export function tilesInStack(
     .sort((a, b) => {
       return b.zIndex - a.zIndex;
     });
+}
+
+function handVector(seat: Seat): Point {
+  let x = 0,
+    y = 0;
+  if (seat === "East") x = 1;
+  if (seat === "South") y = -1;
+  if (seat === "West") x = -1;
+  if (seat === "North") y = 1;
+  return {
+    x,
+    y,
+  };
 }
 
 export function liveWallTiles(
@@ -74,7 +83,7 @@ export function tilesInHand(
     }
   });
 
-  const seatVector = vector(seat);
+  const seatVector = handVector(seat);
   hand.sort((a, b) => {
     return seatVector.x * (a.x - b.x) + seatVector.y * (a.y - b.y);
   });
