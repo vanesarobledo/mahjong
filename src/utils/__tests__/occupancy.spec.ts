@@ -609,34 +609,79 @@ describe("tilesInHand", () => {
         edge: "left",
         found: false,
       },
-    ])("$edge: tile centre $offset px → found: $found", ({ tileIndex, offset, axis, edge, found }) => {
-      const { tiles, dealtTiles } = dealtHandFixture(xOffset);
-      const expectedLength = found ? 14 : 13;
+      {
+        tileIndex: 13,
+        offset: 1,
+        axis: "x",
+        edge: "right",
+        found: false,
+      },
+      {
+        tileIndex: 13,
+        offset: -1,
+        axis: "x",
+        edge: "right",
+        found: true,
+      },
+      {
+        tileIndex: 0,
+        offset: -1,
+        axis: "y",
+        edge: "top",
+        found: false,
+      },
+      {
+        tileIndex: 0,
+        offset: 1,
+        axis: "y",
+        edge: "top",
+        found: true,
+      },
+      {
+        tileIndex: 0,
+        offset: 1,
+        axis: "y",
+        edge: "bottom",
+        found: false,
+      },
+      {
+        tileIndex: 0,
+        offset: -1,
+        axis: "y",
+        edge: "bottom",
+        found: true,
+      },
+    ])(
+      "$edge: tile centre $offset px → found: $found",
+      ({ tileIndex, offset, axis, edge, found }) => {
+        const { tiles, dealtTiles } = dealtHandFixture(xOffset);
+        const expectedLength = found ? 14 : 13;
 
-      const seat = "East";
-      const seatTiles = dealtTiles.filter((s) => s.seat === seat);
-      const zone = handZoneRect(seat);
+        const seat = "East";
+        const seatTiles = dealtTiles.filter((s) => s.seat === seat);
+        const zone = handZoneRect(seat);
 
-      const movedTileSlot = seatTiles[tileIndex];
-      if (movedTileSlot === undefined) {
-        throw new Error("Error in hand dealt fixture");
-      }
-      const movedTile = movedTileSlot.tile;
-      const centre = axis === "x" ? TILE_WIDTH / 2 : TILE_HEIGHT / 2
+        const movedTileSlot = seatTiles[tileIndex];
+        if (movedTileSlot === undefined) {
+          throw new Error("Error in hand dealt fixture");
+        }
+        const movedTile = movedTileSlot.tile;
+        const centre = axis === "x" ? TILE_WIDTH / 2 : TILE_HEIGHT / 2;
 
-      // Move the tile centre
-      movedTile[axis] = zone[edge] - centre + offset;
-      if (axis === "x") movedTile.x +=  + xOffset;
+        // Move the tile centre
+        movedTile[axis] = zone[edge] - centre + offset;
+        movedTile.x += +xOffset;
 
-      const result = tilesInHand(tiles, seat, xOffset);
+        const result = tilesInHand(tiles, seat, xOffset);
 
-      expect(result.length).toBe(expectedLength);
-      if (found) {
-        expect(result).toContain(movedTile);
-      } else {
-        expect(result).not.toContain(movedTile);
-      }
-    });
+        expect(result.length).toBe(expectedLength);
+        if (found) {
+          expect(result).toContain(movedTile);
+        } else {
+          expect(result).not.toContain(movedTile);
+        }
+      },
+    );
   });
 
   describe("excludes other tiles", () => {
