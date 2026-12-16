@@ -9,6 +9,7 @@ import {
   BUILD_SLIDE_MS,
   BUILD_STAGGER_MS,
   DEAL_STEP_MS,
+  SORT_MS,
 } from "@/constants/timing.ts";
 import {
   DRAG_THRESHOLD,
@@ -62,7 +63,7 @@ const { marquee, rect, handleMouseDown } = useMarquee(
   tiles,
   selection,
 );
-const { diceResult, phase, buildWall, dealHands, tableOriginX, brk } = useWall(
+const { diceResult, phase, buildWall, dealHands, sortHands, tableOriginX, brk } = useWall(
   boardRef,
   tiles,
   frontMostTile,
@@ -93,6 +94,9 @@ const slideMS = computed(() => {
   if (phase.value === "dealing") {
     return DEAL_STEP_MS;
   }
+  if (phase.value === "sorting") {
+    return SORT_MS;
+  }
   return 0;
 });
 
@@ -105,6 +109,11 @@ async function onDealHands() {
   await dealHands();
   handsDealt.value = true;
   selection.reset();
+  saveTiles();
+}
+
+async function onSortHands() {
+  await sortHands();
   saveTiles();
 }
 
@@ -303,6 +312,12 @@ function updateCoords(tile: Tile, position: Point) {
         :disabled="isAnimating || !wallBuilt || handsDealt"
       >
         Deal Hands
+      </button>
+      <button
+        @click="onSortHands"
+        :disabled="isAnimating || !wallBuilt || !handsDealt"
+        >
+        Sort Hands
       </button>
     </div>
   </div>
