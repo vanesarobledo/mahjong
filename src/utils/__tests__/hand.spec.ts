@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handSlotPosition, handZoneRect } from "@/utils/hand.ts";
+import { handSlotPosition, handZoneRect, sortPlan } from "@/utils/hand.ts";
 import {
   allSlots,
   type Orientation,
@@ -22,6 +22,10 @@ import {
   TILE_WIDTH,
 } from "@/constants/layout.ts";
 import type { Break } from "@/utils/break.ts";
+import {
+  dealtHandFixture,
+  handTileFixture,
+} from "@/utils/__tests__/fixture.ts";
 
 const handSlots = Array.from({ length: HAND_SLOTS }, (_, i) => i);
 const seats: Seat[] = ["East", "West", "North", "South"];
@@ -600,5 +604,24 @@ describe("handZoneRect", () => {
     }
 
     expect(collisions).toEqual([]);
+  });
+});
+
+describe("sortPlan", () => {
+  const seat = "East";
+  const xOffset = 30;
+
+  it("returns shuffled hand with ids ascending", () => {
+    const shuffledIds = [
+      129, 43, 126, 92, 64, 121, 131, 81, 89, 1, 132, 108, 3, 50,
+    ];
+    const expected = [
+      1, 3, 43, 50, 64, 81, 89, 92, 108, 121, 126, 129, 131, 132,
+    ];
+    const handTiles = handTileFixture(seat, xOffset, shuffledIds);
+
+    const result = sortPlan(handTiles);
+
+    expect(result.map((t) => t.id)).toEqual(expected);
   });
 });

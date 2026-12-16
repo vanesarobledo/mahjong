@@ -98,3 +98,33 @@ export function dealtHandFixture(offset: number) {
     deadWallIds,
   };
 }
+
+export function handTileFixture(
+  seat: Seat,
+  offset: number,
+  shuffledIds: Array<number>,
+): Tile[] {
+  const { tiles } = builtWall(offset, DEFAULT_BREAK);
+  const shuffledTiles = shuffledIds.map((id) => tiles[id]);
+
+  const handTiles: Tile[] = [];
+  for (const [i, deal] of dealPlan()
+    .filter((s) => s.seat === seat)
+    .entries()) {
+    const currentTile = shuffledTiles[i];
+
+    if (currentTile === undefined) {
+      break;
+    }
+
+    handTiles.push(currentTile);
+
+    const position = handSlotPosition(deal.seat, deal.handIndex);
+    currentTile.x = position.x + offset;
+    currentTile.y = position.y;
+    currentTile.orientation = position.orientation;
+    currentTile.zIndex = 1;
+  }
+
+  return handTiles;
+}
