@@ -169,11 +169,11 @@ Manual acceptance (browser):
 - [x] Build the wall, deal some tiles into a zone by hand, then Sort: that zone is sorted.
 - [x] Sort, rearrange East by hand, Sort again: East is back in order.
 - [x] Drag a tile from the wall into South's zone (South now has 14), then Sort: it's sorted in, and South fills slots 0–13.
-- [ ] Put 16 tiles in West's zone and Sort: the first 14 from West's left are sorted, and the other 2 don't move. _Fails: the cap is applied after sorting, so the 14 lowest ids are sorted instead. Make the 2 rightmost tiles the highest ids to see it._
-- [ ] Turn a hand tile face-down and another sideways, then Sort: the face-down tile turns face-up, and the sideways tile ends upright for its seat.
+- [x] Put 16 tiles in West's zone and Sort: the first 14 from West's left are sorted, and the other 2 don't move. _Fails: the cap is applied after sorting, so the 14 lowest ids are sorted instead. Make the 2 rightmost tiles the highest ids to see it._
+- [x] Turn a hand tile face-down and another sideways, then Sort: the face-down tile turns face-up, and the sideways tile ends upright for its seat.
 - [x] A tile drawn loosely in a zone (not on a slot) is picked up and sorted.
-- [ ] Sort: all four hands sort at the same time, each tile starting a little after the one before it in its hand. The whole sort takes well under a second.
-- [ ] With reduced motion on, the sorted hands appear at once.
+- [x] Sort: all four hands sort at the same time, each tile starting a little after the one before it in its hand. The whole sort takes well under a second.
+- [x] With reduced motion on, the sorted hands appear at once.
 - [x] Reload after sorting: the sorted hands come back.
 
 ---
