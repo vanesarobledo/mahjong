@@ -618,10 +618,15 @@ describe("sortPlan", () => {
 
   const handTiles = handTileFixture(seat, xOffset, shuffledIds);
 
-  it("returns shuffled hand with ids ascending", () => {
-    const result = sortPlan(handTiles).map((t) => t.id);
+  it("returns shuffled hand with ids ascending, with hand indices 0...n-1", () => {
+    const expectedHandIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
-    expect(result).toEqual(sortedIds);
+    const result = sortPlan(handTiles);
+    const resultHandIndices = result.map((t) => t.handIndex);
+    const sortedResult = result.map((t) => t.id);
+
+    expect(resultHandIndices).toEqual(expectedHandIndices);
+    expect(sortedResult).toEqual(sortedIds);
   });
 
   it("returns highest id with hand index 13", () => {
