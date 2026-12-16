@@ -730,5 +730,11 @@ describe("sortPlan", () => {
     const result = sortPlan([]);
 
     expect(result).toEqual([]);
-  })
+  });
+
+  it("does not alter input array order", () => {
+    const result = sortPlan(handTiles);
+
+    expect(handTiles.map((t) => t.id)).toEqual(shuffledIds)
+  });
 });
