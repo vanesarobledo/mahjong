@@ -388,11 +388,17 @@ function updateCoords(tile: Tile, position: Point) {
 </template>
 
 <style>
+:root {
+  --tile-back: rgb(235, 165, 61);
+  --board-background: rgb(45, 110, 84);
+  --off-white: rgb(244, 239, 231);
+}
+
 body {
   margin: 0;
   padding: 0;
   font-family: "Nunito Sans Variable", sans-serif;
-  background: rgb(116, 183, 117);
+  background: var(--board-background);
 }
 
 header {
@@ -400,7 +406,7 @@ header {
   margin: 0;
   padding: 0.5em;
   background: #111;
-  color: rgb(244, 239, 231);
+  color: var(--off-white);
 }
 
 h1 {
@@ -418,7 +424,7 @@ h1 {
   padding: 1em;
   align-items: center;
   background: rgba(0, 0, 0, 0.5);
-  color: rgb(244, 239, 231);
+  color: var(--off-white);
 }
 
 #toolbar div {
@@ -427,7 +433,7 @@ h1 {
 }
 
 #toolbar button {
-  background: rgb(244, 239, 231);
+  background: var(--off-white);
   font-family: "Playfair Display Variable", serif;
   border: 0;
   padding: 1em;
@@ -439,7 +445,7 @@ h1 {
 
 #toolbar button:hover {
   background: #000;
-  color: rgb(244, 239, 231);
+  color: var(--off-white);
 }
 
 #toolbar button:disabled,
@@ -473,7 +479,7 @@ h1 {
   cursor: pointer;
   border-radius: 6px;
   box-shadow:
-    0 4px 0 rgb(255, 215, 0),
+    0 4px 0 var(--tile-back),
     0 6px 6px rgba(0, 0, 0, 0.35);
 }
 
@@ -524,7 +530,7 @@ h1 {
 }
 
 .back {
-  background: rgb(255, 215, 0);
+  background: var(--tile-back);
   transform: rotateY(180deg);
 }
 
