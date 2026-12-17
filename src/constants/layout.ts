@@ -1,8 +1,8 @@
 import { HAND_SLOTS, WALL_SIZE } from "@/constants/rules.ts";
 
 // Tiles
-export const TILE_WIDTH = 50,
-  TILE_HEIGHT = 72;
+export const TILE_WIDTH = 45,
+  TILE_HEIGHT = 65;
 export const TILE_PADDING = 10;
 export const TILES_PER_ROW = 14;
 export const DRAG_THRESHOLD = 3;
@@ -11,11 +11,11 @@ export const DRAG_THRESHOLD = 3;
 export const STACK_OFFSET = 8;
 
 // Rule: CORNER_GAP ≥ TILE_HEIGHT + STACK_OFFSET
-export const CORNER_GAP = 80;
-export const TABLE_HAND_GAP = 20;
+export const CORNER_GAP = TILE_HEIGHT + STACK_OFFSET + 5;
 
 // Hands
-export const HAND_ZONE_PADDING = 10;
+export const HAND_ZONE_PADDING = 20;
+export const TABLE_HAND_GAP = HAND_ZONE_PADDING + 10;
 
 // Derived from tile size
 export const BREAK_GAP = TILE_WIDTH / 2;
