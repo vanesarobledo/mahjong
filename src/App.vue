@@ -290,6 +290,28 @@ function updateCoords(tile: Tile, position: Point) {
 <template>
   <header>
     <h1>Mahjong</h1>
+    <div id="playButtons">
+      <button
+        @click="onBuild"
+        :disabled="isAnimating"
+        :class="{ done: wallBuilt }"
+      >
+        <span class="step">{{ wallBuilt ? "✓" : "1" }}</span>
+        Build the Wall
+      </button>
+      <button
+        @click="onDealHands"
+        :disabled="isAnimating || !wallBuilt || handsDealt"
+        :class="{ done: wallBuilt && handsDealt}"
+      >
+        <span class="step">{{ handsDealt ? "✓" : "2" }}</span>
+        Deal Hands
+      </button>
+      <button @click="onSortHands" :disabled="isAnimating || !wallBuilt">
+        <span class="step">3</span>
+        Sort Hands
+      </button>
+    </div>
   </header>
 
   <div id="toolbar">
@@ -307,18 +329,6 @@ function updateCoords(tile: Tile, position: Point) {
         {{ diceResult.die1 }} + {{ diceResult.die2 }} = {{ diceResult.total }} →
         {{ diceResult.wall }} Wall
       </span>
-    </div>
-    <div id="playButtons">
-      <button @click="onBuild" :disabled="isAnimating">Build the Wall</button>
-      <button
-        @click="onDealHands"
-        :disabled="isAnimating || !wallBuilt || handsDealt"
-      >
-        Deal Hands
-      </button>
-      <button @click="onSortHands" :disabled="isAnimating || !wallBuilt">
-        Sort Hands
-      </button>
     </div>
   </div>
 
@@ -392,6 +402,8 @@ function updateCoords(tile: Tile, position: Point) {
   --tile-back: rgb(235, 165, 61);
   --board-background: rgb(45, 110, 84);
   --off-white: rgb(244, 239, 231);
+  --disabled: rgba(153, 153, 153);
+  --done: rgb(83, 146, 88);
 }
 
 body {
@@ -402,11 +414,13 @@ body {
 }
 
 header {
-  text-align: center;
   margin: 0;
-  padding: 0.5em;
+  padding: 1em;
   background: #111;
   color: var(--off-white);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 2em;
 }
 
 h1 {
@@ -415,6 +429,50 @@ h1 {
   font-style: normal;
   font-size: 2em;
   text-transform: uppercase;
+}
+
+button {
+  font-family: "Playfair Display Variable", serif;
+  border: 0;
+  padding: 1em;
+}
+
+button:hover {
+  cursor: pointer;
+}
+
+#playButtons {
+  display: flex;
+  gap: 1em;
+  align-items: center;
+}
+
+#playButtons button {
+  padding: 1em;
+  border-radius: 2em;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 1.1em;
+}
+
+#playButtons .step {
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  width: 1.5em;
+  height: 1.5em;
+}
+
+#playButtons button:disabled {
+  background: transparent;
+  color: #999;
+  border: 1px solid var(--disabled);
+}
+
+.done {
+  background: transparent;
+  border: 1px solid var(--done);
+  color: var(--off-white);
 }
 
 #toolbar {
@@ -434,9 +492,7 @@ h1 {
 
 #toolbar button {
   background: var(--off-white);
-  font-family: "Playfair Display Variable", serif;
-  border: 0;
-  padding: 1em;
+  color: rgba(0, 0, 0);
   border-radius: 6px;
   box-shadow:
     inset 0 2px 1px rgba(255, 255, 255, 0.6),
@@ -451,12 +507,6 @@ h1 {
 #toolbar button:disabled,
 #toolbar button:disabled:hover {
   background: #ccc;
-}
-
-#playButtons {
-  display: flex;
-  align-items: center;
-  justify-self: end;
 }
 
 .board {
