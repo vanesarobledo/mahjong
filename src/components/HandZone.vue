@@ -30,43 +30,51 @@ const handRect = handZoneRect(props.seat);
   position: absolute;
   pointer-events: none;
   z-index: -1;
-  border: 2px solid;
   display: flex;
   text-align: center;
   justify-content: center;
   align-items: center;
-  border-radius: 10px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.2);
+
+  /* Styling from Claude Prototype */
+  --sunk: inset 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
 .hand span {
+  font:
+    2em "Playfair Display Variable",
+    serif;
   text-transform: uppercase;
-  font-size: 2.5em;
+  letter-spacing: 0.4em;
+  color: rgba(244, 239, 231, 0.7);
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.6);
 }
 
 .East {
-  background: rgba(255, 107, 107, 0.6);
-  border-color: rgb(103, 61, 61);
-  color: rgb(103, 61, 61);
+  box-shadow:
+    inset 0 -4px 0 rgb(230, 110, 100),
+    var(--sunk);
 }
 
 .West {
-  background: rgba(77, 150, 255, 0.6);
-  border-color: rgb(58, 76, 116);
-  color: rgb(58, 76, 116);
+  box-shadow:
+    inset 0 4px 0 rgb(110, 160, 235),
+    var(--sunk);
 }
 
 .South {
-  background: rgba(255, 217, 61, 0.6);
-  border-color: rgb(112, 102, 49);
-  color: rgb(112, 102, 49);
+  box-shadow:
+    inset 4px 0 0 rgb(235, 200, 80),
+    var(--sunk);
   writing-mode: vertical-rl;
   transform: rotate(180deg);
 }
 
 .North {
-  background: rgba(136, 231, 136, 0.6);
-  border-color: rgb(72, 68, 68);
-  color: rgb(72, 68, 68);
+  box-shadow:
+    inset 4px 0 0 rgb(170, 220, 150),
+    var(--sunk);
   writing-mode: vertical-rl;
 }
 </style>
