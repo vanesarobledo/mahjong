@@ -390,7 +390,8 @@ function updateCoords(tile: Tile, position: Point) {
   <div
     ref="board"
     class="board"
-    :class="{ building: isAnimating }"
+    :data-phase="phase"
+    :class="{ 'is-animating': isAnimating }"
     :style="{
       'min-height': `max(100vh, ${MIN_BOARD_HEIGHT}px)`,
       'min-width': `${MIN_BOARD_WIDTH}px`,
@@ -421,8 +422,7 @@ function updateCoords(tile: Tile, position: Point) {
       }"
       :style="{
         zIndex: tile.zIndex,
-        transitionDelay:
-          phase === 'building' ? i * BUILD_STAGGER_MS + `ms` : '0ms',
+        '--i': i,
       }"
       @click="handleClick($event, tile)"
       @contextmenu.prevent="handleContextMenu($event, tile)"
@@ -659,11 +659,15 @@ function updateCoords(tile: Tile, position: Point) {
 }
 
 /* Tile Animations */
-.board.building .tile {
+.board.is-animating .tile {
   pointer-events: none;
   transition:
     left v-bind("slideMS + `ms`"),
     top v-bind("slideMS + `ms`");
+}
+
+.board[data-phase="building"] .tile {
+  transition-delay: calc(var(--i) * v-bind("BUILD_STAGGER_MS + `ms`"));
 }
 
 .tile.lifted {
@@ -672,7 +676,7 @@ function updateCoords(tile: Tile, position: Point) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .board.building .tile {
+  .board.is-animating .tile {
     transition: 0ms;
   }
 
