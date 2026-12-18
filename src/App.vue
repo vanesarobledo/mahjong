@@ -29,6 +29,20 @@ import { useWall } from "@/composables/useWall.ts";
 import HandZone from "@/components/HandZone.vue";
 import { SEATS, TOTAL_TILES } from "@/constants/rules.ts";
 import { useTilePersistence } from "@/composables/useTilePersistence.ts";
+import { useEventListener } from "@vueuse/core";
+
+const headerRef = useTemplateRef("header");
+useEventListener(window, "scroll", (event) => {
+  if (!headerRef.value) {
+    return;
+  }
+
+  if (window.scrollY > 100) {
+    headerRef.value.classList.add("isShrunk");
+  } else {
+    headerRef.value.classList.remove("isShrunk");
+  }
+});
 
 const boardRef = useTemplateRef("board");
 
@@ -63,6 +77,7 @@ const { marquee, rect, handleMouseDown } = useMarquee(
   tiles,
   selection,
 );
+
 const {
   diceResult,
   phase,
@@ -305,80 +320,82 @@ function updateCoords(tile: Tile, position: Point) {
 </script>
 
 <template>
-  <header>
-    <h1>Mahjong</h1>
-    <div id="playButtons">
-      <button
-        @click="onBuild"
-        :disabled="isAnimating"
-        :class="{ done: wallBuilt }"
-        title="Shuffle, roll dice, then build and break the wall"
-      >
-        <span class="step">{{ wallBuilt ? "✓" : "1" }}</span>
-        {{ wallBuilt ? "Re-build the Wall" : "Build the Wall" }}
-      </button>
-      <button
-        @click="onDealHands"
-        :disabled="isAnimating || !wallBuilt || handsDealt"
-        :class="{ done: wallBuilt && handsDealt }"
-        title="Deal hands to each seat"
-      >
-        <span class="step">{{ handsDealt ? "✓" : "2" }}</span>
-        {{ handsDealt ? "Hands Dealt" : "Deal Hands" }}
-      </button>
-      <button
-        @click="onSortHands"
-        :disabled="isAnimating || !wallBuilt"
-        title="Sort all of the hands on each seat"
-      >
-        <span class="step">3</span>
-        Sort Hands
-      </button>
-    </div>
-  </header>
+  <div ref="header" id="top">
+    <header>
+      <h1>Mahjong</h1>
+      <div id="playButtons">
+        <button
+          @click="onBuild"
+          :disabled="isAnimating"
+          :class="{ done: wallBuilt }"
+          title="Shuffle, roll dice, then build and break the wall"
+        >
+          <span class="step">{{ wallBuilt ? "✓" : "1" }}</span>
+          {{ wallBuilt ? "Re-build the Wall" : "Build the Wall" }}
+        </button>
+        <button
+          @click="onDealHands"
+          :disabled="isAnimating || !wallBuilt || handsDealt"
+          :class="{ done: wallBuilt && handsDealt }"
+          title="Deal hands to each seat"
+        >
+          <span class="step">{{ handsDealt ? "✓" : "2" }}</span>
+          {{ handsDealt ? "Hands Dealt" : "Deal Hands" }}
+        </button>
+        <button
+          @click="onSortHands"
+          :disabled="isAnimating || !wallBuilt"
+          title="Sort all of the hands on each seat"
+        >
+          <span class="step">3</span>
+          Sort Hands
+        </button>
+      </div>
+    </header>
 
-  <div id="toolbar">
-    <div>
-      <div id="tileButtons">
+    <div id="toolbar">
+      <div>
+        <div id="tileButtons">
+          <button
+            @click="orderTiles"
+            :disabled="isAnimating"
+            title="Order every tile and flip them face up"
+          >
+            Order Tiles
+          </button>
+          <button
+            @click="shuffleTiles"
+            :disabled="isAnimating"
+            title="Scatter tiles across the board and flip them face down"
+          >
+            Shuffle Tiles
+          </button>
+        </div>
+        <div id="message">
+          <span v-if="phase === 'dealing'">Dealing hands...</span>
+          <span v-else-if="phase === 'sorting'">Sorting hands...</span>
+          <span v-else-if="phase === 'building'">Building the wall... </span>
+          <span v-else-if="phase === 'rolling'">Rolling dice...</span>
+          <span v-else-if="wallBuilt && diceResult.total > 0">
+            Rolled {{ diceResult.die1 }} + {{ diceResult.die2 }} =
+            {{ diceResult.total }} → wall breaks on
+            {{ diceResult.wall }}
+          </span>
+          <span v-else-if="wallBuilt && brk"
+            >Rolled {{ brk.total }} → wall breaks on {{ brk.seat }}</span
+          >
+        </div>
+      </div>
+      <div>
         <button
-          @click="orderTiles"
-          :disabled="isAnimating"
-          title="Order every tile and flip them face up"
+          v-if="selection && selection.selectedIds.value.size > 0"
+          @click="selection.reset"
+          title="Click to clear selection"
+          id="selectedButton"
         >
-          Order Tiles
-        </button>
-        <button
-          @click="shuffleTiles"
-          :disabled="isAnimating"
-          title="Scatter tiles across the board and flip them face down"
-        >
-          Shuffle Tiles
+          {{ selection.selectedIds.value.size }} selected <span>✕</span>
         </button>
       </div>
-      <div id="message">
-        <span v-if="phase === 'dealing'">Dealing hands...</span>
-        <span v-else-if="phase === 'sorting'">Sorting hands...</span>
-        <span v-else-if="phase === 'building'">Building the wall... </span>
-        <span v-else-if="phase === 'rolling'">Rolling dice...</span>
-        <span v-else-if="wallBuilt && diceResult.total > 0">
-          Rolled {{ diceResult.die1 }} + {{ diceResult.die2 }} =
-          {{ diceResult.total }} → wall breaks on
-          {{ diceResult.wall }}
-        </span>
-        <span v-else-if="wallBuilt && brk"
-          >Rolled {{ brk.total }} → wall breaks on {{ brk.seat }}</span
-        >
-      </div>
-    </div>
-    <div>
-      <button
-        v-if="selection && selection.selectedIds.value.size > 0"
-        @click="selection.reset"
-        title="Click to clear selection"
-        id="selectedButton"
-      >
-        {{ selection.selectedIds.value.size }} selected <span>✕</span>
-      </button>
     </div>
   </div>
 
@@ -465,6 +482,12 @@ body {
 }
 
 /* Header */
+#top {
+  position: sticky;
+  transition: 0.1s ease;
+  top: 0;
+  z-index: v-bind("frontMostTile + 1");
+}
 
 header {
   margin: 0;
@@ -500,7 +523,6 @@ button:disabled:hover {
 }
 
 /* Play Buttons */
-
 #playButtons {
   display: flex;
   gap: 1em;
@@ -588,6 +610,20 @@ button:disabled:hover {
 
 #toolbar #selectedButton span {
   display: block;
+}
+
+/* Shrunk Header & Toolbar */
+.isShrunk {
+  font-size: 0.8em;
+}
+
+.isShrunk header {
+  padding: 0.25em 1em;
+  gap: 1em;
+}
+
+.isShrunk toolbar {
+  box-shadow: 0 0.5em 1em var(0, 0, 0, 0.6);
 }
 
 /* Board */
