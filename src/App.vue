@@ -87,6 +87,21 @@ const isAnimating = computed(() => phase.value !== "idle");
 const slideMS = computed(() => {
   return SLIDE_MS[phase.value];
 });
+const statusMessage = computed(() => {
+  return phase.value === "dealing"
+    ? "Dealing hands..."
+    : phase.value === "sorting"
+      ? "Sorting hands..."
+      : phase.value === "building"
+        ? "Building the wall..."
+        : phase.value === "rolling"
+          ? "Rolling dice..."
+          : wallBuilt.value && diceResult.value.total > 0
+            ? `Rolled ${diceResult.value.die1} + ${diceResult.value.die2} = ${diceResult.value.total} → wall breaks on ${diceResult.value.wall}`
+            : wallBuilt && brk.value
+              ? `Rolled ${brk.value.total} on ${brk.value.seat}  → wall breaks on ${brk.value.total}`
+              : "";
+});
 
 async function onBuild() {
   await buildWall();
@@ -342,18 +357,7 @@ function updateCoords(tile: Tile, position: Point) {
           </button>
         </div>
         <div id="message">
-          <span v-if="phase === 'dealing'">Dealing hands...</span>
-          <span v-else-if="phase === 'sorting'">Sorting hands...</span>
-          <span v-else-if="phase === 'building'">Building the wall... </span>
-          <span v-else-if="phase === 'rolling'">Rolling dice...</span>
-          <span v-else-if="wallBuilt && diceResult.total > 0">
-            Rolled {{ diceResult.die1 }} + {{ diceResult.die2 }} =
-            {{ diceResult.total }} → wall breaks on
-            {{ diceResult.wall }}
-          </span>
-          <span v-else-if="wallBuilt && brk"
-            >Rolled {{ brk.total }} → wall breaks on {{ brk.seat }}</span
-          >
+          {{ statusMessage }}
         </div>
       </div>
       <div>
