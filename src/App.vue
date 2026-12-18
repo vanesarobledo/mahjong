@@ -315,26 +315,36 @@ function updateCoords(tile: Tile, position: Point) {
   </header>
 
   <div id="toolbar">
-    <div id="tileButtons">
-      <button @click="orderTiles" :disabled="isAnimating">Order Tiles</button>
-      <button @click="shuffleTiles" :disabled="isAnimating">
-        Shuffle Tiles
-      </button>
-      <button @click="selection.reset">Reset Selection</button>
+    <div>
+      <div id="tileButtons">
+        <button @click="orderTiles" :disabled="isAnimating">Order Tiles</button>
+        <button @click="shuffleTiles" :disabled="isAnimating">
+          Shuffle Tiles
+        </button>
+      </div>
+      <div id="message">
+        <span v-if="phase === 'dealing'">Dealing hands...</span>
+        <span v-else-if="phase === 'sorting'">Sorting hands...</span>
+        <span v-else-if="phase === 'building'">Building the wall... </span>
+        <span v-else-if="phase === 'rolling'">Rolling dice...</span>
+        <span v-else-if="wallBuilt && diceResult.total > 0">
+          Rolled {{ diceResult.die1 }} + {{ diceResult.die2 }} =
+          {{ diceResult.total }} → wall breaks on
+          {{ diceResult.wall }}
+        </span>
+        <span v-else-if="wallBuilt && brk"
+          >Rolled {{ brk.total }} → wall breaks on {{ brk.seat }}</span
+        >
+      </div>
     </div>
-    <div id="message">
-      <span v-if="phase === 'dealing'">Dealing hands...</span>
-      <span v-else-if="phase === 'sorting'">Sorting hands...</span>
-      <span v-else-if="phase === 'building'">Building the wall... </span>
-      <span v-else-if="phase === 'rolling'"> Rolling dice...</span>
-      <span v-else-if="wallBuilt && diceResult.total > 0">
-        Rolled {{ diceResult.die1 }} + {{ diceResult.die2 }} =
-        {{ diceResult.total }} → wall breaks on
-        {{ diceResult.wall }}
-      </span>
-      <span v-else-if="wallBuilt && brk"
-        >Rolled {{ brk.total }} → wall breaks on {{ brk.seat }}</span
+    <div>
+      <button
+        v-if="selection && selection.selectedIds.value.size > 0"
+        @click="selection.reset"
+        id="selectedButton"
       >
+        {{ selection.selectedIds.value.size }} selected <span>✕</span>
+      </button>
     </div>
   </div>
 
@@ -404,6 +414,7 @@ function updateCoords(tile: Tile, position: Point) {
 </template>
 
 <style>
+/* Variables */
 :root {
   --tile-back: rgb(235, 165, 61);
   --board-background: rgb(45, 110, 84);
@@ -418,6 +429,8 @@ body {
   font-family: "Nunito Sans Variable", sans-serif;
   background: var(--board-background);
 }
+
+/* Header */
 
 header {
   margin: 0;
@@ -437,6 +450,7 @@ h1 {
   text-transform: uppercase;
 }
 
+/* Default Button Styling */
 button {
   font-family: "Playfair Display Variable", serif;
   border: 0;
@@ -450,6 +464,8 @@ button:hover {
 button:disabled:hover {
   cursor: auto;
 }
+
+/* Play Buttons */
 
 #playButtons {
   display: flex;
@@ -485,8 +501,10 @@ button:disabled:hover {
   color: var(--off-white);
 }
 
+/* Toolbar */
 #toolbar {
   display: flex;
+  justify-content: space-between;
   gap: 2em;
   margin-bottom: 2em;
   padding: 1em;
@@ -498,6 +516,7 @@ button:disabled:hover {
 #toolbar div {
   display: flex;
   gap: 1em;
+  align-items: center;
 }
 
 #toolbar button {
@@ -518,11 +537,34 @@ button:disabled:hover {
 #toolbar button:disabled:hover {
   background: #ccc;
 }
+
+/* Selection Count */
+#toolbar #selectedButton {
+  border-radius: 4em;
+  background: var(--tile-back);
+  font-family: "Nunito Sans Variable", sans-serif;
+  display: flex;
+  gap: 0.5em;
+}
+
+#toolbar #selectedButton span {
+  display: block;
+}
+
+/* Board */
 .board {
   position: relative;
   perspective: 800px;
 }
 
+/* Marquee Selection */
+.marquee {
+  position: absolute;
+  pointer-events: none;
+  border: 2px dashed rgba(0, 0, 0, 0.4);
+}
+
+/* Tile */
 .tile {
   position: absolute;
   width: v-bind("TILE_WIDTH + `px`");
@@ -603,12 +645,7 @@ button:disabled:hover {
   box-shadow: 2px 2px rgba(0, 0, 0, 0.2);
 }
 
-.marquee {
-  position: absolute;
-  pointer-events: none;
-  border: 2px dashed rgba(0, 0, 0, 0.4);
-}
-
+/* Tile Animations */
 .board.building .tile {
   transition:
     left v-bind("slideMS + `ms`"),
