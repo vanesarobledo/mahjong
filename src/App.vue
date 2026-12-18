@@ -513,7 +513,8 @@ function updateCoords(tile: Tile, position: Point) {
   gap: 1em;
 }
 
-.is-shrunk .play-buttons button, .is-shrunk .toolbar button {
+.is-shrunk .play-buttons button,
+.is-shrunk .toolbar button {
   padding: 0.5em;
 }
 
