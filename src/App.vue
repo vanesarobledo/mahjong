@@ -29,21 +29,9 @@ import { useWall } from "@/composables/useWall.ts";
 import HandZone from "@/components/HandZone.vue";
 import { SEATS, TOTAL_TILES } from "@/constants/rules.ts";
 import { useTilePersistence } from "@/composables/useTilePersistence.ts";
-import { useEventListener } from "@vueuse/core";
+import { useWindowScroll } from "@vueuse/core";
 
-const headerRef = useTemplateRef("header");
-useEventListener(window, "scroll", (event) => {
-  if (!headerRef.value) {
-    return;
-  }
-
-  if (window.scrollY > 100) {
-    headerRef.value.classList.add("isShrunk");
-  } else {
-    headerRef.value.classList.remove("isShrunk");
-  }
-});
-
+const { y } = useWindowScroll();
 const boardRef = useTemplateRef("board");
 
 const tiles = ref(
@@ -320,7 +308,7 @@ function updateCoords(tile: Tile, position: Point) {
 </script>
 
 <template>
-  <div ref="header" id="top">
+  <div ref="header" id="top" :class="{ 'is-shrunk': y > 100 }">
     <header>
       <h1>Mahjong</h1>
       <div id="playButtons">
@@ -551,7 +539,8 @@ button:disabled:hover {
   border: 1px solid var(--disabled);
 }
 
-.done, #playButtons .done:disabled {
+.done,
+#playButtons .done:disabled {
   background: transparent;
   border: 1px solid var(--done);
   color: var(--off-white);
@@ -613,16 +602,16 @@ button:disabled:hover {
 }
 
 /* Shrunk Header & Toolbar */
-.isShrunk {
+.is-shrunk {
   font-size: 0.8em;
 }
 
-.isShrunk header {
+.is-shrunk header {
   padding: 0.25em 1em;
   gap: 1em;
 }
 
-.isShrunk #toolbar {
+.is-shrunk #toolbar {
   box-shadow: 0 0.5em 1em rgba(0, 0, 0, 0.6);
 }
 
