@@ -146,7 +146,7 @@ function handleClick(e: MouseEvent, tile: Tile) {
   }
 
   if (selection.isGroupSelection()) {
-    groupTileAction(flipTile)
+    groupTileAction(flipTile);
   } else {
     flipTile(tile);
   }
@@ -160,7 +160,7 @@ function handleContextMenu(event: PointerEvent, tile: Tile) {
   }
 
   if (selection.isGroupSelection()) {
-    groupTileAction(rotateTile)
+    groupTileAction(rotateTile);
   } else {
     rotateTile(tile);
   }
@@ -374,7 +374,7 @@ function updateCoords(tile: Tile, position: Point) {
       <button
         v-if="selection && selection.selectedIds.value.size > 0"
         @click="selection.reset"
-        title="{{ selection.selectedIds.value.size }} tile(s) selected - clear to clear selection"
+        title="Click to clear selection"
         id="selectedButton"
       >
         {{ selection.selectedIds.value.size }} selected <span>✕</span>
@@ -579,6 +579,11 @@ button:disabled:hover {
   font-family: "Nunito Sans Variable", sans-serif;
   display: flex;
   gap: 0.5em;
+}
+
+#toolbar #selectedButton:hover {
+  background: #000;
+  color: #fff;
 }
 
 #toolbar #selectedButton span {
