@@ -453,68 +453,12 @@ function updateCoords(tile: Tile, position: Point) {
 </template>
 
 <style>
-/* Variables */
-:root {
-  --tile-back: rgb(235, 165, 61);
-  --board-background: rgb(45, 110, 84);
-  --toolbar-background: rgb(30, 30, 30);
-  --toolbar-button: rgba(0, 0, 0);
-  --dark: rgb(17, 17, 17);
-  --off-white: rgb(244, 239, 231);
-  --light-grey: rgb(204, 204, 204);
-  --disabled: rgba(153, 153, 153);
-  --done: rgb(83, 146, 88);
-  --bevel:
-    inset 0 2px 1px rgba(255, 255, 255, 0.6),
-    inset 0 -2px 2px rgba(0, 0, 0, 0.2);
-}
-
-body {
-  margin: 0;
-  padding: 0;
-  font-family: "Nunito Sans Variable", sans-serif;
-  background: var(--board-background);
-}
-
 /* Header */
 .app-header {
   position: sticky;
   transition: 0.1s ease;
   top: 0;
   z-index: 1;
-}
-
-header {
-  margin: 0;
-  padding: 1em;
-  background: var(--dark);
-  color: var(--off-white);
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: 2em;
-}
-
-h1 {
-  font-family: "Playfair Display Variable", serif;
-  font-weight: 400;
-  font-style: normal;
-  font-size: 2em;
-  text-transform: uppercase;
-}
-
-/* Default Button Styling */
-button {
-  font-family: "Playfair Display Variable", serif;
-  border: 0;
-  padding: 1em;
-}
-
-button:hover {
-  cursor: pointer;
-}
-
-button:disabled:hover {
-  cursor: default;
 }
 
 /* Play Buttons */
