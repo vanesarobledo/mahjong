@@ -13,10 +13,13 @@ import {
   TILE_HEIGHT,
   TILE_PADDING,
   TILE_WIDTH,
-  TILES_PER_ROW,
 } from "@/constants/layout.ts";
 import { bringToFront, flipTile, rotateTile } from "@/utils/tileActions.ts";
-import { shuffle } from "@/utils/shuffle.ts";
+import {
+  getInitializedPosition,
+  orderTiles,
+  shuffleTiles,
+} from "@/utils/layout.ts";
 import { useMarquee } from "@/composables/useMarquee.ts";
 import { useSelection } from "@/composables/useSelection.ts";
 import { useWall } from "@/composables/useWall.ts";
@@ -110,7 +113,7 @@ const statusMessage = computed(() => {
   }
 
   if (wallBuilt.value && brk.value) {
-    return `Rolled ${brk.value.total} on ${brk.value.total}  → wall breaks on ${brk.value.seat}`;
+    return `Rolled ${brk.value.total} → wall breaks on ${brk.value.seat}`;
   }
   return "";
 });
@@ -130,18 +133,6 @@ async function onDealHands() {
 async function onSortHands() {
   await sortHands();
   saveTiles();
-}
-
-function getInitializedPosition(index: number) {
-  const TILE_SPACING_X = TILE_WIDTH + (TILE_PADDING - 1);
-  const TILE_SPACING_Y = TILE_HEIGHT;
-  const LEFT_MARGIN = 10;
-  const col = index % TILES_PER_ROW;
-  const row = Math.floor(index / TILES_PER_ROW);
-  return {
-    x: LEFT_MARGIN + col * TILE_SPACING_X,
-    y: row * TILE_SPACING_Y,
-  };
 }
 
 function handleClick(e: MouseEvent, tile: Tile) {
@@ -280,35 +271,17 @@ function resetTiles() {
   saveTiles();
 }
 
-function orderTiles() {
-  // Assumes tile index = tile ID in tiles
-  tiles.value.forEach((tile) => {
-    const pos = getInitializedPosition(tile.id);
-    tile.orientation = 0;
-    tile.isFaceUp = true;
-    tile.x = pos.x;
-    tile.y = pos.y;
-    tile.zIndex = tile.id;
-  });
-
+function onOrderTiles() {
+  orderTiles(tiles.value);
   resetTiles();
 }
 
-function shuffleTiles() {
+function onShuffleTiles() {
   const board = boardRef.value;
   const boardWidth = board ? board.clientWidth : TABLE_SIZE;
   const boardHeight = board ? board.clientHeight : MIN_BOARD_HEIGHT;
 
-  shuffle(tiles.value);
-
-  tiles.value.forEach((tile) => {
-    tile.isFaceUp = false;
-    tile.orientation = 0;
-    tile.x = Math.random() * (boardWidth - TILE_WIDTH);
-    tile.y = Math.random() * (boardHeight - TILE_HEIGHT);
-    tile.zIndex = tile.id;
-  });
-
+  shuffleTiles(tiles.value, boardWidth, boardHeight);
   resetTiles();
 }
 
@@ -356,14 +329,14 @@ function updateCoords(tile: Tile, position: Point) {
       <div class="tile-button-status">
         <div class="tile-buttons">
           <button
-            @click="orderTiles"
+            @click="onOrderTiles"
             :disabled="isAnimating"
             title="Order every tile and flip them face up"
           >
             Order Tiles
           </button>
           <button
-            @click="shuffleTiles"
+            @click="onShuffleTiles"
             :disabled="isAnimating"
             title="Scatter tiles across the board and flip them face down"
           >
@@ -452,7 +425,7 @@ function updateCoords(tile: Tile, position: Point) {
   </div>
 </template>
 
-<style>
+<style scoped>
 /* Header */
 .app-header {
   position: sticky;
@@ -491,7 +464,7 @@ function updateCoords(tile: Tile, position: Point) {
 }
 
 .is-done,
-.is-done:disabled {
+.play-buttons .is-done:disabled {
   background: transparent;
   border: 1px solid var(--done);
   color: var(--off-white);
