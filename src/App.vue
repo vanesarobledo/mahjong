@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, type Ref, ref, useTemplateRef } from "vue";
 import { Tiles } from "@/data/tiles";
-import TileDraggable from "@/components/TileDraggable.vue";
+import MahjongTile from "@/components/MahjongTile.vue";
 import type { Tile } from "@/types.ts";
 import { hasMoved, type Point } from "@/utils/geometry.ts";
 import { BUILD_STAGGER_MS, SLIDE_MS } from "@/constants/timing.ts";
@@ -10,9 +10,6 @@ import {
   MIN_BOARD_HEIGHT,
   MIN_BOARD_WIDTH,
   TABLE_SIZE,
-  TILE_HEIGHT,
-  TILE_PADDING,
-  TILE_WIDTH,
 } from "@/constants/layout.ts";
 import { bringToFront, flipTile, rotateTile } from "@/utils/tileActions.ts";
 import {
@@ -382,40 +379,21 @@ function updateCoords(tile: Tile, position: Point) {
         height: `${rect.bottom - rect.top}px`,
       }"
     ></div>
-    <TileDraggable
+    <MahjongTile
       v-for="(tile, i) in tiles"
       :key="tile.id"
+      :tile="tile"
       :container-ref="boardRef"
-      class="tile"
-      :tile-x="tile.x"
-      :tile-y="tile.y"
-      :class="{
-        selected: selection.selectedIds.value.has(tile.id),
-        lifted: isLifted(tile),
-      }"
-      :style="{
-        zIndex: tile.zIndex,
-        '--i': i,
-      }"
+      :is-selected="selection.selectedIds.value.has(tile.id)"
+      :is-lifted="isLifted(tile)"
+      :style="{ '--i': i }"
       @click="handleClick($event, tile)"
       @contextmenu.prevent="handleContextMenu($event, tile)"
       @pick="handlePick(tile)"
       @move="(position) => handleTileMove(position, tile)"
       @long-press="handleLongPress($event, tile)"
       @end="handleOnEnd($event, tile)"
-    >
-      <div
-        class="tile-3d"
-        :style="{
-          transform: `rotateZ(${tile.orientation}deg) rotateY(${tile.isFaceUp ? 0 : 180}deg)`,
-        }"
-      >
-        <div class="face front">
-          <img :src="tile.src" :alt="tile.name" />
-        </div>
-        <div class="face back"></div>
-      </div>
-    </TileDraggable>
+    />
     <HandZone
       v-for="seat of SEATS"
       :seat="seat"
@@ -552,85 +530,6 @@ function updateCoords(tile: Tile, position: Point) {
   border: 2px dashed rgba(0, 0, 0, 0.4);
 }
 
-/* Tile */
-.tile {
-  position: absolute;
-  width: v-bind("TILE_WIDTH + `px`");
-  height: v-bind("TILE_HEIGHT + `px`");
-}
-
-.tile-3d {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transition: transform 0.4s;
-  cursor: pointer;
-  border-radius: 6px;
-  box-shadow:
-    0 4px 0 var(--tile-back),
-    0 6px 6px rgba(0, 0, 0, 0.35);
-}
-
-.face {
-  position: absolute;
-  inset: 0;
-  border-radius: 6px;
-  background: center / auto no-repeat;
-  backface-visibility: hidden;
-  padding: v-bind("TILE_PADDING + `px`");
-  box-shadow: var(--bevel);
-}
-
-.front {
-  background-image: url("/img/tiles/Front.svg");
-}
-
-.front img {
-  width: 100%;
-  height: 100%;
-}
-
-.front::after,
-.back::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-
-.front::after {
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.5),
-    transparent 45%
-  );
-}
-
-.back::after {
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.4),
-    transparent 45%
-  );
-  mix-blend-mode: soft-light;
-}
-
-.back {
-  background: var(--tile-back);
-  transform: rotateY(180deg);
-}
-
-.selected > .tile-3d {
-  outline: 3px rgba(0, 0, 0, 0.4) solid;
-  outline-offset: -1px;
-  border-radius: 3px;
-}
-
-.selected > .tile-3d > .face {
-  box-shadow: 2px 2px rgba(0, 0, 0, 0.2);
-}
-
 /* Tile Animations */
 .board.is-animating .tile {
   pointer-events: none;
@@ -643,17 +542,8 @@ function updateCoords(tile: Tile, position: Point) {
   transition-delay: calc(var(--i) * v-bind("BUILD_STAGGER_MS + `ms`"));
 }
 
-.tile.lifted {
-  transition: 200ms;
-  filter: drop-shadow(10px 10px 5px rgba(0, 0, 0, 0.2));
-}
-
 @media (prefers-reduced-motion: reduce) {
   .board.is-animating .tile {
-    transition: 0ms;
-  }
-
-  .tile-3d {
     transition: 0ms;
   }
 }
