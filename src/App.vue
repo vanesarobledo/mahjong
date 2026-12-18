@@ -87,20 +87,32 @@ const isAnimating = computed(() => phase.value !== "idle");
 const slideMS = computed(() => {
   return SLIDE_MS[phase.value];
 });
+
 const statusMessage = computed(() => {
-  return phase.value === "dealing"
-    ? "Dealing hands..."
-    : phase.value === "sorting"
-      ? "Sorting hands..."
-      : phase.value === "building"
-        ? "Building the wall..."
-        : phase.value === "rolling"
-          ? "Rolling dice..."
-          : wallBuilt.value && diceResult.value.total > 0
-            ? `Rolled ${diceResult.value.die1} + ${diceResult.value.die2} = ${diceResult.value.total} → wall breaks on ${diceResult.value.wall}`
-            : wallBuilt && brk.value
-              ? `Rolled ${brk.value.total} on ${brk.value.seat}  → wall breaks on ${brk.value.total}`
-              : "";
+  if (phase.value === "dealing") {
+    return "Dealing hands...";
+  }
+
+  if (phase.value === "sorting") {
+    return "Sorting hands...";
+  }
+
+  if (phase.value === "building") {
+    return "Building the wall...";
+  }
+
+  if (phase.value === "rolling") {
+    return "Rolling dice...";
+  }
+
+  if (wallBuilt.value && diceResult.value.total > 0) {
+    return `Rolled ${diceResult.value.die1} + ${diceResult.value.die2} = ${diceResult.value.total} → wall breaks on ${diceResult.value.wall}`;
+  }
+
+  if (wallBuilt.value && brk.value) {
+    return `Rolled ${brk.value.total} on ${brk.value.total}  → wall breaks on ${brk.value.seat}`;
+  }
+  return "";
 });
 
 async function onBuild() {
@@ -307,7 +319,7 @@ function updateCoords(tile: Tile, position: Point) {
 </script>
 
 <template>
-  <div ref="header" class="app-header" :class="{ 'is-shrunk': y > 100 }">
+  <div class="app-header" :class="{ 'is-shrunk': y > 100 }">
     <header>
       <h1>Mahjong</h1>
       <div class="play-buttons">
@@ -445,10 +457,11 @@ function updateCoords(tile: Tile, position: Point) {
 :root {
   --tile-back: rgb(235, 165, 61);
   --board-background: rgb(45, 110, 84);
-  --off-white: rgb(244, 239, 231);
-  --grey: rgb(153, 153, 153);
-  --light-grey: rgb(204, 204, 204);
+  --toolbar-background: rgb(30, 30, 30);
+  --toolbar-button: rgba(0, 0, 0);
   --dark: rgb(17, 17, 17);
+  --off-white: rgb(244, 239, 231);
+  --light-grey: rgb(204, 204, 204);
   --disabled: rgba(153, 153, 153);
   --done: rgb(83, 146, 88);
   --bevel:
@@ -529,11 +542,12 @@ button:disabled:hover {
 
 .play-buttons button:disabled {
   background: transparent;
-  color: var(--grey);
+  color: var(--disabled);
   border: 1px solid var(--disabled);
 }
 
-.is-done {
+.is-done,
+.is-done:disabled {
   background: transparent;
   border: 1px solid var(--done);
   color: var(--off-white);
@@ -547,7 +561,7 @@ button:disabled:hover {
   margin-bottom: 2em;
   padding: 1em;
   align-items: center;
-  background: rgba(30, 30, 30);
+  background: var(--toolbar-background);
   color: var(--off-white);
 }
 
@@ -560,20 +574,20 @@ button:disabled:hover {
 
 .toolbar button {
   background: var(--off-white);
-  color: rgba(0, 0, 0);
+  color: var(--toolbar-button);
   border-radius: 6px;
   box-shadow: var(--bevel);
 }
 
 .toolbar button:hover {
-  background: #000;
+  background: var(--dark);
   color: var(--off-white);
 }
 
 .toolbar button:disabled,
 .toolbar button:disabled:hover {
   background: var(--light-grey);
-  color: var(--grey);
+  color: var(--disabled);
 }
 
 /* Selection Count */
@@ -728,7 +742,8 @@ button:disabled:hover {
     display: block;
   }
 
-  .toolbar div {
+  .toolbar .tile-button-status,
+  .toolbar .tile-buttons {
     margin: 1em 0;
   }
 }
