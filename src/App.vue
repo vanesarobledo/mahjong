@@ -297,15 +297,15 @@ function updateCoords(tile: Tile, position: Point) {
         :class="{ done: wallBuilt }"
       >
         <span class="step">{{ wallBuilt ? "✓" : "1" }}</span>
-        Build the Wall
+        {{ wallBuilt ? "Re-build the Wall" : "Build the Wall" }}
       </button>
       <button
         @click="onDealHands"
         :disabled="isAnimating || !wallBuilt || handsDealt"
-        :class="{ done: wallBuilt && handsDealt}"
+        :class="{ done: wallBuilt && handsDealt }"
       >
         <span class="step">{{ handsDealt ? "✓" : "2" }}</span>
-        Deal Hands
+        {{ handsDealt ? "Hands Dealt" : "Deal Hands" }}
       </button>
       <button @click="onSortHands" :disabled="isAnimating || !wallBuilt">
         <span class="step">3</span>
@@ -323,12 +323,18 @@ function updateCoords(tile: Tile, position: Point) {
       <button @click="selection.reset">Reset Selection</button>
     </div>
     <div id="message">
-      <span v-if="phase === 'building'">Building the wall... </span>
-      <span v-else-if="phase === 'rolling'"> Rolling...</span>
+      <span v-if="phase === 'dealing'">Dealing hands...</span>
+      <span v-else-if="phase === 'sorting'">Sorting hands...</span>
+      <span v-else-if="phase === 'building'">Building the wall... </span>
+      <span v-else-if="phase === 'rolling'"> Rolling dice...</span>
       <span v-else-if="wallBuilt && diceResult.total > 0">
-        {{ diceResult.die1 }} + {{ diceResult.die2 }} = {{ diceResult.total }} →
-        {{ diceResult.wall }} Wall
+        Rolled {{ diceResult.die1 }} + {{ diceResult.die2 }} =
+        {{ diceResult.total }} → wall breaks on
+        {{ diceResult.wall }}
       </span>
+      <span v-else-if="wallBuilt && brk"
+        >Rolled {{ brk.total }} → wall breaks on {{ brk.seat }}</span
+      >
     </div>
   </div>
 
@@ -441,6 +447,10 @@ button:hover {
   cursor: pointer;
 }
 
+button:disabled:hover {
+  cursor: auto;
+}
+
 #playButtons {
   display: flex;
   gap: 1em;
@@ -476,12 +486,12 @@ button:hover {
 }
 
 #toolbar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  margin: 1em 0;
+  display: flex;
+  gap: 2em;
+  margin-bottom: 2em;
   padding: 1em;
   align-items: center;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(30, 30, 30);
   color: var(--off-white);
 }
 
@@ -508,7 +518,6 @@ button:hover {
 #toolbar button:disabled:hover {
   background: #ccc;
 }
-
 .board {
   position: relative;
   perspective: 800px;
