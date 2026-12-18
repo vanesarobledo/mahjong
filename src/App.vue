@@ -145,7 +145,16 @@ function handleClick(e: MouseEvent, tile: Tile) {
     return;
   }
 
-  flipTile(tile);
+  if (selection && selection.selectedIds.value.size > 0) {
+    selection.selectedIds.value.forEach((id) => {
+      const selectedTile = tiles.value.find((tile) => tile.id === id);
+      if (selectedTile) {
+        flipTile(selectedTile);
+      }
+    });
+  } else {
+    flipTile(tile);
+  }
 
   saveTiles();
 }
@@ -155,7 +164,16 @@ function handleContextMenu(event: PointerEvent, tile: Tile) {
     return;
   }
 
-  rotateTile(tile);
+  if (selection && selection.selectedIds.value.size > 0) {
+    selection.selectedIds.value.forEach((id) => {
+      const selectedTile = tiles.value.find((tile) => tile.id === id);
+      if (selectedTile) {
+        rotateTile(selectedTile);
+      }
+    });
+  } else {
+    rotateTile(tile);
+  }
 
   saveTiles();
 }
