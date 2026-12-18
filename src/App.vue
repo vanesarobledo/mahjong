@@ -295,6 +295,7 @@ function updateCoords(tile: Tile, position: Point) {
         @click="onBuild"
         :disabled="isAnimating"
         :class="{ done: wallBuilt }"
+        title="Shuffle, roll dice, then build and break the wall"
       >
         <span class="step">{{ wallBuilt ? "✓" : "1" }}</span>
         {{ wallBuilt ? "Re-build the Wall" : "Build the Wall" }}
@@ -303,11 +304,16 @@ function updateCoords(tile: Tile, position: Point) {
         @click="onDealHands"
         :disabled="isAnimating || !wallBuilt || handsDealt"
         :class="{ done: wallBuilt && handsDealt }"
+        title="Deal hands to each seat"
       >
         <span class="step">{{ handsDealt ? "✓" : "2" }}</span>
         {{ handsDealt ? "Hands Dealt" : "Deal Hands" }}
       </button>
-      <button @click="onSortHands" :disabled="isAnimating || !wallBuilt">
+      <button
+        @click="onSortHands"
+        :disabled="isAnimating || !wallBuilt"
+        title="Sort all of the hands on each seat"
+      >
         <span class="step">3</span>
         Sort Hands
       </button>
@@ -317,8 +323,18 @@ function updateCoords(tile: Tile, position: Point) {
   <div id="toolbar">
     <div>
       <div id="tileButtons">
-        <button @click="orderTiles" :disabled="isAnimating">Order Tiles</button>
-        <button @click="shuffleTiles" :disabled="isAnimating">
+        <button
+          @click="orderTiles"
+          :disabled="isAnimating"
+          title="Order every tile and flip them face up"
+        >
+          Order Tiles
+        </button>
+        <button
+          @click="shuffleTiles"
+          :disabled="isAnimating"
+          title="Scatter tiles across the board and flip them face down"
+        >
           Shuffle Tiles
         </button>
       </div>
@@ -341,6 +357,7 @@ function updateCoords(tile: Tile, position: Point) {
       <button
         v-if="selection && selection.selectedIds.value.size > 0"
         @click="selection.reset"
+        title="{{ selection.selectedIds.value.size }} tile(s) selected - clear to clear selection"
         id="selectedButton"
       >
         {{ selection.selectedIds.value.size }} selected <span>✕</span>
