@@ -4,13 +4,7 @@ import { Tiles } from "@/data/tiles";
 import TileDraggable from "@/components/TileDraggable.vue";
 import type { Tile } from "@/types.ts";
 import { hasMoved, type Point } from "@/utils/geometry.ts";
-import {
-  BREAK_MS,
-  BUILD_SLIDE_MS,
-  BUILD_STAGGER_MS,
-  DEAL_STEP_MS,
-  SORT_MS,
-} from "@/constants/timing.ts";
+import { BUILD_STAGGER_MS, SLIDE_MS } from "@/constants/timing.ts";
 import {
   DRAG_THRESHOLD,
   MIN_BOARD_HEIGHT,
@@ -91,19 +85,7 @@ restoreTiles();
 
 const isAnimating = computed(() => phase.value !== "idle");
 const slideMS = computed(() => {
-  if (phase.value === "building") {
-    return BUILD_SLIDE_MS;
-  }
-  if (phase.value === "breaking") {
-    return BREAK_MS;
-  }
-  if (phase.value === "dealing") {
-    return DEAL_STEP_MS;
-  }
-  if (phase.value === "sorting") {
-    return SORT_MS;
-  }
-  return 0;
+  return SLIDE_MS[phase.value];
 });
 
 async function onBuild() {
