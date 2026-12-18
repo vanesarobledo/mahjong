@@ -19,7 +19,11 @@ export function useSelection() {
   }
 
   function isInGroup(id: number): boolean {
-    return selectedIds.value.has(id) && selectedIds.value.size > 1;
+    return selectedIds.value.has(id) && isGroupSelection();
+  }
+
+  function isGroupSelection(): boolean {
+    return selectedIds.value.size > 1;
   }
 
   return {
@@ -28,5 +32,6 @@ export function useSelection() {
     toggle,
     addId,
     isInGroup,
+    isGroupSelection,
   };
 }

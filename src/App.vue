@@ -1,35 +1,31 @@
 <script setup lang="ts">
 import { computed, type Ref, ref, useTemplateRef } from "vue";
 import { Tiles } from "@/data/tiles";
-import TileDraggable from "@/components/TileDraggable.vue";
+import MahjongTile from "@/components/MahjongTile.vue";
 import type { Tile } from "@/types.ts";
 import { hasMoved, type Point } from "@/utils/geometry.ts";
-import {
-  BREAK_MS,
-  BUILD_SLIDE_MS,
-  BUILD_STAGGER_MS,
-  DEAL_STEP_MS,
-  SORT_MS,
-} from "@/constants/timing.ts";
+import { BUILD_STAGGER_MS, SLIDE_MS } from "@/constants/timing.ts";
 import {
   DRAG_THRESHOLD,
   MIN_BOARD_HEIGHT,
   MIN_BOARD_WIDTH,
   TABLE_SIZE,
-  TILE_HEIGHT,
-  TILE_PADDING,
-  TILE_WIDTH,
-  TILES_PER_ROW,
 } from "@/constants/layout.ts";
 import { bringToFront, flipTile, rotateTile } from "@/utils/tileActions.ts";
-import { shuffle } from "@/utils/shuffle.ts";
+import {
+  getInitializedPosition,
+  orderTiles,
+  shuffleTiles,
+} from "@/utils/layout.ts";
 import { useMarquee } from "@/composables/useMarquee.ts";
 import { useSelection } from "@/composables/useSelection.ts";
 import { useWall } from "@/composables/useWall.ts";
 import HandZone from "@/components/HandZone.vue";
 import { SEATS, TOTAL_TILES } from "@/constants/rules.ts";
 import { useTilePersistence } from "@/composables/useTilePersistence.ts";
+import { useWindowScroll } from "@vueuse/core";
 
+const { y } = useWindowScroll();
 const boardRef = useTemplateRef("board");
 
 const tiles = ref(
@@ -63,6 +59,7 @@ const { marquee, rect, handleMouseDown } = useMarquee(
   tiles,
   selection,
 );
+
 const {
   diceResult,
   phase,
@@ -88,19 +85,34 @@ restoreTiles();
 
 const isAnimating = computed(() => phase.value !== "idle");
 const slideMS = computed(() => {
-  if (phase.value === "building") {
-    return BUILD_SLIDE_MS;
-  }
-  if (phase.value === "breaking") {
-    return BREAK_MS;
-  }
+  return SLIDE_MS[phase.value];
+});
+
+const statusMessage = computed(() => {
   if (phase.value === "dealing") {
-    return DEAL_STEP_MS;
+    return "Dealing hands...";
   }
+
   if (phase.value === "sorting") {
-    return SORT_MS;
+    return "Sorting hands...";
   }
-  return 0;
+
+  if (phase.value === "building") {
+    return "Building the wall...";
+  }
+
+  if (phase.value === "rolling") {
+    return "Rolling dice...";
+  }
+
+  if (wallBuilt.value && diceResult.value.total > 0) {
+    return `Rolled ${diceResult.value.die1} + ${diceResult.value.die2} = ${diceResult.value.total} → wall breaks on ${diceResult.value.wall}`;
+  }
+
+  if (wallBuilt.value && brk.value) {
+    return `Rolled ${brk.value.total} → wall breaks on ${brk.value.seat}`;
+  }
+  return "";
 });
 
 async function onBuild() {
@@ -120,17 +132,6 @@ async function onSortHands() {
   saveTiles();
 }
 
-function getInitializedPosition(index: number) {
-  const TILE_SPACING_X = TILE_WIDTH + (TILE_PADDING - 1);
-  const TILE_SPACING_Y = TILE_HEIGHT;
-  const col = index % TILES_PER_ROW;
-  const row = Math.floor(index / TILES_PER_ROW);
-  return {
-    x: 10 + col * TILE_SPACING_X,
-    y: 60 + row * TILE_SPACING_Y,
-  };
-}
-
 function handleClick(e: MouseEvent, tile: Tile) {
   if (e.shiftKey) {
     selection.toggle(tile.id);
@@ -145,7 +146,11 @@ function handleClick(e: MouseEvent, tile: Tile) {
     return;
   }
 
-  flipTile(tile);
+  if (selection.isGroupSelection()) {
+    groupTileAction(flipTile);
+  } else {
+    flipTile(tile);
+  }
 
   saveTiles();
 }
@@ -155,7 +160,11 @@ function handleContextMenu(event: PointerEvent, tile: Tile) {
     return;
   }
 
-  rotateTile(tile);
+  if (selection.isGroupSelection()) {
+    groupTileAction(rotateTile);
+  } else {
+    rotateTile(tile);
+  }
 
   saveTiles();
 }
@@ -200,6 +209,15 @@ function handlePick(tile: Tile) {
     restackTiles(groupTiles);
   }
   bringToFront(tile, frontMostTile);
+}
+
+function groupTileAction(tileAction: (tile: Tile) => void) {
+  selection.selectedIds.value.forEach((id) => {
+    const selectedTile = tiles.value.find((tile) => tile.id === id);
+    if (selectedTile) {
+      tileAction(selectedTile);
+    }
+  });
 }
 
 function restackTiles(group: Array<Tile>) {
@@ -250,34 +268,17 @@ function resetTiles() {
   saveTiles();
 }
 
-function orderTiles() {
-  tiles.value.forEach((tile) => {
-    const pos = getInitializedPosition(tile.id);
-    tile.orientation = 0;
-    tile.isFaceUp = true;
-    tile.x = pos.x;
-    tile.y = pos.y;
-    tile.zIndex = tile.id;
-  });
-
+function onOrderTiles() {
+  orderTiles(tiles.value);
   resetTiles();
 }
 
-function shuffleTiles() {
+function onShuffleTiles() {
   const board = boardRef.value;
   const boardWidth = board ? board.clientWidth : TABLE_SIZE;
   const boardHeight = board ? board.clientHeight : MIN_BOARD_HEIGHT;
 
-  shuffle(tiles.value);
-
-  tiles.value.forEach((tile) => {
-    tile.isFaceUp = false;
-    tile.orientation = 0;
-    tile.x = Math.random() * (boardWidth - TILE_WIDTH);
-    tile.y = Math.random() * (boardHeight - TILE_HEIGHT);
-    tile.zIndex = tile.id;
-  });
-
+  shuffleTiles(tiles.value, boardWidth, boardHeight);
   resetTiles();
 }
 
@@ -288,44 +289,79 @@ function updateCoords(tile: Tile, position: Point) {
 </script>
 
 <template>
-  <header>
-    <h1>Mahjong</h1>
-  </header>
+  <div class="app-header" :class="{ 'is-shrunk': y > 100 }">
+    <header>
+      <h1>Mahjong</h1>
+      <div class="play-buttons">
+        <button
+          @click="onBuild"
+          :disabled="isAnimating"
+          :class="{ 'is-done': wallBuilt }"
+          title="Shuffle, roll dice, then build and break the wall"
+        >
+          <span class="step">{{ wallBuilt ? "✓" : "1" }}</span>
+          {{ wallBuilt ? "Re-build the Wall" : "Build the Wall" }}
+        </button>
+        <button
+          @click="onDealHands"
+          :disabled="isAnimating || !wallBuilt || handsDealt"
+          :class="{ 'is-done': wallBuilt && handsDealt }"
+          title="Deal hands to each seat"
+        >
+          <span class="step">{{ handsDealt ? "✓" : "2" }}</span>
+          {{ handsDealt ? "Hands Dealt" : "Deal Hands" }}
+        </button>
+        <button
+          @click="onSortHands"
+          :disabled="isAnimating || !wallBuilt"
+          title="Sort all of the hands on each seat"
+        >
+          <span class="step">3</span>
+          Sort Hands
+        </button>
+      </div>
+    </header>
 
-  <div id="toolbar">
-    <div id="tileButtons">
-      <button @click="orderTiles" :disabled="isAnimating">Order Tiles</button>
-      <button @click="shuffleTiles" :disabled="isAnimating">
-        Shuffle Tiles
-      </button>
-      <button @click="selection.reset">Reset Selection</button>
-    </div>
-    <div id="message">
-      <span v-if="phase === 'building'">Building the wall... </span>
-      <span v-else-if="phase === 'rolling'"> Rolling...</span>
-      <span v-else-if="wallBuilt && diceResult.total > 0">
-        {{ diceResult.die1 }} + {{ diceResult.die2 }} = {{ diceResult.total }} →
-        {{ diceResult.wall }} Wall
-      </span>
-    </div>
-    <div id="playButtons">
-      <button @click="onBuild" :disabled="isAnimating">Build the Wall</button>
-      <button
-        @click="onDealHands"
-        :disabled="isAnimating || !wallBuilt || handsDealt"
-      >
-        Deal Hands
-      </button>
-      <button @click="onSortHands" :disabled="isAnimating || !wallBuilt">
-        Sort Hands
-      </button>
+    <div class="toolbar">
+      <div class="tile-button-status">
+        <div class="tile-buttons">
+          <button
+            @click="onOrderTiles"
+            :disabled="isAnimating"
+            title="Order every tile and flip them face up"
+          >
+            Order Tiles
+          </button>
+          <button
+            @click="onShuffleTiles"
+            :disabled="isAnimating"
+            title="Scatter tiles across the board and flip them face down"
+          >
+            Shuffle Tiles
+          </button>
+        </div>
+        <div class="status-message">
+          {{ statusMessage }}
+        </div>
+      </div>
+      <div class="selection-count">
+        <button
+          v-if="selection.selectedIds.value.size > 0"
+          @click="selection.reset"
+          title="Click to clear selection"
+          class="selection-chip"
+        >
+          {{ selection.selectedIds.value.size }} selected <span>✕</span>
+        </button>
+      </div>
     </div>
   </div>
 
   <div
     ref="board"
     class="board"
-    :class="{ building: isAnimating }"
+    :data-phase="phase"
+    :class="{ 'is-animating': isAnimating }"
     :style="{
       'min-height': `max(100vh, ${MIN_BOARD_HEIGHT}px)`,
       'min-width': `${MIN_BOARD_WIDTH}px`,
@@ -343,41 +379,21 @@ function updateCoords(tile: Tile, position: Point) {
         height: `${rect.bottom - rect.top}px`,
       }"
     ></div>
-    <TileDraggable
+    <MahjongTile
       v-for="(tile, i) in tiles"
       :key="tile.id"
+      :tile="tile"
       :container-ref="boardRef"
-      class="tile"
-      :tile-x="tile.x"
-      :tile-y="tile.y"
-      :class="{
-        selected: selection.selectedIds.value.has(tile.id),
-        lifted: isLifted(tile),
-      }"
-      :style="{
-        zIndex: tile.zIndex,
-        transitionDelay:
-          phase === 'building' ? i * BUILD_STAGGER_MS + `ms` : '0ms',
-      }"
+      :is-selected="selection.selectedIds.value.has(tile.id)"
+      :is-lifted="isLifted(tile)"
+      :style="{ '--i': i }"
       @click="handleClick($event, tile)"
       @contextmenu.prevent="handleContextMenu($event, tile)"
       @pick="handlePick(tile)"
       @move="(position) => handleTileMove(position, tile)"
       @long-press="handleLongPress($event, tile)"
       @end="handleOnEnd($event, tile)"
-    >
-      <div
-        class="tile-3d"
-        :style="{
-          transform: `rotateZ(${tile.orientation}deg) rotateY(${tile.isFaceUp ? 0 : 180}deg)`,
-        }"
-      >
-        <div class="face front">
-          <img :src="tile.src" :alt="tile.name" />
-        </div>
-        <div class="face back"></div>
-      </div>
-    </TileDraggable>
+    />
     <HandZone
       v-for="seat of SEATS"
       :seat="seat"
@@ -387,191 +403,163 @@ function updateCoords(tile: Tile, position: Point) {
   </div>
 </template>
 
-<style>
-body {
-  margin: 0;
-  padding: 0;
-  font-family: "Nunito Sans Variable", sans-serif;
-  background: rgb(116, 183, 117);
+<style scoped>
+/* Header */
+.app-header {
+  position: sticky;
+  transition: 0.1s ease;
+  top: 0;
+  z-index: 1;
 }
 
-header {
-  text-align: center;
-  margin: 0;
-  padding: 0.5em;
-  background: #111;
-  color: rgb(244, 239, 231);
-}
-
-h1 {
-  font-family: "Playfair Display Variable", serif;
-  font-weight: 400;
-  font-style: normal;
-  font-size: 2em;
-  text-transform: uppercase;
-}
-
-#toolbar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  margin: 1em 0;
-  padding: 1em;
-  align-items: center;
-  background: rgba(0, 0, 0, 0.5);
-  color: rgb(244, 239, 231);
-}
-
-#toolbar div {
+/* Play Buttons */
+.play-buttons {
   display: flex;
+  gap: 1em;
+  align-items: center;
+}
+
+.play-buttons button {
+  padding: 1em;
+  border-radius: 2em;
+  display: flex;
+  align-items: center;
+  font-size: 1.1em;
+  gap: 0.5em;
+}
+
+.play-buttons .step {
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  width: 1.5em;
+  height: 1.5em;
+}
+
+.play-buttons button:disabled {
+  background: transparent;
+  color: var(--disabled);
+  border: 1px solid var(--disabled);
+}
+
+.is-done,
+.play-buttons .is-done:disabled {
+  background: transparent;
+  border: 1px solid var(--done);
+  color: var(--off-white);
+}
+
+/* Toolbar */
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 2em;
+  margin-bottom: 1em;
+  padding: 0.5em;
+  align-items: center;
+  background: var(--toolbar-background);
+  color: var(--off-white);
+}
+
+.toolbar .tile-button-status,
+.toolbar .tile-buttons {
+  display: flex;
+  gap: 1em;
+  align-items: center;
+}
+
+.toolbar button {
+  background: var(--off-white);
+  color: var(--toolbar-button);
+  border-radius: 6px;
+  box-shadow: var(--bevel);
+}
+
+.toolbar button:hover {
+  background: var(--dark);
+  color: var(--off-white);
+}
+
+.toolbar button:disabled,
+.toolbar button:disabled:hover {
+  background: var(--light-grey);
+  color: var(--disabled);
+}
+
+/* Selection Count */
+.toolbar .selection-chip {
+  border-radius: 4em;
+  background: var(--tile-back);
+  font-family: "Nunito Sans Variable", sans-serif;
+  display: flex;
+  gap: 0.5em;
+}
+
+.toolbar .selection-chip:hover {
+  background: var(--dark);
+  color: var(--off-white);
+}
+
+.toolbar .selection-chip span {
+  display: block;
+}
+
+/* Shrunk Header & Toolbar */
+.is-shrunk {
+  font-size: 0.8em;
+}
+
+.is-shrunk header {
+  padding: 0 0.5em;
   gap: 1em;
 }
 
-#toolbar button {
-  background: rgb(244, 239, 231);
-  font-family: "Playfair Display Variable", serif;
-  border: 0;
-  padding: 1em;
-  border-radius: 6px;
-  box-shadow:
-    inset 0 2px 1px rgba(255, 255, 255, 0.6),
-    inset 0 -2px 2px rgba(0, 0, 0, 0.2);
+.is-shrunk .play-buttons button,
+.is-shrunk .toolbar button {
+  padding: 0.5em;
 }
 
-#toolbar button:hover {
-  background: #000;
-  color: rgb(244, 239, 231);
+.is-shrunk .toolbar {
+  box-shadow: 0 0.5em 1em rgba(0, 0, 0, 0.6);
 }
 
-#toolbar button:disabled,
-#toolbar button:disabled:hover {
-  background: #ccc;
-}
-
-#playButtons {
-  display: flex;
-  align-items: center;
-  justify-self: end;
-}
-
+/* Board */
 .board {
   position: relative;
   perspective: 800px;
 }
 
-.tile {
-  position: absolute;
-  width: v-bind("TILE_WIDTH + `px`");
-  height: v-bind("TILE_HEIGHT + `px`");
-}
-
-.tile-3d {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transition: transform 0.4s;
-  cursor: pointer;
-  border-radius: 6px;
-  box-shadow:
-    0 4px 0 rgb(255, 215, 0),
-    0 6px 6px rgba(0, 0, 0, 0.35);
-}
-
-.face {
-  position: absolute;
-  inset: 0;
-  border-radius: 6px;
-  background: center / auto no-repeat;
-  backface-visibility: hidden;
-  padding: v-bind("TILE_PADDING + `px`");
-  box-shadow:
-    inset 0 2px 1px rgba(255, 255, 255, 0.6),
-    inset 0 -2px 2px rgba(0, 0, 0, 0.2);
-}
-
-.front {
-  background-image: url("/img/tiles/Front.svg");
-}
-
-.front img {
-  width: 100%;
-  height: 100%;
-}
-
-.front::after,
-.back::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-
-.front::after {
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.5),
-    transparent 45%
-  );
-}
-
-.back::after {
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.4),
-    transparent 45%
-  );
-  mix-blend-mode: soft-light;
-}
-
-.back {
-  background: rgb(255, 215, 0);
-  transform: rotateY(180deg);
-}
-
-.selected > .tile-3d {
-  outline: 3px rgba(0, 0, 0, 0.4) solid;
-  outline-offset: -1px;
-  border-radius: 3px;
-}
-
-.selected > .face {
-  box-shadow: 2px 2px rgba(0, 0, 0, 0.2);
-}
-
+/* Marquee Selection */
 .marquee {
   position: absolute;
   pointer-events: none;
   border: 2px dashed rgba(0, 0, 0, 0.4);
 }
 
-.board.building .tile {
+/* Tile Animations */
+.board.is-animating .tile {
+  pointer-events: none;
   transition:
     left v-bind("slideMS + `ms`"),
     top v-bind("slideMS + `ms`");
-  pointer-events: none;
 }
 
-.tile.lifted {
-  transition: 200ms;
-  filter: drop-shadow(10px 10px 5px rgba(0, 0, 0, 0.2));
+.board[data-phase="building"] .tile {
+  transition-delay: calc(var(--i) * v-bind("BUILD_STAGGER_MS + `ms`"));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .board.building .tile {
-    transition: 0ms;
-  }
-
-  .tile-3d {
+  .board.is-animating .tile {
     transition: 0ms;
   }
 }
 
 @media screen and (max-width: 50em) {
-  #toolbar {
+  .toolbar {
     display: block;
   }
 
-  #toolbar div {
+  .toolbar .tile-button-status,
+  .toolbar .tile-buttons {
     margin: 1em 0;
   }
 }
