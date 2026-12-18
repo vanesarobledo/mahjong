@@ -4,7 +4,7 @@ import { HAND_SLOTS, WALL_SIZE } from "@/constants/rules.ts";
 export const TILE_WIDTH = 45,
   TILE_HEIGHT = 65;
 export const TILE_PADDING = 10;
-export const TILES_PER_ROW = 14;
+export const TILES_PER_ROW = 16;
 export const DRAG_THRESHOLD = 3;
 
 // Wall
