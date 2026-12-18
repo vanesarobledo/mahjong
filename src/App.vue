@@ -123,11 +123,12 @@ async function onSortHands() {
 function getInitializedPosition(index: number) {
   const TILE_SPACING_X = TILE_WIDTH + (TILE_PADDING - 1);
   const TILE_SPACING_Y = TILE_HEIGHT;
+  const LEFT_MARGIN = 10;
   const col = index % TILES_PER_ROW;
   const row = Math.floor(index / TILES_PER_ROW);
   return {
-    x: 10 + col * TILE_SPACING_X,
-    y: 60 + row * TILE_SPACING_Y,
+    x: LEFT_MARGIN + col * TILE_SPACING_X,
+    y: row * TILE_SPACING_Y,
   };
 }
 
@@ -268,6 +269,7 @@ function resetTiles() {
 }
 
 function orderTiles() {
+  // Assumes tile index = tile ID in tiles
   tiles.value.forEach((tile) => {
     const pos = getInitializedPosition(tile.id);
     tile.orientation = 0;
@@ -305,14 +307,14 @@ function updateCoords(tile: Tile, position: Point) {
 </script>
 
 <template>
-  <div ref="header" id="top" :class="{ 'is-shrunk': y > 100 }">
+  <div ref="header" class="app-header" :class="{ 'is-shrunk': y > 100 }">
     <header>
       <h1>Mahjong</h1>
-      <div id="playButtons">
+      <div class="play-buttons">
         <button
           @click="onBuild"
           :disabled="isAnimating"
-          :class="{ done: wallBuilt }"
+          :class="{ 'is-done': wallBuilt }"
           title="Shuffle, roll dice, then build and break the wall"
         >
           <span class="step">{{ wallBuilt ? "✓" : "1" }}</span>
@@ -321,7 +323,7 @@ function updateCoords(tile: Tile, position: Point) {
         <button
           @click="onDealHands"
           :disabled="isAnimating || !wallBuilt || handsDealt"
-          :class="{ done: wallBuilt && handsDealt }"
+          :class="{ 'is-done': wallBuilt && handsDealt }"
           title="Deal hands to each seat"
         >
           <span class="step">{{ handsDealt ? "✓" : "2" }}</span>
@@ -338,9 +340,9 @@ function updateCoords(tile: Tile, position: Point) {
       </div>
     </header>
 
-    <div id="toolbar">
-      <div>
-        <div id="tileButtons">
+    <div class="toolbar">
+      <div class="tile-button-status">
+        <div class="tile-buttons">
           <button
             @click="orderTiles"
             :disabled="isAnimating"
@@ -356,16 +358,16 @@ function updateCoords(tile: Tile, position: Point) {
             Shuffle Tiles
           </button>
         </div>
-        <div id="message">
+        <div class="status-message">
           {{ statusMessage }}
         </div>
       </div>
-      <div>
+      <div class="selection-count">
         <button
-          v-if="selection && selection.selectedIds.value.size > 0"
+          v-if="selection.selectedIds.value.size > 0"
           @click="selection.reset"
           title="Click to clear selection"
-          id="selectedButton"
+          class="selection-chip"
         >
           {{ selection.selectedIds.value.size }} selected <span>✕</span>
         </button>
@@ -444,8 +446,14 @@ function updateCoords(tile: Tile, position: Point) {
   --tile-back: rgb(235, 165, 61);
   --board-background: rgb(45, 110, 84);
   --off-white: rgb(244, 239, 231);
+  --grey: rgb(153, 153, 153);
+  --light-grey: rgb(204, 204, 204);
+  --dark: rgb(17, 17, 17);
   --disabled: rgba(153, 153, 153);
   --done: rgb(83, 146, 88);
+  --bevel:
+    inset 0 2px 1px rgba(255, 255, 255, 0.6),
+    inset 0 -2px 2px rgba(0, 0, 0, 0.2);
 }
 
 body {
@@ -456,17 +464,17 @@ body {
 }
 
 /* Header */
-#top {
+.app-header {
   position: sticky;
   transition: 0.1s ease;
   top: 0;
-  z-index: v-bind("frontMostTile + 1");
+  z-index: 1;
 }
 
 header {
   margin: 0;
   padding: 1em;
-  background: #111;
+  background: var(--dark);
   color: var(--off-white);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -493,17 +501,17 @@ button:hover {
 }
 
 button:disabled:hover {
-  cursor: auto;
+  cursor: default;
 }
 
 /* Play Buttons */
-#playButtons {
+.play-buttons {
   display: flex;
   gap: 1em;
   align-items: center;
 }
 
-#playButtons button {
+.play-buttons button {
   padding: 1em;
   border-radius: 2em;
   display: flex;
@@ -512,28 +520,27 @@ button:disabled:hover {
   font-size: 1.1em;
 }
 
-#playButtons .step {
+.play-buttons .step {
   border: 1px solid currentColor;
   border-radius: 50%;
   width: 1.5em;
   height: 1.5em;
 }
 
-#playButtons button:disabled {
+.play-buttons button:disabled {
   background: transparent;
-  color: #999;
+  color: var(--grey);
   border: 1px solid var(--disabled);
 }
 
-.done,
-#playButtons .done:disabled {
+.is-done {
   background: transparent;
   border: 1px solid var(--done);
   color: var(--off-white);
 }
 
 /* Toolbar */
-#toolbar {
+.toolbar {
   display: flex;
   justify-content: space-between;
   gap: 2em;
@@ -544,33 +551,33 @@ button:disabled:hover {
   color: var(--off-white);
 }
 
-#toolbar div {
+.toolbar .tile-button-status,
+.toolbar .tile-buttons {
   display: flex;
   gap: 1em;
   align-items: center;
 }
 
-#toolbar button {
+.toolbar button {
   background: var(--off-white);
   color: rgba(0, 0, 0);
   border-radius: 6px;
-  box-shadow:
-    inset 0 2px 1px rgba(255, 255, 255, 0.6),
-    inset 0 -2px 2px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--bevel);
 }
 
-#toolbar button:hover {
+.toolbar button:hover {
   background: #000;
   color: var(--off-white);
 }
 
-#toolbar button:disabled,
-#toolbar button:disabled:hover {
-  background: #ccc;
+.toolbar button:disabled,
+.toolbar button:disabled:hover {
+  background: var(--light-grey);
+  color: var(--grey);
 }
 
 /* Selection Count */
-#toolbar #selectedButton {
+.toolbar .selection-chip {
   border-radius: 4em;
   background: var(--tile-back);
   font-family: "Nunito Sans Variable", sans-serif;
@@ -578,12 +585,12 @@ button:disabled:hover {
   gap: 0.5em;
 }
 
-#toolbar #selectedButton:hover {
-  background: #000;
-  color: #fff;
+.toolbar .selection-chip:hover {
+  background: var(--dark);
+  color: var(--off-white);
 }
 
-#toolbar #selectedButton span {
+.toolbar .selection-chip span {
   display: block;
 }
 
@@ -597,7 +604,7 @@ button:disabled:hover {
   gap: 1em;
 }
 
-.is-shrunk #toolbar {
+.is-shrunk .toolbar {
   box-shadow: 0 0.5em 1em rgba(0, 0, 0, 0.6);
 }
 
@@ -641,9 +648,7 @@ button:disabled:hover {
   background: center / auto no-repeat;
   backface-visibility: hidden;
   padding: v-bind("TILE_PADDING + `px`");
-  box-shadow:
-    inset 0 2px 1px rgba(255, 255, 255, 0.6),
-    inset 0 -2px 2px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--bevel);
 }
 
 .front {
@@ -697,10 +702,10 @@ button:disabled:hover {
 
 /* Tile Animations */
 .board.building .tile {
+  pointer-events: none;
   transition:
     left v-bind("slideMS + `ms`"),
     top v-bind("slideMS + `ms`");
-  pointer-events: none;
 }
 
 .tile.lifted {
@@ -719,11 +724,11 @@ button:disabled:hover {
 }
 
 @media screen and (max-width: 50em) {
-  #toolbar {
+  .toolbar {
     display: block;
   }
 
-  #toolbar div {
+  .toolbar div {
     margin: 1em 0;
   }
 }
