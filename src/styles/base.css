@@ -22,7 +22,7 @@ body {
 
 header {
     margin: 0;
-    padding: 1em;
+    padding: 0 1em;
     background: var(--dark);
     color: var(--off-white);
     display: grid;
@@ -34,7 +34,6 @@ h1 {
     font-family: "Playfair Display Variable", serif;
     font-weight: 400;
     font-style: normal;
-    font-size: 2em;
     text-transform: uppercase;
 }
 

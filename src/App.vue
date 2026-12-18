@@ -424,8 +424,8 @@ function updateCoords(tile: Tile, position: Point) {
   border-radius: 2em;
   display: flex;
   align-items: center;
-  gap: 0.5em;
   font-size: 1.1em;
+  gap: 0.5em;
 }
 
 .play-buttons .step {
@@ -453,8 +453,8 @@ function updateCoords(tile: Tile, position: Point) {
   display: flex;
   justify-content: space-between;
   gap: 2em;
-  margin-bottom: 2em;
-  padding: 1em;
+  margin-bottom: 1em;
+  padding: 0.5em;
   align-items: center;
   background: var(--toolbar-background);
   color: var(--off-white);
@@ -509,8 +509,12 @@ function updateCoords(tile: Tile, position: Point) {
 }
 
 .is-shrunk header {
-  padding: 0.25em 1em;
+  padding: 0 0.5em;
   gap: 1em;
+}
+
+.is-shrunk .play-buttons button, .is-shrunk .toolbar button {
+  padding: 0.5em;
 }
 
 .is-shrunk .toolbar {
