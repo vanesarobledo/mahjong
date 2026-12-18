@@ -551,7 +551,7 @@ button:disabled:hover {
   border: 1px solid var(--disabled);
 }
 
-.done {
+.done, #playButtons .done:disabled {
   background: transparent;
   border: 1px solid var(--done);
   color: var(--off-white);
@@ -622,8 +622,8 @@ button:disabled:hover {
   gap: 1em;
 }
 
-.isShrunk toolbar {
-  box-shadow: 0 0.5em 1em var(0, 0, 0, 0.6);
+.isShrunk #toolbar {
+  box-shadow: 0 0.5em 1em rgba(0, 0, 0, 0.6);
 }
 
 /* Board */
@@ -716,7 +716,7 @@ button:disabled:hover {
   border-radius: 3px;
 }
 
-.selected > .face {
+.selected > .tile-3d > .face {
   box-shadow: 2px 2px rgba(0, 0, 0, 0.2);
 }
 
