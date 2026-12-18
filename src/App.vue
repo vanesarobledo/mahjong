@@ -145,13 +145,8 @@ function handleClick(e: MouseEvent, tile: Tile) {
     return;
   }
 
-  if (selection && selection.selectedIds.value.size > 0) {
-    selection.selectedIds.value.forEach((id) => {
-      const selectedTile = tiles.value.find((tile) => tile.id === id);
-      if (selectedTile) {
-        flipTile(selectedTile);
-      }
-    });
+  if (selection.isGroupSelection()) {
+    groupTileAction(flipTile)
   } else {
     flipTile(tile);
   }
@@ -164,13 +159,8 @@ function handleContextMenu(event: PointerEvent, tile: Tile) {
     return;
   }
 
-  if (selection && selection.selectedIds.value.size > 0) {
-    selection.selectedIds.value.forEach((id) => {
-      const selectedTile = tiles.value.find((tile) => tile.id === id);
-      if (selectedTile) {
-        rotateTile(selectedTile);
-      }
-    });
+  if (selection.isGroupSelection()) {
+    groupTileAction(rotateTile)
   } else {
     rotateTile(tile);
   }
@@ -218,6 +208,15 @@ function handlePick(tile: Tile) {
     restackTiles(groupTiles);
   }
   bringToFront(tile, frontMostTile);
+}
+
+function groupTileAction(tileAction: (tile: Tile) => void) {
+  selection.selectedIds.value.forEach((id) => {
+    const selectedTile = tiles.value.find((tile) => tile.id === id);
+    if (selectedTile) {
+      tileAction(selectedTile);
+    }
+  });
 }
 
 function restackTiles(group: Array<Tile>) {
