@@ -160,7 +160,7 @@ function handleContextMenu(event: PointerEvent, tile: Tile) {
     return;
   }
 
-  if (selection.isGroupSelection()) {
+  if (selection.isInGroup(tile.id) && selection.isGroupSelection()) {
     groupTileAction(rotateTile);
   } else {
     rotateTile(tile);
