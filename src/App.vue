@@ -437,17 +437,16 @@ function updateCoords(tile: Tile, position: Point) {
   height: 1.5em;
 }
 
+.play-buttons .is-done {
+  background: transparent;
+  color: var(--off-white);
+  border: 1px solid var(--done);
+}
+
 .play-buttons button:disabled {
   background: transparent;
   color: var(--disabled);
   border: 1px solid var(--disabled);
-}
-
-.is-done,
-.play-buttons .is-done:disabled {
-  background: transparent;
-  border: 1px solid var(--done);
-  color: var(--off-white);
 }
 
 /* Toolbar */
