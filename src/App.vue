@@ -112,6 +112,7 @@ const statusMessage = computed(() => {
   if (wallBuilt.value && brk.value) {
     return `Rolled ${brk.value.total} → wall breaks on ${brk.value.seat}`;
   }
+
   return "";
 });
 
@@ -416,6 +417,7 @@ function updateCoords(tile: Tile, position: Point) {
 .play-buttons {
   display: flex;
   gap: 1em;
+  justify-content: center;
   align-items: center;
 }
 
@@ -554,13 +556,29 @@ function updateCoords(tile: Tile, position: Point) {
 }
 
 @media screen and (max-width: 50em) {
+  header {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    text-align: center;
+  }
+
+  h1 {
+    margin: 0;
+  }
+
   .toolbar {
     display: block;
   }
 
+  .play-buttons button {
+    padding: 0.5em;
+    font-size: 1em;
+  }
+
   .toolbar .tile-button-status,
   .toolbar .tile-buttons {
-    margin: 1em 0;
+    margin: 0;
   }
 }
 </style>
