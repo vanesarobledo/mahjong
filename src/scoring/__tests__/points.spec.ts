@@ -220,7 +220,7 @@ describe("getHandPoints", () => {
       });
     });
 
-    it.skip("adds 100 per honba to each payment on a non-dealer tsumo", () => {
+    it("adds 100 per honba to each payment on a non-dealer tsumo", () => {
       expect(
         getHandPoints({
           isDealer: false,
@@ -240,7 +240,7 @@ describe("getHandPoints", () => {
       });
     });
 
-    it.skip("adds 100 per honba to each payment on a dealer tsumo", () => {
+    it("adds 100 per honba to each payment on a dealer tsumo", () => {
       expect(
         getHandPoints({
           isDealer: true,
