@@ -55,7 +55,7 @@ describe("getBasePoints", () => {
     expect(getBasePoints(han, 30)).toEqual({ points, limit });
   });
 
-  it.skip("ignores fu from 5 han up", () => {
+  it("ignores fu from 5 han up", () => {
     expect(getBasePoints(5, 20)).toEqual({ points: 2000, limit: "Mangan" });
     expect(getBasePoints(5, 110)).toEqual({ points: 2000, limit: "Mangan" });
   });
@@ -70,7 +70,7 @@ describe("getBasePoints", () => {
 
 describe("getHandPoints", () => {
   describe("ron", () => {
-    it.skip("charges the discarder 4x base for a non-dealer win", () => {
+    it("charges the discarder 4x base for a non-dealer win", () => {
       expect(
         getHandPoints({
           isDealer: false,

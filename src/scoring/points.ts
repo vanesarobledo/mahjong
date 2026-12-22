@@ -81,5 +81,12 @@ export function getHandPoints(handInfo: {
   riichiSticks: number;
   honba: number;
 }): PointsResult {
-  throw new Error("Not implemented");
+  return {
+    payment: {
+      kind: "Ron",
+      discarderPays: handInfo.basePoints * 4,
+    },
+    riichiPoints: 0,
+    total: handInfo.basePoints * 4,
+  };
 }
