@@ -98,7 +98,19 @@ export function getHandPoints(handInfo: {
     };
   }
 
-  const dealerPays = Math.ceil(handInfo.basePoints * 2 / 100) * 100;
+  if (handInfo.isDealer) {
+    const nonDealerPays = Math.ceil(handInfo.basePoints * 2 / 100) * 100;
+    return {
+      payment: {
+        kind: "Dealer Tsumo",
+        nonDealerPays,
+      },
+      riichiPoints: 0,
+      total: nonDealerPays * 3,
+    };
+  }
+
+  const dealerPays = Math.ceil((handInfo.basePoints * 2) / 100) * 100;
   const nonDealerPays = Math.ceil(handInfo.basePoints / 100) * 100;
 
   return {

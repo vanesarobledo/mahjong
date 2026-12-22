@@ -169,7 +169,7 @@ describe("getHandPoints", () => {
     });
 
     // Doubling comes before rounding: 240 x 2 = 480, which rounds to 500.
-    it.skip("charges every opponent 2x base for a dealer win", () => {
+    it("charges every opponent 2x base for a dealer win", () => {
       expect(
         getHandPoints({
           isDealer: true,
