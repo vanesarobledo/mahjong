@@ -84,6 +84,8 @@ export function getHandPoints(handInfo: {
   riichiSticks: number;
   honba: number;
 }): PointsResult {
+  const riichiPoints = handInfo.riichiSticks * 1000;
+
   if (handInfo.winType === "Ron") {
     const payoutMultipler = handInfo.isDealer ? 6 : 4;
     const payout =
@@ -93,8 +95,8 @@ export function getHandPoints(handInfo: {
         kind: "Ron",
         discarderPays: payout,
       },
-      riichiPoints: 0,
-      total: payout,
+      riichiPoints,
+      total: payout + riichiPoints,
     };
   }
 
@@ -105,8 +107,8 @@ export function getHandPoints(handInfo: {
         kind: "Dealer Tsumo",
         nonDealerPays,
       },
-      riichiPoints: 0,
-      total: nonDealerPays * 3,
+      riichiPoints,
+      total: nonDealerPays * 3 + riichiPoints,
     };
   }
 
@@ -119,7 +121,7 @@ export function getHandPoints(handInfo: {
       dealerPays,
       nonDealerPays,
     },
-    riichiPoints: 0,
-    total: dealerPays + 2 * nonDealerPays,
+    riichiPoints,
+    total: dealerPays + 2 * nonDealerPays + riichiPoints,
   };
 }

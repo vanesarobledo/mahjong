@@ -187,7 +187,7 @@ describe("getHandPoints", () => {
   });
 
   describe("riichi sticks and honba", () => {
-    it.skip("adds riichi sticks to the total, not to the payment", () => {
+    it("adds riichi sticks to the total, not to the payment", () => {
       expect(
         getHandPoints({
           isDealer: true,
