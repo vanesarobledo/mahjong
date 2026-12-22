@@ -81,6 +81,17 @@ export function getHandPoints(handInfo: {
   riichiSticks: number;
   honba: number;
 }): PointsResult {
+  if (handInfo.isDealer) {
+    return {
+      payment: {
+        kind: "Ron",
+        discarderPays: handInfo.basePoints * 6,
+      },
+      riichiPoints: 0,
+      total: handInfo.basePoints * 6,
+    };
+  }
+
   return {
     payment: {
       kind: "Ron",

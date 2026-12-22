@@ -86,7 +86,7 @@ describe("getHandPoints", () => {
       });
     });
 
-    it.skip("charges the discarder 6x base for a dealer win", () => {
+    it("charges the discarder 6x base for a dealer win", () => {
       expect(
         getHandPoints({
           isDealer: true,
