@@ -24,12 +24,15 @@ export type PointsResult = {
   total: number;
 };
 
-export function getBasePoints(han: number, fu: number): { points: number, limit: Limit | null} {
+export function getBasePoints(
+  han: number,
+  fu: number,
+): { points: number; limit: Limit | null } {
   if (han === 5) {
     return {
       limit: "Mangan",
-      points: 2000
-    }
+      points: 2000,
+    };
   }
 
   if (han === 6 || han == 7) {
@@ -56,8 +59,8 @@ export function getBasePoints(han: number, fu: number): { points: number, limit:
   if (han === 13) {
     return {
       limit: "Counted Yakuman",
-      points: 8000
-    }
+      points: 8000,
+    };
   }
 
   let limit: Limit | null = null;
@@ -70,8 +73,8 @@ export function getBasePoints(han: number, fu: number): { points: number, limit:
 
   return {
     points,
-    limit
-  }
+    limit,
+  };
 }
 
 export function getHandPoints(handInfo: {
@@ -81,8 +84,10 @@ export function getHandPoints(handInfo: {
   riichiSticks: number;
   honba: number;
 }): PointsResult {
-  if (handInfo.isDealer) {
-    const payout = Math.ceil(handInfo.basePoints * 6 / 100) * 100;
+  if (handInfo.winType === "Ron") {
+    const payoutMultipler = handInfo.isDealer ? 6 : 4;
+    const payout =
+      Math.ceil((handInfo.basePoints * payoutMultipler) / 100) * 100;
     return {
       payment: {
         kind: "Ron",
@@ -93,15 +98,16 @@ export function getHandPoints(handInfo: {
     };
   }
 
+  const dealerPays = handInfo.basePoints * 2;
+  const nonDealerPays = handInfo.basePoints;
 
-  const payout = Math.ceil((handInfo.basePoints * 4) / 100) * 100;
   return {
-
     payment: {
-      kind: "Ron",
-      discarderPays: payout,
+      kind: "Non-Dealer Tsumo",
+      dealerPays,
+      nonDealerPays,
     },
     riichiPoints: 0,
-    total: payout,
+    total: dealerPays + 2 * nonDealerPays,
   };
 }

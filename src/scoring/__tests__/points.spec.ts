@@ -128,7 +128,7 @@ describe("getHandPoints", () => {
   });
 
   describe("tsumo", () => {
-    it.skip("splits a non-dealer win between the dealer and non-dealers", () => {
+    it("splits a non-dealer win between the dealer and non-dealers", () => {
       expect(
         getHandPoints({
           isDealer: false,
