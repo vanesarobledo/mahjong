@@ -95,6 +95,8 @@ One of four kinds:
 
 Each honba adds 300 on a ron, or 100 from each opponent on a tsumo. Each riichi stick is worth 1,000.
 
+Source: [WRC Rules 2022](https://static1.squarespace.com/static/634a7884c297a25f06589b79/t/636136c78306ca6579c03fd0/1667315409318/WRC_Rules_2022_20220708_site.pdf), section 11.2 (pp. 37–38), for the base points formula, limits, rounding, honba and riichi sticks. The Tenhou manual doesn't cover these. WRC differs from this ruleset in two places, where the [Ruleset](#ruleset) table wins: it uses kiriage mangan, and it has no counted yakuman.
+
 Example: a non-dealer wins with 3 han 30 fu, 2 honba and 1 riichi stick.
 
 |                    | Ron                      | Tsumo                                               |
@@ -271,4 +273,3 @@ Combinations it prevents:
 ## Open items
 
 - **Source for the open, pinfu-shaped ron being 30 fu.** The library scores it that way by default, and the Tenhou manual doesn't mention it. It needs a written source before the fu phase. The [riichi.wiki Fu page](https://riichi.wiki/Fu) is the first place to look, but it blocks automated fetching.
-- **Source for the honba and riichi stick rules**, to be added in the points primer. The amounts match the library.
