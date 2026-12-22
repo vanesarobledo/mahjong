@@ -13,7 +13,6 @@ import {
 // Expected values were checked against the Python `mahjong` library, version 2.3.0.
 
 describe("getBasePoints", () => {
-  // Base = fu x 2^(2 + han)
   it("scores 1 han 30 fu", () => {
     expect(getBasePoints(1, 30)).toEqual({ points: 240, limit: null });
   });

@@ -25,7 +25,10 @@ export type PointsResult = {
 };
 
 export function getBasePoints(han: number, fu: number): { points: number, limit: Limit | null} {
-  throw new Error("Not implemented");
+  return {
+    points: fu * Math.pow(2, 2 + han),
+    limit: null,
+  }
 }
 
 export function getHandPoints(handInfo: {
