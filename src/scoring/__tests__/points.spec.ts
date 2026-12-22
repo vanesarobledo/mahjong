@@ -204,7 +204,7 @@ describe("getHandPoints", () => {
     });
 
     // The next two are the example from the spec's "Payments" section.
-    it.skip("adds 300 per honba to the discarder's payment", () => {
+    it("adds 300 per honba to the discarder's payment", () => {
       expect(
         getHandPoints({
           isDealer: false,

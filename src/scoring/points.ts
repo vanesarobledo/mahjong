@@ -87,9 +87,13 @@ export function getHandPoints(handInfo: {
   const riichiPoints = handInfo.riichiSticks * 1000;
 
   if (handInfo.winType === "Ron") {
-    const payoutMultipler = handInfo.isDealer ? 6 : 4;
+    const payoutMultiplier = handInfo.isDealer ? 6 : 4;
+    const honbaPoints = handInfo.honba * 300;
+
     const payout =
-      Math.ceil((handInfo.basePoints * payoutMultipler) / 100) * 100;
+      Math.ceil((handInfo.basePoints * payoutMultiplier) / 100) * 100 +
+      honbaPoints;
+
     return {
       payment: {
         kind: "Ron",
