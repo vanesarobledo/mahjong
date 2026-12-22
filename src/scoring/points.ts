@@ -92,44 +92,41 @@ export function getHandPoints(handInfo: {
 
   if (handInfo.winType === "Ron") {
     const payoutMultiplier = handInfo.isDealer ? 6 : 4;
-
-    const payout =
+    const discarderPays =
       Math.ceil((handInfo.basePoints * payoutMultiplier) / 100) * 100 +
       honbaPoints;
 
     payment = {
       kind: "Ron",
-      discarderPays: payout,
+      discarderPays,
     };
 
-    total += payout;
-  }
+    total += discarderPays;
+  } else {
+    if (handInfo.isDealer) {
+      const nonDealerPays =
+        Math.ceil((handInfo.basePoints * 2) / 100) * 100 + honbaPoints;
 
-  if (handInfo.isDealer && handInfo.winType === "Tsumo") {
-    const nonDealerPays =
-      Math.ceil((handInfo.basePoints * 2) / 100) * 100 + honbaPoints;
+      payment = {
+        kind: "Dealer Tsumo",
+        nonDealerPays,
+      };
 
-    payment = {
-      kind: "Dealer Tsumo",
-      nonDealerPays,
+      total += nonDealerPays * 3;
+    } else {
+      const dealerPays =
+        Math.ceil((handInfo.basePoints * 2) / 100) * 100 + honbaPoints;
+      const nonDealerPays =
+        Math.ceil(handInfo.basePoints / 100) * 100 + honbaPoints;
+
+      payment = {
+        kind: "Non-Dealer Tsumo",
+        dealerPays,
+        nonDealerPays,
+      };
+
+      total += dealerPays + 2 * nonDealerPays;
     }
-
-    total += nonDealerPays * 3;
-  }
-
-  else if (!handInfo.isDealer && handInfo.winType === "Tsumo") {
-    const dealerPays =
-      Math.ceil((handInfo.basePoints * 2) / 100) * 100 + honbaPoints;
-    const nonDealerPays =
-      Math.ceil(handInfo.basePoints / 100) * 100 + honbaPoints;
-
-    payment = {
-      kind: "Non-Dealer Tsumo",
-      dealerPays,
-      nonDealerPays,
-    }
-
-    total += dealerPays + 2 * nonDealerPays;
   }
 
   return {
