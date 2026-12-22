@@ -35,14 +35,14 @@ describe("getBasePoints", () => {
   });
 
   // Kiriage mangan would round both of these up to 2,000. This ruleset doesn't use it.
-  it.skip.each<{ han: number; fu: number }>([
+  it.each<{ han: number; fu: number }>([
     { han: 4, fu: 30 },
     { han: 3, fu: 60 },
   ])("leaves $han han $fu fu just below mangan", ({ han, fu }) => {
     expect(getBasePoints(han, fu)).toEqual({ points: 1920, limit: null });
   });
 
-  it.skip.each<{ han: number; points: number; limit: Limit }>([
+  it.each<{ han: number; points: number; limit: Limit }>([
     { han: 5, points: 2000, limit: "Mangan" },
     { han: 6, points: 3000, limit: "Haneman" },
     { han: 7, points: 3000, limit: "Haneman" },

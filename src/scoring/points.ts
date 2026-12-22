@@ -25,8 +25,43 @@ export type PointsResult = {
 };
 
 export function getBasePoints(han: number, fu: number): { points: number, limit: Limit | null} {
-  let points = fu * Math.pow(2, 2 + han);
+  if (han === 5) {
+    return {
+      limit: "Mangan",
+      points: 2000
+    }
+  }
+
+  if (han === 6 || han == 7) {
+    return {
+      limit: "Haneman",
+      points: 3000,
+    };
+  }
+
+  if (han >= 8 && han <= 10) {
+    return {
+      limit: "Baiman",
+      points: 4000,
+    };
+  }
+
+  if (han === 11 || han == 12) {
+    return {
+      limit: "Sanbaiman",
+      points: 6000,
+    };
+  }
+
+  if (han === 13) {
+    return {
+      limit: "Counted Yakuman",
+      points: 8000
+    }
+  }
+
   let limit: Limit | null = null;
+  let points = fu * Math.pow(2, 2 + han);
 
   if (points > 2000) {
     points = 2000;
