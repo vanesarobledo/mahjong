@@ -257,7 +257,7 @@ describe("getHandPoints", () => {
     });
   });
 
-  it.skip("scores a double yakuman from its base", () => {
+  it("scores a double yakuman from its base", () => {
     expect(
       getHandPoints({
         isDealer: true,
