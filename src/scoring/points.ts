@@ -85,7 +85,10 @@ export function getHandPoints(handInfo: {
   honba: number;
 }): PointsResult {
   const riichiPoints = handInfo.riichiSticks * 1000;
-  const honbaPoints = handInfo.winType === "Ron"? handInfo.honba * 300 : handInfo.honba * 100;
+  const honbaPoints =
+    handInfo.winType === "Ron" ? handInfo.honba * 300 : handInfo.honba * 100;
+  let payment: Payment;
+  let total = riichiPoints;
 
   if (handInfo.winType === "Ron") {
     const payoutMultiplier = handInfo.isDealer ? 6 : 4;
@@ -94,41 +97,44 @@ export function getHandPoints(handInfo: {
       Math.ceil((handInfo.basePoints * payoutMultiplier) / 100) * 100 +
       honbaPoints;
 
-    return {
-      payment: {
-        kind: "Ron",
-        discarderPays: payout,
-      },
-      riichiPoints,
-      total: payout + riichiPoints,
+    payment = {
+      kind: "Ron",
+      discarderPays: payout,
     };
+
+    total += payout;
   }
 
-  if (handInfo.isDealer) {
+  if (handInfo.isDealer && handInfo.winType === "Tsumo") {
     const nonDealerPays =
       Math.ceil((handInfo.basePoints * 2) / 100) * 100 + honbaPoints;
-    return {
-      payment: {
-        kind: "Dealer Tsumo",
-        nonDealerPays,
-      },
-      riichiPoints,
-      total: nonDealerPays * 3 + riichiPoints,
-    };
+
+    payment = {
+      kind: "Dealer Tsumo",
+      nonDealerPays,
+    }
+
+    total += nonDealerPays * 3;
   }
 
-  const dealerPays =
-    Math.ceil((handInfo.basePoints * 2) / 100) * 100 + honbaPoints;
-  const nonDealerPays =
-    Math.ceil(handInfo.basePoints / 100) * 100 + honbaPoints;
+  else if (!handInfo.isDealer && handInfo.winType === "Tsumo") {
+    const dealerPays =
+      Math.ceil((handInfo.basePoints * 2) / 100) * 100 + honbaPoints;
+    const nonDealerPays =
+      Math.ceil(handInfo.basePoints / 100) * 100 + honbaPoints;
 
-  return {
-    payment: {
+    payment = {
       kind: "Non-Dealer Tsumo",
       dealerPays,
       nonDealerPays,
-    },
+    }
+
+    total += dealerPays + 2 * nonDealerPays;
+  }
+
+  return {
+    payment,
     riichiPoints,
-    total: dealerPays + 2 * nonDealerPays + riichiPoints,
+    total,
   };
 }
