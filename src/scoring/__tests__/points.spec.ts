@@ -60,7 +60,7 @@ describe("getBasePoints", () => {
     expect(getBasePoints(5, 110)).toEqual({ points: 2000, limit: "Mangan" });
   });
 
-  it.skip("counts 26 han as a single yakuman", () => {
+  it("counts 26 han as a single yakuman", () => {
     expect(getBasePoints(26, 30)).toEqual({
       points: 8000,
       limit: "Counted Yakuman",

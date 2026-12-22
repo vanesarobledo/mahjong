@@ -56,7 +56,7 @@ export function getBasePoints(
     };
   }
 
-  if (han === 13) {
+  if (han >= 13) {
     return {
       limit: "Counted Yakuman",
       points: 8000,
