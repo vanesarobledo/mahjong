@@ -82,22 +82,26 @@ export function getHandPoints(handInfo: {
   honba: number;
 }): PointsResult {
   if (handInfo.isDealer) {
+    const payout = Math.ceil(handInfo.basePoints * 6 / 100) * 100;
     return {
       payment: {
         kind: "Ron",
-        discarderPays: handInfo.basePoints * 6,
+        discarderPays: payout,
       },
       riichiPoints: 0,
-      total: handInfo.basePoints * 6,
+      total: payout,
     };
   }
 
+
+  const payout = Math.ceil((handInfo.basePoints * 4) / 100) * 100;
   return {
+
     payment: {
       kind: "Ron",
-      discarderPays: handInfo.basePoints * 4,
+      discarderPays: payout,
     },
     riichiPoints: 0,
-    total: handInfo.basePoints * 4,
+    total: payout,
   };
 }

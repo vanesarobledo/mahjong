@@ -102,7 +102,7 @@ describe("getHandPoints", () => {
       });
     });
 
-    it.skip.each<{ isDealer: boolean; basePoints: number; pays: number }>([
+    it.each<{ isDealer: boolean; basePoints: number; pays: number }>([
       { isDealer: false, basePoints: 240, pays: 1000 },
       { isDealer: false, basePoints: 1920, pays: 7700 },
       { isDealer: true, basePoints: 640, pays: 3900 },
