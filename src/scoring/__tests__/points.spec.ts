@@ -17,7 +17,7 @@ describe("getBasePoints", () => {
     expect(getBasePoints(1, 30)).toEqual({ points: 240, limit: null });
   });
 
-  it.skip.each<{ han: number; fu: number; points: number }>([
+  it.each<{ han: number; fu: number; points: number }>([
     { han: 2, fu: 30, points: 480 },
     { han: 2, fu: 40, points: 640 },
     { han: 3, fu: 20, points: 640 },
@@ -27,7 +27,7 @@ describe("getBasePoints", () => {
     expect(getBasePoints(han, fu)).toEqual({ points, limit: null });
   });
 
-  it.skip.each<{ han: number; fu: number }>([
+  it.each<{ han: number; fu: number }>([
     { han: 4, fu: 40 },
     { han: 3, fu: 70 },
   ])("caps $han han $fu fu at mangan", ({ han, fu }) => {

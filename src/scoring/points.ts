@@ -25,9 +25,17 @@ export type PointsResult = {
 };
 
 export function getBasePoints(han: number, fu: number): { points: number, limit: Limit | null} {
+  let points = fu * Math.pow(2, 2 + han);
+  let limit: Limit | null = null;
+
+  if (points > 2000) {
+    points = 2000;
+    limit = "Mangan";
+  }
+
   return {
-    points: fu * Math.pow(2, 2 + han),
-    limit: null,
+    points,
+    limit
   }
 }
 
