@@ -98,8 +98,8 @@ export function getHandPoints(handInfo: {
     };
   }
 
-  const dealerPays = handInfo.basePoints * 2;
-  const nonDealerPays = handInfo.basePoints;
+  const dealerPays = Math.ceil(handInfo.basePoints * 2 / 100) * 100;
+  const nonDealerPays = Math.ceil(handInfo.basePoints / 100) * 100;
 
   return {
     payment: {

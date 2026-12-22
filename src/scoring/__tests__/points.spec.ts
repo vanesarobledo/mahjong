@@ -148,7 +148,7 @@ describe("getHandPoints", () => {
       });
     });
 
-    it.skip("rounds each payment separately", () => {
+    it("rounds each payment separately", () => {
       expect(
         getHandPoints({
           isDealer: false,
